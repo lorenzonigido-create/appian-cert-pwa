@@ -3,13 +3,16 @@
    - Login: OAuth 2.0 authorization code + PKCE per Single-Page Application (Entra ID, piattaforma "SPA").
      Nessun client secret. Il refresh token SPA dura 24 ore: dopo, si rifà il login con prompt=none
      (di solito senza che l'utente veda nulla).
-   - OneDrive personale: AppianPath/progress.json (progressi completi dell'utente).
-   - Sito SharePoint: elenco AppianPath_Utenti (riepilogo per l'admin, un elemento per utente)
-     e cartella AppianPath/community (un file JSON per autore con le domande condivise). */
+   Tutti i dati sono separati per percorso (course = id del percorso, es. 'acd'):
+   - OneDrive personale: AppianPath/progressi/<course>.json (progressi completi dell'utente).
+   - Sito SharePoint: elenco AppianPath_Utenti (riepilogo per l'admin, un elemento per utente e percorso,
+     colonne Title = indirizzo, Percorso, Nome, Dati), cartella AppianPath/community/<course>/ (un file JSON
+     per autore con le domande condivise, _moderazione.json con quelle nascoste) e AppianPath/assegnazioni.json
+     (gruppi e percorsi assegnati, scritto dall'admin). */
 (function () {
   'use strict';
   var CFG = window.APPIANPATH_CONFIG || {};
-  var AUTH_KEY = 'apc_auth', PKCE_KEY = 'apc_pkce', SITE_KEY = 'apc_site', ITEM_KEY = 'apc_spitem', SILENT_KEY = 'apc_silent';
+  var AUTH_KEY = 'apc_auth', PKCE_KEY = 'apc_pkce', SITE_KEY = 'apc_site', ITEM_KEY = 'apc_spitems', SILENT_KEY = 'apc_silent';
   var SCOPES = 'openid profile offline_access User.Read Files.ReadWrite Sites.ReadWrite.All';
   var GRAPH = 'https://graph.microsoft.com/v1.0';
 
@@ -212,9 +215,11 @@
     });
   }
 
-  // ── OneDrive personale: progressi ──
-  function readProgress() { return readJson('/me/drive', CFG.progressFile); }
-  function writeProgress(obj, opts) { return writeJson('/me/drive', CFG.progressFile, obj, opts); }
+  // ── OneDrive personale: progressi, un file per percorso ──
+  function courseId(c) { if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(c || '')) throw err('bad_course', 'Percorso non valido: ' + c); return c; }
+  function progressPath(course) { return (CFG.progressFolder || 'AppianPath/progressi') + '/' + courseId(course) + '.json'; }
+  function readProgress(course) { return readJson('/me/drive', progressPath(course)); }
+  function writeProgress(course, obj, opts) { return writeJson('/me/drive', progressPath(course), obj, opts); }
 
   // ── Sito SharePoint ──
   function siteId() {
@@ -233,25 +238,28 @@
     });
   }
 
-  // Riepilogo per l'admin: un elemento dell'elenco per utente (Title = indirizzo, Nome, Dati = JSON).
-  // L'elenco usa le autorizzazioni "solo elementi propri": ogni utente vede e modifica solo il suo.
-  function upsertSummary(summary) {
+  // Riepilogo per l'admin: un elemento dell'elenco per utente e percorso (Title = indirizzo, Percorso, Nome, Dati = JSON).
+  // L'elenco usa le autorizzazioni "solo elementi propri": ogni utente vede e modifica solo i suoi.
+  function upsertSummary(course, summary) {
     var acct = account(); if (!acct) return Promise.reject(err('signed_out'));
-    var fields = { Title: acct.upn, Nome: acct.name, Dati: JSON.stringify(summary) };
+    courseId(course);
+    var fields = { Title: acct.upn, Percorso: course, Nome: acct.name, Dati: JSON.stringify(summary) };
     return listBase().then(function (base) {
-      var cached = lsGet(ITEM_KEY);
+      var all = lsGet(ITEM_KEY); if (!all || all.oid !== acct.oid) all = { oid: acct.oid, ids: {} };
       var findOrCreate = function () {
-        return pageAll(base + '/items?$expand=fields($select=Title)&$top=200').then(function (items) {
-          var mine = items.filter(function (it) { return it.fields && String(it.fields.Title || '').toLowerCase() === acct.upn; })[0];
+        return pageAll(base + '/items?$expand=fields($select=Title,Percorso)&$top=200').then(function (items) {
+          var mine = items.filter(function (it) {
+            return it.fields && String(it.fields.Title || '').toLowerCase() === acct.upn && (it.fields.Percorso || 'acd') === course;
+          })[0];
           if (mine) return mine.id;
           return graph(base + '/items', { method: 'POST', body: { fields: fields } }).then(function (it) { return it.id; });
-        }).then(function (id) { lsSet(ITEM_KEY, { oid: acct.oid, id: id }); return id; });
+        }).then(function (id) { all.ids[course] = id; lsSet(ITEM_KEY, all); return id; });
       };
-      var idP = cached && cached.oid === acct.oid ? Promise.resolve(cached.id) : findOrCreate();
+      var idP = all.ids[course] ? Promise.resolve(all.ids[course]) : findOrCreate();
       return idP.then(function (id) {
         return graph(base + '/items/' + id + '/fields', { method: 'PATCH', body: fields }).catch(function (e) {
           if (e.status !== 404) throw e;
-          lsSet(ITEM_KEY, null);   // elemento cancellato dall'admin: lo si ricrea
+          delete all.ids[course]; lsSet(ITEM_KEY, all);   // elemento cancellato dall'admin: lo si ricrea
           return findOrCreate().then(function (id2) { return graph(base + '/items/' + id2 + '/fields', { method: 'PATCH', body: fields }); });
         });
       });
@@ -260,24 +268,25 @@
   // Solo admin: tutti gli elementi dell'elenco.
   function listSummaries() {
     return listBase().then(function (base) {
-      return pageAll(base + '/items?$expand=fields($select=Title,Nome,Dati)&$top=500');
+      return pageAll(base + '/items?$expand=fields($select=Title,Percorso,Nome,Dati)&$top=500');
     }).then(function (items) {
       return items.map(function (it) {
         var f = it.fields || {}, d = null;
         try { d = JSON.parse(f.Dati || 'null'); } catch (e) {}
-        return { id: it.id, upn: String(f.Title || '').toLowerCase(), name: f.Nome || f.Title || '', data: d, modified: it.lastModifiedDateTime };
+        return { id: it.id, upn: String(f.Title || '').toLowerCase(), course: f.Percorso || (d && d.course) || 'acd', name: f.Nome || f.Title || '', data: d, modified: it.lastModifiedDateTime };
       });
     });
   }
 
-  // ── Domande della community: un file per autore ──
-  function readCommunity() {
+  // ── Domande della community: un file per autore, una cartella per percorso ──
+  function communityDir(course) { return CFG.communityFolder + '/' + courseId(course); }
+  function readCommunity(course) {
     return siteDrive().then(function (drive) {
-      return graph(drive + '/root:/' + encPath(CFG.communityFolder) + ':/children?$select=id,name,lastModifiedDateTime&$top=500', { raw: true })
+      return graph(drive + '/root:/' + encPath(communityDir(course)) + ':/children?$select=id,name,lastModifiedDateTime&$top=500', { raw: true })
         .then(function (r) {
           if (r.status === 404) return [];
           if (!r.ok) throw err('http_' + r.status, 'Lettura della cartella community non riuscita', r.status);
-          return r.json().then(function (j) { return (j.value || []).filter(function (f) { return /\.json$/i.test(f.name); }); });
+          return r.json().then(function (j) { return (j.value || []).filter(function (f) { return /\.json$/i.test(f.name) && f.name.charAt(0) !== '_'; }); });
         })
         .then(function (files) {
           var out = [], i = 0;
@@ -296,14 +305,35 @@
         });
     });
   }
-  function writeMyCommunity(qs) {
+  function writeMyCommunity(course, qs) {
     var acct = account(); if (!acct) return Promise.reject(err('signed_out'));
     return siteDrive().then(function (drive) {
-      return writeJson(drive, CFG.communityFolder + '/' + acct.oid + '.json', { v: 1, author: acct.name, upn: acct.upn, updated: new Date().toISOString(), qs: qs });
+      return writeJson(drive, communityDir(course) + '/' + acct.oid + '.json', { v: 1, course: course, author: acct.name, upn: acct.upn, updated: new Date().toISOString(), qs: qs });
     });
   }
-  function readModeration() { return siteDrive().then(function (d) { return readJson(d, CFG.moderationFile); }).then(function (j) { return j && Array.isArray(j.hidden) ? j : { hidden: [] }; }); }
-  function writeModeration(obj) { return siteDrive().then(function (d) { return writeJson(d, CFG.moderationFile, obj); }); }
+  function readModeration(course) { return siteDrive().then(function (d) { return readJson(d, communityDir(course) + '/_moderazione.json'); }).then(function (j) { return j && Array.isArray(j.hidden) ? j : { hidden: [] }; }); }
+  function writeModeration(course, obj) { return siteDrive().then(function (d) { return writeJson(d, communityDir(course) + '/_moderazione.json', obj); }); }
+
+  // ── Gruppi e percorsi assegnati (scritti dall'admin, letti da tutti) ──
+  function readAssignments() {
+    return siteDrive().then(function (d) { return readJson(d, CFG.assignmentsFile || 'AppianPath/assegnazioni.json'); })
+      .then(function (j) { j = j || {}; return { v: 1, groups: Array.isArray(j.groups) ? j.groups : [], assignments: Array.isArray(j.assignments) ? j.assignments : [], updated: j.updated, by: j.by }; });
+  }
+  function writeAssignments(obj) { return siteDrive().then(function (d) { return writeJson(d, CFG.assignmentsFile || 'AppianPath/assegnazioni.json', obj); }); }
+  // Percorsi assegnati a un utente: direttamente, tramite un gruppo o a tutti. Uno per percorso, con la scadenza più vicina.
+  function assignmentsFor(doc, upn) {
+    upn = String(upn || '').toLowerCase();
+    var myGroups = (doc.groups || []).filter(function (g) { return (g.members || []).map(function (m) { return String(m).toLowerCase(); }).indexOf(upn) >= 0; }).map(function (g) { return g.id; });
+    var by = {};
+    (doc.assignments || []).forEach(function (a) {
+      var t = a.to || {};
+      var hit = t.type === 'all' || (t.type === 'user' && String(t.id || '').toLowerCase() === upn) || (t.type === 'group' && myGroups.indexOf(t.id) >= 0);
+      if (!hit || !a.course) return;
+      var cur = by[a.course];
+      if (!cur || (a.due && (!cur.due || a.due < cur.due))) by[a.course] = { course: a.course, due: a.due || null };
+    });
+    return Object.keys(by).map(function (k) { return by[k]; });
+  }
 
   function isAdmin() {
     var a = account();
@@ -317,6 +347,7 @@
     readProgress: readProgress, writeProgress: writeProgress,
     upsertSummary: upsertSummary, listSummaries: listSummaries,
     readCommunity: readCommunity, writeMyCommunity: writeMyCommunity, readModeration: readModeration, writeModeration: writeModeration,
+    readAssignments: readAssignments, writeAssignments: writeAssignments, assignmentsFor: assignmentsFor,
     hash: hash
   };
 })();

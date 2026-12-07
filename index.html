@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-title" content="AppianPath"/>
-<meta name="description" content="Percorso di studio per la certificazione Appian Certified Associate Developer"/>
+<meta name="description" content="AppianPath: percorsi di studio per certificazioni Appian e onboarding sui progetti"/>
 <link rel="manifest" href="manifest.webmanifest"/>
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png"/>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
@@ -147,7 +147,7 @@ html,body{height:100%;background:#0b0f1a;color:#e2e8f0;font-family:'DM Sans',san
 <div id="app">
   <div class="hdr">
     <span class="hdr-logo">&#9889;APPIAN</span>
-    <span class="hdr-c" id="hdr-t">Dev Cert</span>
+    <span class="hdr-c" id="hdr-t">AppianPath</span>
     <div class="row" style="gap:6px">
       <span class="pill pill-s" id="sp">&#128293;0</span>
       <span class="pill pill-xp" id="xp">0 XP</span>
@@ -189,17 +189,40 @@ html,body{height:100%;background:#0b0f1a;color:#e2e8f0;font-family:'DM Sans',san
 <script src="content.js"></script>
 <script>
 
-const _D = window._D; // generato da tools/build_content.py in content.js
+// PERCORSI — catalogo generato da tools/build_content.py (content-src/courses/<id>/) in content.js.
+// Ogni percorso (certificazione o onboarding) ha capitoli, quiz, traguardi e, se previsto, l'esame.
+// Il percorso attivo si sceglie dalla Home; cambiarlo ricarica l'app con i dati di quel percorso.
+const CATALOG = window._CATALOG;
+const COURSE_IDS = Object.keys(CATALOG).sort(function(a,b){return (CATALOG[a].order||99)-(CATALOG[b].order||99)||a.localeCompare(b);});
+// Percorsi assegnati dall'admin (copia locale, aggiornata a ogni sincronizzazione)
+function myAssign(){try{return (JSON.parse(localStorage.getItem('apc_assign')||'[]')||[]).filter(function(a){return CATALOG[a.course];});}catch(e){return [];}}
+const CID=(function(){
+  const c=localStorage.getItem('apc_course');if(c&&CATALOG[c])return c;
+  const a=myAssign();return a.length?a[0].course:COURSE_IDS[0];
+})();
+const COURSE = CATALOG[CID];
+const _D = COURSE;
 const CONTENT = _D.CONTENT;
 const CH = _D.CHAPTERS;
 const EXAM = _D.EXAM;
 const ACHS_DEF = _D.ACHS;
-// Formato esame dalla pagina ufficiale Appian Associate Developer (60 domande, 60 minuti, cut score 73%)
-const EXAM_N=60, EXAM_SEC=3600, PASS=73;
+// Esame del percorso (null = percorso senza simulazione). Associate Developer: 60 domande, 60 minuti, soglia 73% (pagina ufficiale)
+const XC = COURSE.exam || null;
+const EXAM_N=XC?XC.n:0, EXAM_SEC=XC?XC.sec:0, PASS=XC?XC.pass:0;
+// Chiavi locali per percorso: Associate Developer ('acd') mantiene quelle storiche
+function ckey(base){return CID==='acd'?base:base+'_'+CID;}
+// Chiave delle statistiche per capitolo: dominio d'esame se il percorso ha l'esame, altrimenti numero del capitolo
+function statKey(ch){return XC?ch.dom:ch.id;}
+function setCourse(id){
+  if(!CATALOG[id]||id===CID){cM();return;}
+  if(typeof flushProgress==='function')flushProgress();
+  try{localStorage.setItem('apc_course',id);}catch(e){}
+  location.reload();
+}
 const EXCH = CH.filter(function(c){return !c.extra;});
 
 // STATE
-const SK='apc_v9';
+const SK=ckey('apc_v9');
 function newS(){return{xp:0,streak:0,lastActive:null,ls:[],ch:[],earned:[],pq:0,ea:0,ep:false,gd:null,gDone:false,notif:false,
   lt:{},ct:{},tm:{},er:{},da:{},ex:[],uqDel:[]};}
 // Campi aggiunti per sincronizzazione e statistiche (vale anche per progressi salvati da versioni precedenti):
@@ -213,7 +236,7 @@ function loadS(){
   try{const d=localStorage.getItem(SK);if(d)return normS(JSON.parse(d));}catch(e){}
   // Migrazione da apc_v8: i capitoli sono stati riorganizzati sui 7 domini ufficiali,
   // quindi lezioni e capitoli ripartono; XP, streak e impostazioni restano.
-  try{const o=JSON.parse(localStorage.getItem('apc_v8')||'null');
+  try{const o=CID==='acd'?JSON.parse(localStorage.getItem('apc_v8')||'null'):null;
     if(o){const n=newS();['xp','streak','lastActive','pq','notif'].forEach(function(k){if(o[k]!==undefined)n[k]=o[k];});
       n.migrated=true;return n;}}catch(e){}
   return newS();}
@@ -227,13 +250,13 @@ function saveS(){try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){}cloud
   S.lastActive=today;S.gDone=(S.gd===today);saveS();
 })();
 // USER QUESTIONS (contributed from real exam)
-const UQ_KEY='apc_uq';
+const UQ_KEY=ckey('apc_uq');
 let UQ=(function(){try{const d=localStorage.getItem(UQ_KEY);if(d)return JSON.parse(d);}catch(e){}return[];})();
 // Ogni domanda ha un id stabile (serve alla sincronizzazione tra dispositivi)
 UQ.forEach(function(q){if(!q.id)q.id='h'+Cloud.hash(q.q);});
 function saveUQ(){try{localStorage.setItem(UQ_KEY,JSON.stringify(UQ));}catch(e){}cloudDirty(true);}
 // Domande condivise dagli altri utenti (copia locale per l'uso offline)
-const CQX_KEY='apc_cqx';
+const CQX_KEY=ckey('apc_cqx');
 let CQX=(function(){try{const d=localStorage.getItem(CQX_KEY);if(d)return JSON.parse(d);}catch(e){}return[];})();
 function normQ(t){return String(t).toLowerCase().replace(/\s+/g,' ').trim();}
 
@@ -310,14 +333,14 @@ function schedN(){
   t.setHours(20,0,0,0);if(now>t)t.setDate(t.getDate()+1);
   setTimeout(function(){
     if(Notification.permission==='granted')
-      new Notification('⚡ Appian Dev Cert',{body:'Studia oggi! Il tuo streak ti aspetta 🔥'});
+      new Notification('⚡ AppianPath',{body:'Studia oggi! Il tuo streak ti aspetta 🔥'});
     schedN();
   },t-now);
 }
 if(S.notif)schedN();
 
 // NAV
-const TT={home:'Dev Cert',road:'Roadmap',learn:'Capitoli',ai:'AI Tutor',exam:'Simulazione',contrib:'Domande Reali'};
+const TT={home:COURSE.short||'AppianPath',road:'Roadmap',learn:'Capitoli',ai:'AI Tutor',exam:'Simulazione',contrib:'Domande Reali'};
 function go(tab){
   document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');s.style.cssText='';});
   document.querySelectorAll('.nb').forEach(function(b){b.classList.remove('on');});
@@ -432,7 +455,7 @@ function dlMap(chId){
     'CONCETTO CENTRALE: '+ch.map.c,'','NODI COLLEGATI:'];
   ch.map.n.forEach(function(n,i){lines.push('  '+(i+1)+'. '+n);});
   lines.push('','RIASSUNTO:','  '+ch.summary,'','DOCS: '+ch.docs,'',
-    '--- Appian Dev Cert App '+new Date().toLocaleDateString('it-IT')+' ---');
+    '--- AppianPath · '+COURSE.title+' · '+new Date().toLocaleDateString('it-IT')+' ---');
   dlFile(lines.join('\n'),'mappa_cap'+ch.id+'.txt');
   toast('⬇️','Mappa scaricata!','var(--blue)');
 }
@@ -445,7 +468,7 @@ function dlSum(chId){
   lines.push('','MAPPA: '+ch.map.c);
   ch.map.n.forEach(function(n){lines.push('  -> '+n);});
   lines.push('','DOCS: '+ch.docs,'',
-    '--- Appian Dev Cert App '+new Date().toLocaleDateString('it-IT')+' ---');
+    '--- AppianPath · '+COURSE.title+' · '+new Date().toLocaleDateString('it-IT')+' ---');
   dlFile(lines.join('\n'),'riassunto_cap'+ch.id+'.txt');
   toast('⬇️','Riassunto scaricato!','var(--green)');
 }
@@ -468,8 +491,8 @@ function rHome(){
   // Hero card
   h+='<div class="card ca" style="background:linear-gradient(135deg,rgba(249,115,22,.1),rgba(251,146,60,.04))">'
     +'<div class="row-bet mb8"><div><div class="h2 mb4">Ciao, Developer! 👋</div>'
-    +'<p class="f13 cm">Appian Certified Associate Developer</p></div>'
-    +'<span style="font-size:34px">⚡</span></div>'
+    +'<p class="f13 cm">'+escH(COURSE.title)+'</p></div>'
+    +'<span style="font-size:34px">'+(COURSE.icon||'⚡')+'</span></div>'
     +'<div class="divx"></div>'
     +'<div class="prog mb6"><div class="prog-f" style="width:'+prg()+'%"></div></div>'
     +'<div class="row-bet"><span class="f12 cm">'+prg()+'% completato</span>'
@@ -482,6 +505,7 @@ function rHome(){
     +'<div class="sb"><div class="sn" style="color:var(--green)">'+EXCH.filter(function(c){return S.ch.includes(c.id);}).length+'/'+EXCH.length+'</div><div class="sl">CAPITOLI</div></div>'
     +'<div class="sb"><div class="sn" style="color:var(--purple)">'+S.earned.length+'</div><div class="sl">TRAGUARDI</div></div></div>';
 
+  h+=courseCard();
   h+='<p class="f12 cm tc mb12">⏱ Studio oggi: <strong>'+fmtDur(studySec(1))+'</strong> · ultimi 7 giorni: <strong>'+fmtDur(studySec(7))+'</strong></p>';
   h+=cloudCard();
 
@@ -536,7 +560,7 @@ function rHome(){
   }
 
   // Exam CTA
-  h+='<div class="card tap" style="background:linear-gradient(135deg,#0f172a,#1a1a2e);border-color:rgba(249,115,22,.4);text-align:center" onclick="go(\'exam\')">'
+  if(XC)h+='<div class="card tap" style="background:linear-gradient(135deg,#0f172a,#1a1a2e);border-color:rgba(249,115,22,.4);text-align:center" onclick="go(\'exam\')">'
     +'<div style="font-size:38px;margin-bottom:8px">🎯</div>'
     +'<div class="h3 mb4">Simulazione d\'esame</div>'
     +'<p class="f12 cm mb12">'+EXAM_N+' domande · '+(EXAM_SEC/60)+' min · soglia '+PASS+'%</p>'
@@ -562,7 +586,7 @@ function achM(){
 // ROADMAP
 function rRoad(){
   const sc=document.getElementById('s-road');
-  let h='<div class="fade"><div class="h1 mb4">Roadmap</div><p class="cm f13 mb20">Percorso per la certificazione Appian Associate Developer: un capitolo per dominio d\'esame, con il suo peso.</p>';
+  let h='<div class="fade"><div class="h1 mb4">Roadmap</div><p class="cm f13 mb20">'+escH(COURSE.roadmapIntro||COURSE.desc)+'</p>';
   EXCH.forEach(function(ch,k){
     const i=CH.indexOf(ch);
     const done=S.ch.includes(ch.id);
@@ -585,14 +609,14 @@ function rRoad(){
       +'<div class="f12 cm mt4">'+ld+'/'+ch.lessons.length+'</div>'
       +'</div></div>';
   });
-  h+='<div class="row" style="gap:14px">'
+  if(XC)h+='<div class="row" style="gap:14px">'
     +'<div class="rm-dot" style="background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:var(--accent);color:#000;font-size:16px;flex-shrink:0">🎯</div>'
     +'<div class="card ca tap" style="flex:1" onclick="go(\'exam\')">'
     +'<div class="h3 mb4">Simulazione d\'esame</div>'
     +'<p class="f12 cm">'+EXAM_N+' domande · '+(EXAM_SEC/60)+' min · soglia '+PASS+'%</p></div></div>';
   CH.filter(function(c){return c.extra;}).forEach(function(ch){
     const ld=ch.lessons.filter(function(l){return S.ls.includes(l.id);}).length;
-    h+='<div class="stit mt16">APPROFONDIMENTI (FUORI ESAME)</div>'
+    h+='<div class="stit mt16">'+(XC?'APPROFONDIMENTI (FUORI ESAME)':'APPROFONDIMENTI (FACOLTATIVI)')+'</div>'
       +'<div class="card tap" onclick="go(\'learn\');setTimeout(function(){oCh('+ch.id+');},60)">'
       +'<div class="row-bet mb8"><span style="font-size:22px">'+ch.emoji+'</span><span class="tag tb">EXTRA</span></div>'
       +'<div style="font-weight:600;margin-bottom:4px">'+ch.title+'</div>'
@@ -700,7 +724,7 @@ function oChQ(chId){
       S.ch.push(chId);S.ct[chId]=Date.now();addXP(ch.xp);
       toast('🏆','Capitolo superato! +'+ch.xp+' XP','var(--green)');chkACH();
     }
-  },'Test Capitolo','C',ch.dom);
+  },'Test Capitolo','C',statKey(ch));
 }
 
 // LESSON
@@ -740,7 +764,7 @@ function oLs(chId,lsId){
       if(ni<ch.lessons.length)setTimeout(function(){toast('➡️','Prossima lezione sbloccata!','var(--blue)');},1600);
       else setTimeout(function(){toast('🏅','Tutte le lezioni del capitolo!','var(--green)');},1600);
     }
-  },'Lezione '+ls.id,'L',ch.dom);
+  },'Lezione '+ls.id,'L',statKey(ch));
 }
 
 // AI TUTOR — Knowledge Base locale + opzionale Anthropic API
@@ -748,37 +772,8 @@ let aiMs=[];
 let AI_KEY=localStorage.getItem('apc_aikey')||'';
 
 // Knowledge Base indicizzata sul CONTENT esistente
-const KB_IDX=[
-  {keys:['low-code','casi d\'uso','caso d\'uso','process mining','process hq','data fabric','capacità'],ids:['1.1']},
-  {keys:['documentazione','release notes','community','academy','app market','appian max','risorse','knowledge base'],ids:['1.2']},
-  {keys:['applicazione','application','prefisso','prefix','cartell','folder','gruppi generati','gerarchia gruppi'],ids:['1.3']},
-  {keys:['oggetti','design object','constant','decision','data store','site','portal','tempo'],ids:['2.1','8.2']},
-  {keys:['security','sicurezza','permess','role map','deny','initiator','viewer','editor','administrator','manager','nested','annidat'],ids:['2.2']},
-  {keys:['deploy','ambient','package','compare and deploy','dev test prod','icf','import customization'],ids:['2.3']},
-  {keys:['database','tabella','chiave primaria','chiave esterna','foreign key','primary key','many-to-many','one-to-many','normalizz'],ids:['3.1']},
-  {keys:['cdt','custom data type','data store','a!queryentity','a!queryfilter','a!querylogicalexpression','a!paginginfo','batchsize','write to data store'],ids:['3.2']},
-  {keys:['a!queryrecordtype','aggregaz','a!aggregationfields','a!measure','write records','a!writerecords','synced','optimized data access'],ids:['3.3']},
-  {keys:['data model','ddl','xsd','aggiornare il cdt','sync completo','codeless'],ids:['3.4','6.1']},
-  {keys:['avviare un processo','start event','timer','receive message','a!startprocess','start process','parametr'],ids:['4.1']},
-  {keys:['publish','pubblic','versione','debug','monitor','start process for debugging','alert'],ids:['4.2']},
-  {keys:['gateway','xor','and gateway','or gateway','script task','user input task','sottoprocess','subprocess','smart service','escalation','terminate'],ids:['4.3']},
-  {keys:['pv!','ac!','pp!','pm!','process variable','flusso dei dati','pp!initiator','input e output'],ids:['4.4']},
-  {keys:['layout','a!formlayout','a!columnslayout','a!sidebysidelayout','a!sectionlayout','a!cardlayout','a!wizardlayout','design mode','expression mode'],ids:['5.1']},
-  {keys:['local!','ri!','rule input','variabile locale','a!localvariables','a!refreshvariable','refresh','saveinto','a!save'],ids:['5.2']},
-  {keys:['dropdown','grid','a!gridfield','a!gridlayout','bottone','button','validaz','validationgroup','showwhen','required'],ids:['5.3']},
-  {keys:['best practice interfacc','colori','responsive','a!ispagewidth','accessibilit','sail design system'],ids:['5.4']},
-  {keys:['test interfacc','performance','default test values','errore interfaccia','design guidance'],ids:['5.5']},
-  {keys:['record type','codeless data modeling','sync','sicurezza a livello di record','record-level security','security rules'],ids:['6.1']},
-  {keys:['record list','record view','summary','rv!record','filtri utente','user filter','feed'],ids:['6.2']},
-  {keys:['record action','related action','list action','azioni record','record action security'],ids:['6.3']},
-  {keys:['relazion','relationship','dot notation','record correlati'],ids:['6.4']},
-  {keys:['a!foreach','fv!item','fv!index','index(','wherecontains','a!match','if(','espressione','interpretare'],ids:['7.1']},
-  {keys:['expression rule','rule!','keyword','a!isnullorempty','creare una regola'],ids:['7.2']},
-  {keys:['test case','test!output','asserzion','manage test cases','start rule tests','tdd'],ids:['7.3']},
-  {keys:['best practice regol','memoria','cicli','hard-coded','hardcoded','valori letterali'],ids:['7.4']},
-  {keys:['integration','integrazione','connected system','api','rest','openapi','oauth'],ids:['8.1']},
-  {keys:['ai skill','ai agent','rpa','robot','robotic task','human-in-the-loop'],ids:['8.3']},
-];
+// Parole chiave → lezioni, per le risposte offline (dal blocco ai.kb del percorso)
+const KB_IDX=(COURSE.ai&&COURSE.ai.kb)||[];
 
 function kbTextOf(ids){
   return ids.map(function(id){return (CONTENT[id]||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();}).join(' ');
@@ -793,7 +788,12 @@ function localAIReply(question){
     if(score>bestScore){bestScore=score;best=t;}
   });
   if(!best||bestScore<2){
-    return '💡 Non ho trovato una corrispondenza specifica. Prova a chiedere di:\n\n• **Variabili**: pv!, ac!, pp!, ri!, local!\n• **Process model**: avvio, gateway, sottoprocessi, debug\n• **Interfacce**: layout, a!refreshVariable(), validazioni, grid\n• **Dati**: CDT, a!queryEntity, a!queryRecordType, aggregazioni\n• **Record**: viste, azioni, relazioni, sicurezza\n• **Expression rule**: a!forEach, index, test case\n• **Sicurezza**: gruppi, role map, Deny, Initiator\n• **Deploy**: ambienti, package, Compare and Deploy';
+    // Nessuna parola chiave: si cerca la lezione che contiene più parole della domanda
+    const words=q.split(/[^a-z0-9àèéìòù!._]+/i).filter(function(w){return w.length>3;});
+    let bl=null,bs=0;
+    Object.keys(CONTENT).forEach(function(id){const t=kbTextOf([id]).toLowerCase();let sc=0;words.forEach(function(w){if(t.includes(w))sc++;});if(sc>bs){bs=sc;bl=id;}});
+    if(bl&&bs>=2&&bs>=Math.ceil(words.length/2))best={ids:[bl]};
+    else return '💡 Non ho trovato una corrispondenza specifica.'+(COURSE.ai&&COURSE.ai.hint?' Prova a chiedere di:\n\n'+COURSE.ai.hint:' Prova a riformulare la domanda con i termini usati nelle lezioni.');
   }
   const text=kbTextOf(best.ids);
   const snippet=text.length>600?text.substring(0,600)+'...':text;
@@ -815,7 +815,7 @@ function rAI(){
     +'<button onclick="aiMs=[];renderAIC()" style="background:none;border:1px solid var(--border);border-radius:8px;padding:5px 9px;color:var(--muted);font-family:var(--mono);font-size:9px;cursor:pointer">↺</button></div>'
     +'<div id="aic" style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px"></div>'
     +'<div style="background:var(--bg2);border-top:1px solid var(--border);padding:10px 14px;display:flex;gap:8px;flex-shrink:0">'
-    +'<input class="ai-inp" id="ai-inp" placeholder="Chiedimi qualcosa sull\'esame..."/>'
+    +'<input class="ai-inp" id="ai-inp" placeholder="Chiedimi qualcosa sul percorso..."/>'
     +'<button class="ai-send" onclick="sAI()">➤</button></div>';
   document.getElementById('ai-inp').addEventListener('keydown',function(e){
     if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sAI();}
@@ -841,15 +841,15 @@ function renderAIC(){
   const el=document.getElementById('aic');
   if(!el)return;
   if(aiMs.length===0){
-    const qs=['Differenza tra pv!, ac! e pp!','Come funziona il gateway XOR?','Come si avvia un processo da un\'interfaccia?','Come funziona a!refreshVariable?','Record list action o related action?','Come scrivo un test case con test!output?','Cosa fa il permesso Deny?','Come si aggiorna un CDT?'];
+    const qs=(COURSE.ai&&COURSE.ai.suggestions)||[];
     el.innerHTML='<div class="tc" style="padding:24px 16px;color:var(--muted)">'
       +'<div style="font-size:42px;margin-bottom:10px">🤖</div>'
       +'<div class="h3 mb4" style="color:var(--text)">AI Tutor</div>'
       +'<p class="f12 mb4" style="color:var(--muted)">'+(AI_KEY?'✅ AI Live (Anthropic API)':'📚 Knowledge Base locale · <span style="color:var(--accent);cursor:pointer" onclick="setAIKey()">+ Aggiungi API key</span>')+'</p>'
-      +'<p class="f13 mb16">Chiedimi qualsiasi cosa sulla certificazione!</p>'
+      +'<p class="f13 mb16">Chiedimi qualsiasi cosa su '+escH(COURSE.short||COURSE.title)+'!</p>'
       +'<div style="text-align:left">'
       +qs.map(function(q){
-        return '<button class="btn bs" style="margin-bottom:7px;justify-content:flex-start;font-family:var(--sans);font-size:12px;text-align:left;padding:10px 14px" data-q="'+q+'">💬 '+q+'</button>';
+        return '<button class="btn bs" style="margin-bottom:7px;justify-content:flex-start;font-family:var(--sans);font-size:12px;text-align:left;padding:10px 14px" data-q="'+escH(q)+'">💬 '+escH(q)+'</button>';
       }).join('')+'</div></div>';
     el.querySelectorAll('[data-q]').forEach(function(b){
       b.onclick=function(){document.getElementById('ai-inp').value=b.getAttribute('data-q');sAI();};
@@ -897,7 +897,7 @@ async function sAI(){
       headers:{'Content-Type':'application/json','x-api-key':AI_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
       body:JSON.stringify({
         model:'claude-haiku-4-5-20251001',max_tokens:600,
-        system:'Sei un tutor esperto per la certificazione Appian Certified Associate Developer. Domini d\'esame: introduzione alla piattaforma, principi generali, persistenza dei dati, process model, interface design, record, expression rule. Rispondi SEMPRE in italiano, in modo conciso (max 200 parole), con esempi pratici (pv!, ri!, local!, a!formLayout(), a!queryRecordType()). Se non sei sicuro di un dettaglio, dillo e rimanda alla documentazione Appian. Usa elenchi puntati e metti in grassetto (**testo**) i termini tecnici chiave.',
+        system:(COURSE.ai&&COURSE.ai.system)||('Sei un tutor per il percorso "'+COURSE.title+'". Rispondi in italiano, in modo conciso, basandoti sui contenuti del percorso. Se non sei sicuro, dillo.'),
         messages:aiMs.slice(-10)
       })
     });
@@ -967,16 +967,17 @@ function subEX(){
 }
 function renderEX(){
   const sc=document.getElementById('s-exam');
+  if(!XC){sc.innerHTML='<div class="card tc"><div class="h3 mb8">Questo percorso non prevede un esame</div><p class="f13 cm">Completa le lezioni e i test di capitolo.</p></div>';return;}
   if(EX.ph==='intro'){
     sc.innerHTML='<div class="fade"><div class="tc mb20">'
       +'<div style="font-size:50px;margin-bottom:8px">🎯</div>'
       +'<div class="h1 mb4">Simulazione d\'esame</div>'
-      +'<p class="cm f13">Appian Certified Associate Developer</p></div>'
+      +'<p class="cm f13">'+escH(COURSE.title)+'</p></div>'
       +'<div class="sg mb16">'
       +[[String(EXAM_N),'DOMANDE'],[(EXAM_SEC/60)+' min','DURATA'],[PASS+'%','SOGLIA'],['Pesata','PER DOMINIO']].map(function(v){
         return '<div class="sb"><div class="sn">'+v[0]+'</div><div class="sl">'+v[1]+'</div></div>';
       }).join('')+'</div>'
-      +'<div class="alb mb16">📋 Formato ufficiale Appian Associate Developer: '+EXAM_N+' domande, '+(EXAM_SEC/60)+' minuti, soglia '+PASS+'%. Le domande sono estratte in proporzione al peso di ogni dominio del blueprint.</div>'
+      +'<div class="alb mb16">📋 '+escH(XC.note||(EXAM_N+' domande, '+(EXAM_SEC/60)+' minuti, soglia '+PASS+'%.'))+'</div>'
       +(UQ.length+CQX.length>0?'<div class="card mb12" style="border-color:rgba(168,85,247,.3);background:rgba(168,85,247,.05)"><div class="row-bet"><div class="row" style="gap:8px"><span style="font-size:22px">👥</span><div><div class="f13" style="font-weight:600">'+(UQ.length+CQX.length)+' domande dalla community</div><div class="f12 cm">Incluse nella simulazione</div></div></div><button class="btn bs bsm" style="font-size:10px" onclick="go(\'contrib\')">+ AGGIUNGI</button></div></div>':'')
       +'<button class="btn bp mb8" onclick="stEX()">🚀 INIZIA SIMULAZIONE</button>'
       +(UQ.length+CQX.length===0?'<div class="alo mb8" style="font-size:12px">👥 Hai sostenuto il vero esame? <span style="color:var(--accent);cursor:pointer;text-decoration:underline" onclick="go(\'contrib\')">Condividi le domande →</span></div>':'')
@@ -1316,6 +1317,52 @@ function doInstall(){
 }
 function isStandalone(){return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}
 
+// PERCORSI — scheda in Home e scelta del percorso
+function fmtDue(d){if(!d)return '';const p=d.split('-');return p[2]+'/'+p[1]+'/'+p[0];}
+function coursePct(id){
+  // avanzamento di un percorso letto dai suoi progressi locali (senza caricarlo)
+  const c=CATALOG[id];if(!c)return 0;
+  let st=null;try{st=JSON.parse(localStorage.getItem(id==='acd'?'apc_v9':'apc_v9_'+id)||'null');}catch(e){}
+  const req=c.CHAPTERS.filter(function(x){return !x.extra;});
+  const tot=req.reduce(function(a,x){return a+x.lessons.length;},0);
+  if(!st||!tot)return 0;
+  const done=req.reduce(function(a,x){return a+x.lessons.filter(function(l){return (st.ls||[]).includes(l.id);}).length;},0);
+  return Math.round(done/tot*100);
+}
+function courseCard(){
+  const asg=myAssign(),mine=asg.find(function(a){return a.course===CID;});
+  const other=asg.filter(function(a){return a.course!==CID;});
+  let h='';
+  if(mine&&mine.due){
+    const late=mine.due<dayKey()&&prg()<100;
+    h+='<div class="'+(late?'alr':'alo')+' mb12 f12">📌 Percorso assegnato: da completare entro il <strong>'+fmtDue(mine.due)+'</strong>'+(late?' (scaduto)':'')+'</div>';
+  }
+  other.forEach(function(a){
+    const c=CATALOG[a.course];
+    h+='<div class="card cb tap" onclick="setCourse(\''+a.course+'\')"><div class="row-bet"><div><div class="stit" style="color:var(--blue)">📌 TI È STATO ASSEGNATO</div>'
+      +'<div class="f14 mt4">'+(c.icon||'📘')+' '+escH(c.title)+'</div>'
+      +(a.due?'<p class="f12 cm mt4">Entro il '+fmtDue(a.due)+'</p>':'')+'</div><span class="btn bb bsm">APRI</span></div></div>';
+  });
+  if(COURSE_IDS.length>1)
+    h+='<div class="row-bet mb12"><span class="f12 cm">Percorso: <strong style="color:var(--text)">'+escH(COURSE.short||COURSE.title)+'</strong></span>'
+      +'<button class="btn bs bsm" id="course-btn" onclick="oM(coursesM())">📚 PERCORSI ('+COURSE_IDS.length+')</button></div>';
+  return h;
+}
+function coursesM(){
+  const asg=myAssign();
+  return '<div class="h2 mb4">Percorsi</div><p class="f12 cm mb12">Ogni percorso ha i suoi progressi.</p>'
+    +COURSE_IDS.map(function(id){
+      const c=CATALOG[id],a=asg.find(function(x){return x.course===id;}),pc=coursePct(id);
+      return '<div class="card tap '+(id===CID?'ca':'')+'" data-course="'+id+'" onclick="setCourse(\''+id+'\')">'
+        +'<div class="row-bet mb4"><span style="font-weight:600">'+(c.icon||'📘')+' '+escH(c.title)+'</span>'
+        +'<span class="tag '+(c.kind==='cert'?'to':'tb')+'">'+(c.kind==='cert'?'CERTIFICAZIONE':'ONBOARDING')+'</span></div>'
+        +'<p class="f12 cm mb8">'+escH(c.desc)+'</p>'
+        +'<div class="prog"><div class="prog-f" style="width:'+pc+'%"></div></div>'
+        +'<div class="row-bet f12 cm mt4"><span>'+pc+'%</span><span>'+(id===CID?'IN USO':a?('📌 ASSEGNATO'+(a.due?' · entro il '+fmtDue(a.due):'')):'')+'</span></div></div>';
+    }).join('')
+    +'<button class="btn bs mt12" onclick="cM()">CHIUDI</button>';
+}
+
 // MICROSOFT 365 — login, sincronizzazione OneDrive, riepilogo per l'admin, domande della community
 // Tutto è inattivo finché config.js non contiene clientId e tenantId: l'app resta solo locale.
 var CLOUD=null;
@@ -1369,19 +1416,19 @@ function validQ(q){
 }
 function cleanQ(q){return {id:q.id,q:q.q,opts:q.opts,ans:q.ans,d:q.d,date:q.date||''};}
 function stripLocal(st){const o=Object.assign({},st);delete o.notif;delete o.migrated;delete o.gDone;return o;}
-function progressDoc(){return {v:1,app:APP_VERSION,updated:new Date().toISOString(),dev:DEV,s:stripLocal(S),uq:UQ.map(cleanQ)};}
+function progressDoc(){return {v:1,course:CID,app:APP_VERSION,updated:new Date().toISOString(),dev:DEV,s:stripLocal(S),uq:UQ.map(cleanQ)};}
 // Riepilogo letto da AppianPath Admin (niente contenuti personali oltre a nome, indirizzo e attività di studio)
 function buildSummary(){
   const a=Cloud.account()||{};
   const tm=sumDev(S.tm),days={};Object.keys(tm).sort().slice(-90).forEach(function(k){days[k]=tm[k];});
   const er=sumDev(S.er),top={};Object.keys(er).sort(function(x,y){return er[y]-er[x];}).slice(0,60).forEach(function(k){top[k]=er[k];});
-  return {v:1,app:APP_VERSION,upd:new Date().toISOString(),name:a.name||'',upn:a.upn||'',
+  return {v:1,course:CID,app:APP_VERSION,upd:new Date().toISOString(),name:a.name||'',upn:a.upn||'',
     xp:S.xp,streak:S.streak,last:S.lastActive?dayKey(Date.parse(S.lastActive)):null,
     prg:prg(),ls:S.ls.slice(),tot:totL(),lt:S.lt,ch:S.ch.slice(),ct:S.ct,earned:S.earned.length,
     ea:S.ea,ep:S.ep,ex:S.ex.slice(-30),tm:days,tmTot:studySec(0),da:sumDev(S.da),er:top,uq:UQ.length};
 }
 async function pullCommunity(){
-  const res=await Promise.all([Cloud.readCommunity(),Cloud.readModeration().catch(function(){return {hidden:[]};})]);
+  const res=await Promise.all([Cloud.readCommunity(CID),Cloud.readModeration(CID).catch(function(){return {hidden:[]};})]);
   const me=(Cloud.account()||{}).oid,hidden=new Set(res[1].hidden||[]);
   const seen=new Set(EXAM.concat(UQ).map(function(q){return normQ(q.q);})),out=[];
   res[0].forEach(function(f){
@@ -1395,7 +1442,14 @@ async function pullCommunity(){
     });
   });
   CQX=out;
-  try{localStorage.setItem(CQX_KEY,JSON.stringify(CQX));localStorage.setItem('apc_cqsync',String(Date.now()));}catch(e){}
+  try{localStorage.setItem(CQX_KEY,JSON.stringify(CQX));localStorage.setItem(ckey('apc_cqsync'),String(Date.now()));}catch(e){}
+}
+// Percorsi assegnati dall'admin a questo utente (direttamente, tramite gruppo o a tutti)
+async function pullAssignments(){
+  const doc=await Cloud.readAssignments().catch(function(){return null;});
+  if(!doc)return;
+  const mine=Cloud.assignmentsFor(doc,(Cloud.account()||{}).upn).filter(function(a){return CATALOG[a.course];});
+  try{localStorage.setItem('apc_assign',JSON.stringify(mine));}catch(e){}
 }
 async function cloudSync(force){
   if(!CLOUD||!Cloud.signedIn()||Cloud.expired()||CLOUD.busy)return;
@@ -1405,20 +1459,20 @@ async function cloudSync(force){
   try{
     const acct=Cloud.account();
     // I progressi sul dispositivo appartengono a un altro account: si riparte da quelli del nuovo account.
-    if(S.owner&&acct&&S.owner!==acct.oid){S=newS();S.lastActive=new Date().toDateString();S.streak=1;UQ=[];CQX=[];try{localStorage.setItem(UQ_KEY,'[]');localStorage.setItem(CQX_KEY,'[]');localStorage.removeItem('apc_cqsync');}catch(e){}}
+    if(S.owner&&acct&&S.owner!==acct.oid){S=newS();S.lastActive=new Date().toDateString();S.streak=1;UQ=[];CQX=[];try{localStorage.setItem(UQ_KEY,'[]');localStorage.setItem(CQX_KEY,'[]');localStorage.removeItem(ckey('apc_cqsync'));}catch(e){}}
     if(acct)S.owner=acct.oid;
-    const remote=await Cloud.readProgress();
+    const remote=await Cloud.readProgress(CID);
     if(remote&&remote.s){S=normS(mergeS(S,remote.s));S.owner=acct.oid;mergeUQ(remote.uq);}
     try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){}
-    await Cloud.writeProgress(progressDoc());
+    await Cloud.writeProgress(CID,progressDoc());
     if(Cloud.spConfigured()){
       const sum=buildSummary(),sig=JSON.stringify(Object.assign({},sum,{upd:0}));
-      if(sig!==CLOUD.lastSum){await Cloud.upsertSummary(sum);CLOUD.lastSum=sig;}
-      if(CLOUD.uqDirty||!localStorage.getItem('apc_cqmine')){await Cloud.writeMyCommunity(UQ.map(cleanQ));CLOUD.uqDirty=false;try{localStorage.setItem('apc_cqmine','1');}catch(e){}}
-      if(force||Date.now()-(+localStorage.getItem('apc_cqsync')||0)>1800000)await pullCommunity();
+      if(sig!==CLOUD.lastSum){await Cloud.upsertSummary(CID,sum);CLOUD.lastSum=sig;}
+      if(CLOUD.uqDirty||!localStorage.getItem(ckey('apc_cqmine'))){await Cloud.writeMyCommunity(CID,UQ.map(cleanQ));CLOUD.uqDirty=false;try{localStorage.setItem(ckey('apc_cqmine'),'1');}catch(e){}}
+      if(force||Date.now()-(+localStorage.getItem(ckey('apc_cqsync'))||0)>1800000){if(XC)await pullCommunity();await pullAssignments();}
     }
     CLOUD.last=Date.now();CLOUD.err='';
-    try{localStorage.setItem('apc_lastsync',String(CLOUD.last));}catch(e){}
+    try{localStorage.setItem(ckey('apc_lastsync'),String(CLOUD.last));}catch(e){}
     upP();chkACH();
     const act=document.querySelector('.screen.active');
     if(act&&act.id==='s-home')rHome();
@@ -1433,7 +1487,7 @@ async function cloudSync(force){
 function flushProgress(){
   if(!CLOUD||!CLOUD.dirty||!Cloud.signedIn()||Cloud.expired()||!navigator.onLine)return;
   CLOUD.dirty=false;
-  Cloud.writeProgress(progressDoc(),{keepalive:true}).catch(function(){CLOUD.dirty=true;});
+  Cloud.writeProgress(CID,progressDoc(),{keepalive:true}).catch(function(){CLOUD.dirty=true;});
 }
 function cloudCard(){
   if(!window.Cloud||!Cloud.configured())return '';
@@ -1470,12 +1524,12 @@ function cloudLogin(){
 function cloudLogout(){
   if(!confirm('Uscire dall\'account Microsoft? I progressi già sincronizzati restano su OneDrive.'))return;
   flushProgress();Cloud.logout();CLOUD.last=0;CLOUD.err='';CLOUD.lastSum='';
-  try{localStorage.removeItem('apc_lastsync');}catch(e){}
+  try{localStorage.removeItem(ckey('apc_lastsync'));localStorage.removeItem('apc_assign');}catch(e){}
   rHome();
 }
 async function cloudInit(){
   if(!window.Cloud||!Cloud.configured())return;
-  CLOUD={busy:false,dirty:false,uqDirty:false,timer:null,lastSum:'',err:'',last:+localStorage.getItem('apc_lastsync')||0};
+  CLOUD={busy:false,dirty:false,uqDirty:false,timer:null,lastSum:'',err:'',last:+localStorage.getItem(ckey('apc_lastsync'))||0};
   const r=await Cloud.handleRedirect();
   if(r&&r.done)toast('✅','Accesso effettuato: '+escH(r.account.name||r.account.upn),'var(--green)');
   else if(r&&r.error&&!r.silent)toast('❌','Accesso non riuscito: '+escH(r.description||r.error).slice(0,160),'var(--red)');
@@ -1489,6 +1543,7 @@ async function cloudInit(){
 
 // INIT
 window.addEventListener('DOMContentLoaded', function(){
+  if(!XC)['exam','contrib'].forEach(function(t){const b=document.querySelector('[data-t="'+t+'"]');if(b)b.style.display='none';});
   rHome();chkACH();cloudInit();
   if(S.ls.length>0)setTimeout(function(){toast('👋','Bentornato! Streak: '+S.streak+' 🔥','var(--accent)');},600);
 });

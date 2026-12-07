@@ -1,0 +1,35 @@
+{
+ "id": 1,
+ "emoji": "🏁",
+ "title": "Il progetto in breve",
+ "tag": "Capitolo 1",
+ "xp": 60,
+ "docs": "https://docs.appian.com/suite/help/26.10/",
+ "summary": "Obiettivi del progetto, persone di riferimento e regole di lavoro del team.",
+ "map": {"c": "PROGETTO", "n": ["Obiettivi", "Referenti", "Ambienti", "Regole del team"]},
+ "lessons": [
+  {
+   "id": "1.1",
+   "title": "Obiettivi e referenti",
+   "dur": "5 min",
+   "docs": "https://docs.appian.com/suite/help/26.10/",
+   "html": "<h4>Obiettivi</h4><p>Scrivi qui gli obiettivi del progetto.</p><h4>Referenti</h4><p>Scrivi qui chi contattare per cosa.</p>",
+   "quiz": [
+    {"q": "Domanda di esempio sugli obiettivi del progetto?", "opts": ["Risposta corretta", "Distrattore 1", "Distrattore 2", "Distrattore 3"], "ans": 0}
+   ]
+  },
+  {
+   "id": "1.2",
+   "title": "Ambienti e regole del team",
+   "dur": "5 min",
+   "docs": "https://docs.appian.com/suite/help/26.10/",
+   "html": "<p>Descrivi ambienti (sviluppo, test, produzione), convenzioni di nomi e processo di rilascio.</p>",
+   "quiz": [
+    {"q": "Domanda di esempio sulle regole del team?", "opts": ["Risposta corretta", "Distrattore 1", "Distrattore 2", "Distrattore 3"], "ans": 0}
+   ]
+  }
+ ],
+ "cQuiz": [
+  {"q": "Domanda di esempio del test di capitolo?", "opts": ["Risposta corretta", "Distrattore 1", "Distrattore 2", "Distrattore 3"], "ans": 0}
+ ]
+}

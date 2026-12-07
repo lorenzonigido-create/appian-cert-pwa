@@ -12,12 +12,12 @@ window.APPIANPATH_CONFIG = {
   spSitePath: '',          // '/sites/AppianPath'
 
   // Nomi usati dentro il sito (lasciare così se si seguono le istruzioni)
-  usersList: 'AppianPath_Utenti',               // elenco con colonne Nome e Dati
-  communityFolder: 'AppianPath/community',       // in "Documenti": un file per autore
-  moderationFile: 'AppianPath/moderazione.json', // domande nascoste dall'admin
+  usersList: 'AppianPath_Utenti',                 // elenco con colonne Percorso, Nome e Dati
+  communityFolder: 'AppianPath/community',         // in "Documenti": una cartella per percorso, un file per autore
+  assignmentsFile: 'AppianPath/assegnazioni.json', // gruppi e percorsi assegnati (lo scrive AppianPath Admin)
 
-  // OneDrive di ciascun utente
-  progressFile: 'AppianPath/progress.json',
+  // OneDrive di ciascun utente: un file di progressi per percorso
+  progressFolder: 'AppianPath/progressi',
 
   // Account che possono usare AppianPath Admin (indirizzi di accesso Microsoft 365)
   admins: []

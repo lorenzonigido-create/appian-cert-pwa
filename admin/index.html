@@ -81,22 +81,52 @@ input[type=search],select{background:var(--bg3);border:1px solid var(--border);c
 <script src="../content.js"></script>
 <script>
 'use strict';
-const D=window._D, PASS=73;
-const EXCH=D.CHAPTERS.filter(function(c){return !c.extra;});
-const DOM={};EXCH.forEach(function(c){DOM[c.dom]=c;});
-const ALL_LESSONS=[];EXCH.forEach(function(c){c.lessons.forEach(function(l){ALL_LESSONS.push({id:l.id,title:l.title,ch:c});});});
-const LESSON_BY_ID={};D.CHAPTERS.forEach(function(c){c.lessons.forEach(function(l){LESSON_BY_ID[l.id]={title:l.title,ch:c};});});
+// Catalogo dei percorsi (stesso content.js dell'app). Le viste mostrano un percorso alla volta.
+const CAT=window._CATALOG;
+const CIDS=Object.keys(CAT).sort(function(a,b){return (CAT[a].order||99)-(CAT[b].order||99)||a.localeCompare(b);});
+let D,PASS,EXCH,DOM,ALL_LESSONS,QMAP;
+// Statistiche per capitolo: dominio d'esame se il percorso ha l'esame, altrimenti numero del capitolo (come nell'app)
+function sKey(c){return D.exam?c.dom:c.id;}
+function useCourse(id){
+  D=CAT[id];PASS=D.exam?D.exam.pass:null;
+  EXCH=D.CHAPTERS.filter(function(c){return !c.extra;});
+  DOM={};EXCH.forEach(function(c){DOM[sKey(c)]=c;});
+  ALL_LESSONS=[];EXCH.forEach(function(c){c.lessons.forEach(function(l){ALL_LESSONS.push({id:l.id,title:l.title,ch:c});});});
+  // Mappa impronta → domanda (le statistiche di errore contengono solo l'impronta del testo)
+  QMAP={};
+  const addQ=function(kind,q,where,d){QMAP[kind+Cloud.hash(q.q)]={q:q.q,right:q.opts[q.ans],where:where,d:d};};
+  D.CHAPTERS.forEach(function(c){
+    c.lessons.forEach(function(l){l.quiz.forEach(function(q){addQ('L',q,'Quiz lezione '+l.id,sKey(c));});});
+    c.cQuiz.forEach(function(q){addQ('C',q,'Test capitolo '+c.id,sKey(c));});
+  });
+  D.EXAM.forEach(function(q){addQ('E',q,'Simulazione',q.d);});
+}
 
-// Mappa impronta → domanda (le statistiche di errore contengono solo l'impronta del testo)
-const QMAP={};
-function addQ(kind,q,where,d){QMAP[kind+Cloud.hash(q.q)]={q:q.q,right:q.opts[q.ans],where:where,d:d};}
-D.CHAPTERS.forEach(function(c){
-  c.lessons.forEach(function(l){l.quiz.forEach(function(q){addQ('L',q,'Quiz lezione '+l.id,c.dom);});});
-  c.cQuiz.forEach(function(q){addQ('C',q,'Test capitolo '+c.id,c.dom);});
-});
-D.EXAM.forEach(function(q){addQ('E',q,'Simulazione',q.d);});
-
-const A={view:'overview',rows:[],community:[],mod:{hidden:[]},loaded:false,loading:false,err:'',sort:{k:'last',dir:-1},filter:'',errDom:0,sel:null,at:0};
+const A={view:'overview',course:CAT[localStorage.getItem('apc_admin_course')]?localStorage.getItem('apc_admin_course'):CIDS[0],
+  all:[],rows:[],community:[],mod:{hidden:[]},asg:{groups:[],assignments:[]},loaded:false,loading:false,err:'',sort:{k:'last',dir:-1},filter:'',errDom:0,sel:null,at:0};
+useCourse(A.course);
+// Righe del percorso scelto + chi lo ha assegnato ma non ha ancora iniziato
+function knownUsers(){const m={};A.all.forEach(function(r){if(!m[r.upn])m[r.upn]=r.name||r.upn;});return m;}
+function assignees(course){
+  // indirizzo → scadenza per chi ha il percorso assegnato
+  const out={},known=knownUsers();
+  const cand=new Set(Object.keys(known));
+  A.asg.groups.forEach(function(g){(g.members||[]).forEach(function(u){cand.add(String(u).toLowerCase());});});
+  A.asg.assignments.forEach(function(a){if(a.to&&a.to.type==='user')cand.add(String(a.to.id||'').toLowerCase());});
+  cand.forEach(function(u){const f=Cloud.assignmentsFor(A.asg,u).find(function(x){return x.course===course;});if(f)out[u]=f.due||'';});
+  return out;
+}
+function selectRows(){
+  const own=A.all.filter(function(r){return r.course===A.course;});
+  const have=new Set(own.map(function(r){return r.upn;})),known=knownUsers(),asg=assignees(A.course);
+  Object.keys(asg).forEach(function(u){if(!have.has(u))own.push({upn:u,name:known[u]||u,course:A.course,data:null,pending:true});});
+  own.forEach(function(r){r.due=asg[r.upn]!==undefined?(asg[r.upn]||'—'):null;});
+  A.rows=own;
+}
+function setCourseA(id){
+  A.course=id;try{localStorage.setItem('apc_admin_course',id);}catch(e){}
+  useCourse(id);A.sel=null;A.errDom=0;selectRows();render();loadCourseFiles();
+}
 
 function escH(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function num(x){x=Number(x);return isFinite(x)?x:0;}
@@ -115,7 +145,8 @@ function metrics(r){
   const best=ex.reduce(function(a,e){return Math.max(a,num(e.p));},-1);
   const lastEx=ex.length?ex[ex.length-1]:null;
   const da=d.da||{};let ok=0,tot=0;Object.keys(da).forEach(function(k){if(Array.isArray(da[k])){ok+=num(da[k][0]);tot+=num(da[k][1]);}});
-  return {name:r.name||d.name||r.upn,upn:r.upn,last:d.last||null,prg:num(d.prg),ls:Array.isArray(d.ls)?d.ls.length:0,tot:num(d.tot)||ALL_LESSONS.length,
+  const late=!!(r.due&&r.due!=='—'&&r.due<dayKey(Date.now())&&num(d.prg)<100);
+  return {pending:!!r.pending,due:r.due||null,late:late,name:r.name||d.name||r.upn,upn:r.upn,last:d.last||null,prg:num(d.prg),ls:Array.isArray(d.ls)?d.ls.length:0,tot:num(d.tot)||ALL_LESSONS.length,
     xp:num(d.xp),streak:num(d.streak),s7:d7,stot:num(d.tmTot),ea:Math.max(num(d.ea),ex.length),best:best,lastEx:lastEx,ep:!!d.ep,
     acc:tot?Math.round(ok/tot*100):null,answers:tot,app:d.app||'',upd:d.upd||r.modified};
 }
@@ -137,17 +168,17 @@ function colChart(items,fmtV,unit){
   return h;
 }
 function hbarChart(rows){
-  let h='<div class="reflab">Linea verticale = soglia d\'esame '+PASS+'%</div>';
+  let h=PASS?'<div class="reflab">Linea verticale = soglia d\'esame '+PASS+'%</div>':'';
   rows.forEach(function(r){
     h+='<div class="hb" data-tip="'+escH(r.tip)+'"><span>'+escH(r.label)+'</span>'
-      +'<div class="track"><div class="fill" style="width:'+(r.p==null?0:r.p)+'%"></div><div class="ref" style="left:'+PASS+'%"></div></div>'
+      +'<div class="track"><div class="fill" style="width:'+(r.p==null?0:r.p)+'%"></div>'+(PASS?'<div class="ref" style="left:'+PASS+'%"></div>':'')+'</div>'
       +'<span class="val">'+(r.p==null?'—':r.p+'%')+'</span></div>';
   });
   return h;
 }
 function domRows(da){
   return EXCH.map(function(c){
-    const v=da[c.dom]||[0,0];const p=v[1]?Math.round(v[0]/v[1]*100):null;
+    const v=da[sKey(c)]||[0,0];const p=v[1]?Math.round(v[0]/v[1]*100):null;
     return {label:c.emoji+' '+c.title,p:p,tip:c.title+': '+v[0]+' corrette su '+v[1]+(p==null?'':' ('+p+'%)')};
   });
 }
@@ -161,9 +192,12 @@ document.addEventListener('mousemove',function(e){
 });
 
 // ── viste ──
-const VIEWS=[['overview','Panoramica'],['users','Utenti'],['errors','Errori frequenti'],['community','Domande community']];
+const VIEWS=[['overview','Panoramica'],['users','Utenti'],['errors','Errori frequenti'],['community','Domande community'],['courses','Percorsi e assegnazioni']];
 function rNav(){
-  document.getElementById('nav').innerHTML=Cloud.signedIn()&&Cloud.isAdmin()&&!Cloud.expired()?VIEWS.map(function(v){
+  const okA=Cloud.signedIn()&&Cloud.isAdmin()&&!Cloud.expired();
+  document.getElementById('nav').innerHTML=okA?'<select id="course-sel" title="Percorso" onchange="setCourseA(this.value)">'
+    +CIDS.map(function(id){return '<option value="'+id+'"'+(id===A.course?' selected':'')+'>'+escH((CAT[id].icon||'')+' '+(CAT[id].short||CAT[id].title))+'</option>';}).join('')+'</select>'
+    +VIEWS.filter(function(v){return v[0]!=='community'||D.exam;}).map(function(v){
     return '<button class="'+(A.view===v[0]&&!A.sel?'on':'')+'" onclick="goV(\''+v[0]+'\')">'+v[1]+'</button>';}).join(''):'';
   const a=Cloud.account();
   document.getElementById('who').innerHTML=a&&Cloud.signedIn()?escH(a.name||a.upn)+' · <a href="#" style="color:var(--text2)" onclick="logout();return false">esci</a>':'';
@@ -190,20 +224,24 @@ function render(){
     +'<span class="f12 muted">'+(A.at?'Dati aggiornati alle '+new Date(A.at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'')+'</span></div>';
   if(!A.loaded){m.innerHTML=h+'<p class="muted">'+(A.loading?'Caricamento dei dati da SharePoint…':'')+'</p>';return;}
   if(A.sel)h+=vUser(A.sel);
-  else h+={overview:vOverview,users:vUsers,errors:vErrors,community:vCommunity}[A.view]();
+  else h+=({overview:vOverview,users:vUsers,errors:vErrors,community:vCommunity,courses:vCourses}[A.view]||vOverview)();
   m.innerHTML=h;
 }
 
 function vOverview(){
   const ms=A.rows.map(metrics);
-  if(!ms.length)return '<div class="card"><h2>Nessun utente ancora</h2><p class="sub">Gli sviluppatori compaiono qui dopo il primo accesso con Microsoft dall\'app.</p></div>';
+  const head='<h1>'+escH((D.icon||'')+' '+D.title)+'</h1><p class="sub">'+escH(D.kind==='cert'?'Certificazione':'Onboarding')+' · '+ALL_LESSONS.length+' lezioni'+(D.exam?' · esame '+D.exam.n+' domande, soglia '+D.exam.pass+'%':'')+'</p>';
+  if(!ms.length)return head+'<div class="card"><h2>Nessuno su questo percorso</h2><p class="sub">Le persone compaiono qui dopo il primo accesso con Microsoft dall\'app, oppure quando assegni loro il percorso.</p></div>';
   const active=ms.filter(function(x){return daysSince(x.last)<7;}).length;
+  const asgN=ms.filter(function(x){return x.due;}).length,lateN=ms.filter(function(x){return x.late;}).length;
   const s7=ms.reduce(function(a,x){return a+x.s7;},0);
   const avg=Math.round(ms.reduce(function(a,x){return a+x.prg;},0)/ms.length);
   const passed=ms.filter(function(x){return x.ep;}).length;
-  let h='<div class="tiles">'
-    +tile(ms.length,'Sviluppatori')+tile(active,'Attivi negli ultimi 7 giorni')+tile(fmtDur(s7),'Studio negli ultimi 7 giorni (totale)')
-    +tile(avg+'%','Percorso completato in media')+tile(passed+' / '+ms.length,'Hanno superato una simulazione')+'</div>';
+  let h=head+'<div class="tiles">'
+    +tile(ms.length,'Persone')+tile(active,'Attive negli ultimi 7 giorni')+tile(fmtDur(s7),'Studio negli ultimi 7 giorni (totale)')
+    +tile(avg+'%','Percorso completato in media')
+    +(D.exam?tile(passed+' / '+ms.length,'Hanno superato una simulazione'):'')
+    +(asgN?tile(lateN+' / '+asgN,'In ritardo sulla scadenza'):'')+'</div>';
   // studio al giorno (somma di tutti)
   const days=lastDays(14);
   const items=days.map(function(k){
@@ -214,32 +252,35 @@ function vOverview(){
   const da={};A.rows.forEach(function(r){const x=(r.data||{}).da||{};Object.keys(x).forEach(function(k){if(Array.isArray(x[k])){const v=da[k]||[0,0];v[0]+=num(x[k][0]);v[1]+=num(x[k][1]);da[k]=v;}});});
   h+='<div class="grid2"><div class="card"><h2>Minuti di studio al giorno</h2><p class="sub">Tutti gli sviluppatori, ultimi 14 giorni</p>'
     +colChart(items,function(v){return v+' min';})+'</div>'
-    +'<div class="card"><h2>Risposte corrette per dominio</h2><p class="sub">Quiz e simulazioni di tutti gli sviluppatori</p>'+hbarChart(domRows(da))+'</div></div>';
+    +'<div class="card"><h2>Risposte corrette per '+(D.exam?'dominio':'capitolo')+'</h2><p class="sub">'+(D.exam?'Quiz e simulazioni':'Quiz e test di capitolo')+' di tutte le persone</p>'+hbarChart(domRows(da))+'</div></div>';
   // chi è fermo
-  const idle=ms.filter(function(x){return daysSince(x.last)>=7;}).sort(function(a,b){return daysSince(b.last)-daysSince(a.last);});
+  const idle=ms.filter(function(x){return !x.pending&&daysSince(x.last)>=7;}).sort(function(a,b){return daysSince(b.last)-daysSince(a.last);});
   if(idle.length)h+='<div class="card"><h2>Fermi da almeno 7 giorni</h2><p class="sub">'+idle.length+' sviluppator'+(idle.length===1?'e':'i')+'</p>'
     +'<table><tbody>'+idle.map(function(x){return '<tr class="click" onclick="openUser(\''+escH(x.upn)+'\')"><td>'+escH(x.name)+'</td><td class="n">ultima attività '+fmtDay(x.last)+'</td><td class="n">'+x.prg+'% del percorso</td></tr>';}).join('')+'</tbody></table></div>';
   return h;
 }
 function tile(v,l){return '<div class="tile"><div class="v">'+escH(v)+'</div><div class="l">'+escH(l)+'</div></div>';}
 
-const UCOLS=[['name','Sviluppatore'],['last','Ultima attività'],['prg','Percorso','n'],['ls','Lezioni','n'],['acc','Risposte corrette','n'],['s7','Studio 7 gg','n'],['stot','Studio totale','n'],['ea','Simulazioni','n'],['best','Migliore','n'],['ep','Superata'],['xp','XP','n']];
+const UCOLS_ALL=[['name','Persona'],['last','Ultima attività'],['due','Scadenza'],['prg','Percorso','n'],['ls','Lezioni','n'],['acc','Risposte corrette','n'],['s7','Studio 7 gg','n'],['stot','Studio totale','n'],['ea','Simulazioni','n','x'],['best','Migliore','n','x'],['ep','Superata','','x'],['xp','XP','n']];
+function ucols(){return UCOLS_ALL.filter(function(c){return !c[3]||D.exam;});}
 function vUsers(){
   let ms=A.rows.map(metrics);
   const f=A.filter.toLowerCase();
   if(f)ms=ms.filter(function(x){return (x.name+' '+x.upn).toLowerCase().indexOf(f)>=0;});
   const k=A.sort.k,dir=A.sort.dir;
   ms.sort(function(a,b){const x=a[k],y=b[k];if(x===y)return 0;if(x==null)return 1;if(y==null)return -1;return (x>y?1:-1)*dir;});
-  let h='<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0">Sviluppatori ('+ms.length+')</h2><span class="sp" style="flex:1"></span>'
+  let h='<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0">'+escH(D.short||D.title)+': persone ('+ms.length+')</h2><span class="sp" style="flex:1"></span>'
     +'<input type="search" placeholder="Cerca per nome o indirizzo" value="'+escH(A.filter)+'" oninput="A.filter=this.value;render();this.focus();this.setSelectionRange(this.value.length,this.value.length)">'
     +'<button class="btn" onclick="exportCsv()">⬇ Esporta CSV</button></div><div class="wide"><table id="users"><thead><tr>'
-    +UCOLS.map(function(c){return '<th class="'+(c[2]||'')+'" onclick="sortBy(\''+c[0]+'\')">'+c[1]+(A.sort.k===c[0]?(A.sort.dir>0?' ▲':' ▼'):'')+'</th>';}).join('')+'</tr></thead><tbody>';
+    +ucols().map(function(c){return '<th class="'+(c[2]||'')+'" onclick="sortBy(\''+c[0]+'\')">'+c[1]+(A.sort.k===c[0]?(A.sort.dir>0?' ▲':' ▼'):'')+'</th>';}).join('')+'</tr></thead><tbody>';
   ms.forEach(function(x){
-    h+='<tr class="click" onclick="openUser(\''+escH(x.upn)+'\')"><td><div>'+escH(x.name)+'</div><div class="f12 muted">'+escH(x.upn)+'</div></td>'
-      +'<td>'+fmtDay(x.last)+'</td><td class="n">'+x.prg+'%</td><td class="n">'+x.ls+'/'+x.tot+'</td>'
+    h+='<tr class="'+(x.pending?'':'click')+'"'+(x.pending?'':' onclick="openUser(\''+escH(x.upn)+'\')"')+'><td><div>'+escH(x.name)+'</div><div class="f12 muted">'+escH(x.upn)+'</div></td>'
+      +'<td>'+(x.pending?'<span class="tag">non iniziato</span>':fmtDay(x.last))+'</td>'
+      +'<td>'+(x.due&&x.due!=='—'?'<span class="'+(x.late?'ko':'')+'">'+fmtDay(x.due)+(x.late?' · in ritardo':'')+'</span>':(x.due?'assegnato':'<span class="muted">—</span>'))+'</td>'
+      +'<td class="n">'+x.prg+'%</td><td class="n">'+x.ls+'/'+x.tot+'</td>'
       +'<td class="n">'+(x.acc==null?'—':x.acc+'%')+'</td><td class="n">'+fmtDur(x.s7)+'</td><td class="n">'+fmtDur(x.stot)+'</td>'
-      +'<td class="n">'+x.ea+'</td><td class="n">'+(x.best<0?'—':x.best+'%')+'</td>'
-      +'<td>'+(x.ep?'<span class="ok st-ok">sì</span>':'<span class="muted">no</span>')+'</td><td class="n">'+x.xp+'</td></tr>';
+      +(D.exam?'<td class="n">'+x.ea+'</td><td class="n">'+(x.best<0?'—':x.best+'%')+'</td>'
+      +'<td>'+(x.ep?'<span class="ok st-ok">sì</span>':'<span class="muted">no</span>')+'</td>':'')+'<td class="n">'+x.xp+'</td></tr>';
   });
   return h+'</tbody></table></div></div>';
 }
@@ -265,7 +306,7 @@ function vUser(upn){
   const days=lastDays(14),tm=d.tm||{};
   h+='<div class="grid2"><div class="card"><h2>Minuti di studio al giorno</h2><p class="sub">Ultimi 14 giorni</p>'
     +colChart(days.map(function(k){return {label:k.slice(8)+'/'+k.slice(5,7),v:Math.round(num(tm[k])/60),tip:fmtDay(k)+': '+fmtDur(tm[k])};}),function(v){return v+' min';})+'</div>'
-    +'<div class="card"><h2>Risposte corrette per dominio</h2><p class="sub">Quiz e simulazioni</p>'+hbarChart(domRows(d.da||{}))+'</div></div>';
+    +'<div class="card"><h2>Risposte corrette per '+(D.exam?'dominio':'capitolo')+'</h2><p class="sub">'+(D.exam?'Quiz e simulazioni':'Quiz e test di capitolo')+'</p>'+hbarChart(domRows(d.da||{}))+'</div></div>';
   // lezioni
   const lt=d.lt||{},done=new Set(Array.isArray(d.ls)?d.ls:[]),ct=d.ct||{},chDone=new Set(Array.isArray(d.ch)?d.ch:[]);
   h+='<div class="card"><h2>Lezioni e capitoli</h2><p class="sub">Con la data di completamento</p><div class="wide"><table><tbody>';
@@ -276,14 +317,15 @@ function vUser(upn){
   h+='</tbody></table></div></div>';
   // simulazioni
   const ex=(Array.isArray(d.ex)?d.ex:[]).slice().reverse();
-  h+='<div class="card"><h2>Simulazioni d\'esame</h2><p class="sub">Soglia '+PASS+'% · ultime '+ex.length+'</p>';
+  if(D.exam){h+='<div class="card"><h2>Simulazioni d\'esame</h2><p class="sub">Soglia '+PASS+'% · ultime '+ex.length+'</p>';
   h+=ex.length?'<div class="wide"><table><thead><tr><th class="nosort">Data</th><th class="nosort n">Punteggio</th><th class="nosort n">Corrette</th><th class="nosort n">Durata</th><th class="nosort">Dominio più debole</th></tr></thead><tbody>'
     +ex.map(function(e){
       const dm=e.dm||{};let weak=null;Object.keys(dm).forEach(function(k){const v=dm[k];if(v&&v[1]){const p=v[0]/v[1];if(!weak||p<weak.p)weak={d:k,p:p};}});
       return '<tr><td>'+fmtTs(e.t)+'</td><td class="n '+(num(e.p)>=PASS?'ok':'ko')+'">'+num(e.p)+'%</td><td class="n">'+num(e.ok)+'/'+num(e.n)+'</td><td class="n">'+fmtDur(e.dur)+'</td>'
         +'<td class="f12">'+(weak&&DOM[weak.d]?escH(DOM[weak.d].title)+' ('+Math.round(weak.p*100)+'%)':'—')+'</td></tr>';}).join('')+'</tbody></table></div>'
     :'<p class="muted f12">Nessuna simulazione.</p>';
-  h+='</div><div class="card"><h2>Domande sbagliate più spesso</h2>'+errList(d.er,25)+'</div>';
+  h+='</div>';}
+  h+='<div class="card"><h2>Domande sbagliate più spesso</h2>'+errList(d.er,25)+'</div>';
   return h;
 }
 
@@ -294,7 +336,7 @@ function vErrors(){
   if(A.errDom)keys=keys.filter(function(k){const q=QMAP[k]||CQMAP[k];return q&&q.d===A.errDom;});
   keys.sort(function(a,b){return users[b]-users[a]||tot[b]-tot[a];});
   let h='<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><h2 style="margin:0">Domande sbagliate da più persone</h2><span style="flex:1"></span>'
-    +'<select onchange="A.errDom=+this.value;render()"><option value="0">Tutti i domini</option>'+EXCH.map(function(c){return '<option value="'+c.dom+'"'+(A.errDom===c.dom?' selected':'')+'>'+escH(c.title)+'</option>';}).join('')+'</select></div>'
+    +'<select onchange="A.errDom=+this.value;render()"><option value="0">'+(D.exam?'Tutti i domini':'Tutti i capitoli')+'</option>'+EXCH.map(function(c){return '<option value="'+sKey(c)+'"'+(A.errDom===sKey(c)?' selected':'')+'>'+escH(c.title)+'</option>';}).join('')+'</select></div>'
     +'<p class="sub">Utile per capire quali argomenti rivedere con il gruppo. Prime 50.</p>';
   if(!keys.length)return h+'<p class="muted">Nessun errore registrato.</p></div>';
   h+='<div class="wide"><table><thead><tr><th class="nosort">Domanda</th><th class="nosort">Dove</th><th class="nosort n">Persone</th><th class="nosort n">Errori</th></tr></thead><tbody>';
@@ -323,20 +365,20 @@ function vCommunity(){
 }
 async function toggleHide(id){
   try{
-    const mod=await Cloud.readModeration();
+    const mod=await Cloud.readModeration(A.course);
     const s=new Set(mod.hidden||[]);if(s.has(id))s.delete(id);else s.add(id);
     A.mod={hidden:Array.from(s),updated:new Date().toISOString(),by:(Cloud.account()||{}).upn};
-    await Cloud.writeModeration(A.mod);A.err='';
+    await Cloud.writeModeration(A.course,A.mod);A.err='';
   }catch(e){A.err='Moderazione non salvata: '+(e.message||e);}
   render();
 }
 
 function exportCsv(){
-  const head=['Nome','Indirizzo','Ultima attività','Percorso %','Lezioni','Risposte corrette %','Studio 7 giorni (min)','Studio totale (min)','Simulazioni','Migliore %','Superata','XP'];
-  const lines=[head].concat(A.rows.map(metrics).map(function(x){return [x.name,x.upn,x.last||'',x.prg,x.ls+'/'+x.tot,x.acc==null?'':x.acc,Math.round(x.s7/60),Math.round(x.stot/60),x.ea,x.best<0?'':x.best,x.ep?'sì':'no',x.xp];}));
+  const head=['Percorso','Nome','Indirizzo','Stato','Ultima attività','Scadenza','Percorso %','Lezioni','Risposte corrette %','Studio 7 giorni (min)','Studio totale (min)','Simulazioni','Migliore %','Superata','XP'];
+  const lines=[head].concat(A.rows.map(metrics).map(function(x){return [D.title,x.name,x.upn,x.pending?'non iniziato':(x.late?'in ritardo':'attivo'),x.last||'',x.due&&x.due!=='—'?x.due:'',x.prg,x.ls+'/'+x.tot,x.acc==null?'':x.acc,Math.round(x.s7/60),Math.round(x.stot/60),D.exam?x.ea:'',D.exam&&x.best>=0?x.best:'',D.exam?(x.ep?'sì':'no'):'',x.xp];}));
   const csv='﻿'+lines.map(function(r){return r.map(function(v){v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';}).join(';');}).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
-  a.download='appianpath-sviluppatori-'+dayKey(Date.now())+'.csv';document.body.appendChild(a);a.click();
+  a.download='appianpath-'+A.course+'-'+dayKey(Date.now())+'.csv';document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);
 }
 
@@ -344,9 +386,10 @@ async function load(){
   if(A.loading)return;
   A.loading=true;render();
   try{
-    const res=await Promise.all([Cloud.listSummaries(),Cloud.readCommunity().catch(function(){return [];}),Cloud.readModeration().catch(function(){return {hidden:[]};})]);
-    A.rows=res[0].filter(function(r){return r.upn;});A.community=res[1];A.mod=res[2];
-    CQMAP={};A.community.forEach(function(f){(f.qs||[]).forEach(function(q){if(q&&typeof q.q==='string'&&Array.isArray(q.opts))CQMAP['X'+Cloud.hash(q.q)]={q:q.q,right:q.opts[q.ans],where:'Community · '+(f.author||''),d:q.d};});});
+    const res=await Promise.all([Cloud.listSummaries(),Cloud.readAssignments().catch(function(){return {groups:[],assignments:[]};})]);
+    A.all=res[0].filter(function(r){return r.upn&&CAT[r.course];});A.asg=res[1];
+    selectRows();
+    await loadCourseFiles(true);
     A.loaded=true;A.err='';A.at=Date.now();
   }catch(e){
     A.err=e.code==='expired'?'Sessione scaduta: riconnettiti.':(e.status===404?'Sito o elenco SharePoint non trovato: controlla spHost, spSitePath e usersList in config.js. ':'')+(e.message||String(e));
@@ -354,6 +397,89 @@ async function load(){
   }
   A.loading=false;render();
 }
+// Domande community e moderazione del percorso scelto
+async function loadCourseFiles(inLoad){
+  A.community=[];A.mod={hidden:[]};CQMAP={};
+  if(D.exam){
+    const r=await Promise.all([Cloud.readCommunity(A.course).catch(function(){return [];}),Cloud.readModeration(A.course).catch(function(){return {hidden:[]};})]);
+    A.community=r[0];A.mod=r[1];
+    A.community.forEach(function(f){(f.qs||[]).forEach(function(q){if(q&&typeof q.q==='string'&&Array.isArray(q.opts))CQMAP['X'+Cloud.hash(q.q)]={q:q.q,right:q.opts[q.ans],where:'Community · '+(f.author||''),d:q.d};});});
+  }
+  if(!inLoad)render();
+}
+
+// ── Percorsi e assegnazioni ──
+function vCourses(){
+  const G=A.asg.groups,AS=A.asg.assignments,known=knownUsers();
+  let h='<div class="card"><h2>Percorsi</h2><p class="sub">Per aggiungere un percorso: una cartella in content-src/courses/ (vedi il modello), poi build e pubblicazione.</p><div class="wide"><table><thead><tr>'
+    +'<th class="nosort">Percorso</th><th class="nosort">Tipo</th><th class="nosort n">Lezioni</th><th class="nosort">Esame</th><th class="nosort n">Assegnati</th><th class="nosort n">Iniziati</th><th class="nosort n">Completati</th></tr></thead><tbody>';
+  CIDS.forEach(function(id){
+    const c=CAT[id],rows=A.all.filter(function(r){return r.course===id;}),asg=Object.keys(assignees(id)).length;
+    const nl=c.CHAPTERS.filter(function(x){return !x.extra;}).reduce(function(a,x){return a+x.lessons.length;},0);
+    h+='<tr class="click" onclick="setCourseA(\''+id+'\');goV(\'users\')"><td>'+escH((c.icon||'')+' '+c.title)+'</td><td>'+(c.kind==='cert'?'Certificazione':'Onboarding')+'</td><td class="n">'+nl+'</td>'
+      +'<td>'+(c.exam?c.exam.n+' dom. · '+c.exam.pass+'%':'—')+'</td><td class="n">'+asg+'</td><td class="n">'+rows.length+'</td><td class="n">'+rows.filter(function(r){return num((r.data||{}).prg)>=100;}).length+'</td></tr>';
+  });
+  h+='</tbody></table></div></div>';
+  // assegnazioni
+  const target=function(t){if(!t)return '—';if(t.type==='all')return 'Tutti';if(t.type==='group'){const g=G.find(function(x){return x.id===t.id;});return 'Gruppo: '+(g?g.name:'(eliminato)');}return escH(known[t.id]||t.id);};
+  h+='<div class="card"><h2>Assegnazioni</h2><p class="sub">Chi deve seguire quale percorso, con scadenza facoltativa. Le persone lo vedono in Home alla prossima sincronizzazione.</p>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">'
+    +'<select id="as-course">'+CIDS.map(function(id){return '<option value="'+id+'"'+(id===A.course?' selected':'')+'>'+escH(CAT[id].title)+'</option>';}).join('')+'</select>'
+    +'<select id="as-to"><option value="all">Tutti</option>'+G.map(function(g){return '<option value="group:'+escH(g.id)+'">Gruppo: '+escH(g.name)+'</option>';}).join('')+'<option value="user">Una persona…</option></select>'
+    +'<input type="search" id="as-user" placeholder="indirizzo@azienda.it" style="min-width:220px">'
+    +'<label class="f12 muted">Scadenza <input type="date" id="as-due"></label>'
+    +'<button class="btn bp" id="as-add" onclick="addAssign()">Assegna</button></div>';
+  h+=AS.length?'<div class="wide"><table><thead><tr><th class="nosort">Percorso</th><th class="nosort">A chi</th><th class="nosort">Scadenza</th><th class="nosort">Da</th><th class="nosort"></th></tr></thead><tbody>'
+    +AS.map(function(a){return '<tr><td>'+escH(CAT[a.course]?CAT[a.course].title:a.course+' (non più nel catalogo)')+'</td><td>'+target(a.to)+'</td><td>'+(a.due?fmtDay(a.due):'—')+'</td><td class="f12 muted">'+escH(a.by||'')+'</td>'
+      +'<td><button class="btn sm" data-id="'+escH(a.id)+'" onclick="delAssign(this.getAttribute(\'data-id\'))">Rimuovi</button></td></tr>';}).join('')+'</tbody></table></div>'
+    :'<p class="muted f12">Nessuna assegnazione.</p>';
+  h+='</div>';
+  // gruppi
+  h+='<div class="card"><h2>Gruppi</h2><p class="sub">Per assegnare un percorso a più persone insieme (es. il team di un progetto).</p>'
+    +'<div style="display:grid;grid-template-columns:200px 1fr auto;gap:8px;align-items:start;margin-bottom:12px">'
+    +'<input type="search" id="gr-name" placeholder="Nome del gruppo">'
+    +'<textarea id="gr-members" rows="2" placeholder="Indirizzi, separati da virgola o a capo" style="background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px"></textarea>'
+    +'<button class="btn bp" id="gr-add" onclick="saveGroup()">Salva gruppo</button></div>';
+  h+=G.length?'<table><tbody>'+G.map(function(g){return '<tr><td><strong>'+escH(g.name)+'</strong></td><td class="f12">'+(g.members||[]).map(function(m){return escH(known[m]||m);}).join(', ')+'</td>'
+      +'<td><button class="btn sm" data-id="'+escH(g.id)+'" onclick="editGroup(this.getAttribute(\'data-id\'))">Modifica</button> <button class="btn sm" data-id="'+escH(g.id)+'" onclick="delGroup(this.getAttribute(\'data-id\'))">Elimina</button></td></tr>';}).join('')+'</tbody></table>'
+    :'<p class="muted f12">Nessun gruppo.</p>';
+  return h+'</div>';
+}
+// Ogni modifica rilegge il file, applica il cambiamento e lo riscrive (due admin non si cancellano a vicenda le modifiche)
+async function mutateAsg(fn){
+  try{
+    const doc=await Cloud.readAssignments();
+    fn(doc);
+    doc.v=1;doc.updated=new Date().toISOString();doc.by=(Cloud.account()||{}).upn;
+    await Cloud.writeAssignments(doc);
+    A.asg=doc;A.err='';selectRows();
+  }catch(e){A.err='Modifica non salvata: '+(e.message||e);}
+  render();
+}
+function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+const EMAIL=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+function addAssign(){
+  const course=document.getElementById('as-course').value,to=document.getElementById('as-to').value,due=document.getElementById('as-due').value||null;
+  let t;
+  if(to==='all')t={type:'all'};
+  else if(to==='user'){const u=document.getElementById('as-user').value.trim().toLowerCase();if(!EMAIL.test(u)){A.err='Indirizzo non valido';render();return;}t={type:'user',id:u};}
+  else t={type:'group',id:to.slice(6)};
+  mutateAsg(function(doc){doc.assignments.push({id:newId(),course:course,to:t,due:due,at:new Date().toISOString(),by:(Cloud.account()||{}).upn});});
+}
+function delAssign(id){mutateAsg(function(doc){doc.assignments=doc.assignments.filter(function(a){return a.id!==id;});});}
+function saveGroup(){
+  const name=document.getElementById('gr-name').value.trim();
+  const members=document.getElementById('gr-members').value.split(/[\s,;]+/).map(function(x){return x.trim().toLowerCase();}).filter(Boolean);
+  const bad=members.filter(function(m){return !EMAIL.test(m);});
+  if(!name||!members.length||bad.length){A.err=!name?'Manca il nome del gruppo':bad.length?'Indirizzi non validi: '+bad.join(', '):'Aggiungi almeno un indirizzo';render();return;}
+  mutateAsg(function(doc){
+    const g=doc.groups.find(function(x){return x.name.toLowerCase()===name.toLowerCase();});
+    if(g)g.members=Array.from(new Set(members));else doc.groups.push({id:newId(),name:name,members:Array.from(new Set(members))});
+  });
+}
+function editGroup(id){const g=A.asg.groups.find(function(x){return x.id===id;});if(!g)return;document.getElementById('gr-name').value=g.name;document.getElementById('gr-members').value=(g.members||[]).join('\n');}
+function delGroup(id){mutateAsg(function(doc){doc.groups=doc.groups.filter(function(g){return g.id!==id;});doc.assignments=doc.assignments.filter(function(a){return !(a.to&&a.to.type==='group'&&a.to.id===id);});});}
+
 function logout(){Cloud.logout();A.loaded=false;A.rows=[];render();}
 
 (async function init(){

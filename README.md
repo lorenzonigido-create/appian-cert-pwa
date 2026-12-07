@@ -1,8 +1,10 @@
 # Appian Cert PWA
 
-PWA mobile-first per lo studio della certificazione **Appian Certified Associate Developer**.
+PWA mobile-first con percorsi di studio: oggi la certificazione **Appian Certified Associate Developer**, domani altre certificazioni e l'onboarding sui progetti.
 
 ## Caratteristiche
+
+- 🗂️ **Più percorsi** — certificazioni e onboarding, ognuno con capitoli, quiz, progressi e (se serve) esame propri; l'admin li assegna a persone o gruppi con scadenza
 
 - 📚 **7 capitoli, uno per dominio ufficiale dell'esame** (con il suo peso) + 1 capitolo di approfondimento fuori esame: 30 lezioni con quiz, test di capitolo e flashcard
 - 🎯 **149 domande d'esame** classificate per dominio, verificate sulla documentazione Appian 26.10
@@ -58,7 +60,7 @@ Poi apri: [http://localhost:3456/](http://localhost:3456/)
 npm test
 ```
 
-Esegue 83 check headless: tutti i tab dell'app, logica d'esame, migrazione dei progressi, build aggiornata, service worker, uso offline, avviso di nuova versione e, con un Microsoft 365 simulato, login, sincronizzazione tra due dispositivi, scadenza della sessione e pannello admin (richiede Playwright installato).
+Esegue 93 check headless: tutti i tab dell'app, logica d'esame, migrazione dei progressi, build aggiornata, service worker, uso offline, avviso di nuova versione e, con un Microsoft 365 simulato, login, sincronizzazione tra due dispositivi, scadenza della sessione e pannello admin, gruppi, assegnazioni e cambio di percorso (richiede Playwright installato).
 
 ---
 
@@ -74,7 +76,7 @@ config.js              # Configurazione Microsoft 365 (unico file da compilare p
 cloud.js               # Login Microsoft (PKCE) e Microsoft Graph: OneDrive, SharePoint
 admin/                 # AppianPath Admin, app separata per l'amministratore
 appian-cert-pwa.html   # Reindirizza a index.html (vecchio indirizzo)
-content-src/           # Fonte dei contenuti (capitoli, domande, traguardi)
+content-src/courses/   # Un percorso per cartella (capitoli, domande, traguardi); _modello-onboarding = modello
 tools/                 # build_content.py, sw.template.js, icon.svg, make_icons.js, mock-m365.js (solo test)
 verify.js              # Suite test Playwright
 screenshots/           # Screenshot generati dai test
@@ -83,11 +85,11 @@ appian-cert-app.jsx    # Bozza React originale (riferimento)
 
 ## Collegamento a Microsoft 365
 
-Finché `config.js` è vuoto l'app funziona solo in locale. Per attivare login, sincronizzazione e pannello admin servono una registrazione in Entra ID (piattaforma SPA, permessi delegati `Files.ReadWrite` e `Sites.ReadWrite.All` con consenso amministratore), un sito SharePoint con l'elenco `AppianPath_Utenti` (colonne `Nome` e `Dati`, permessi "solo elementi propri") e la cartella `AppianPath/community`. Poi si compila `config.js` e si pubblica.
+Finché `config.js` è vuoto l'app funziona solo in locale. Per attivare login, sincronizzazione e pannello admin servono una registrazione in Entra ID (piattaforma SPA, permessi delegati `Files.ReadWrite` e `Sites.ReadWrite.All` con consenso amministratore), un sito SharePoint con l'elenco `AppianPath_Utenti` (colonne `Percorso`, `Nome` e `Dati`, permessi "solo elementi propri") e la cartella `AppianPath/community`. Poi si compila `config.js` e si pubblica.
 
 ## Pubblicare un aggiornamento
 
-1. Modifica `content-src/*.json` o `index.html`.
+1. Modifica `content-src/courses/<percorso>/*.json` o `index.html`. Per un nuovo percorso copia `content-src/courses/_modello-onboarding/` (istruzioni nel suo README).
 2. `python3 -I tools/build_content.py` — rigenera `content.js` e `sw.js` con una nuova versione (data + hash dei file).
 3. `npm test` — deve essere tutto verde (il test fallisce se hai dimenticato il passo 2).
 4. Commit e push: chi ha l'app aperta vede "Nuova versione disponibile" e aggiorna con un tocco.

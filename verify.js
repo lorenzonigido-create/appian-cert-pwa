@@ -362,12 +362,13 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
   // ── 12. PWA: installabilità, offline, aggiornamento (server HTTP locale) ──
   const http = require('http');
   const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.json': 'application/json' };
-  let swOverride = null, cfgOverride = null;
+  let swOverride = null, cfgOverride = null, contentOverride = null;
   const server = http.createServer((req, res) => {
     let u = decodeURIComponent(req.url.split('?')[0]);
     if (u.endsWith('/')) u += 'index.html';
     const f = path.join(__dirname, path.normalize(u).replace(/^([/\\])+/, ''));
     if (!f.startsWith(__dirname)) { res.writeHead(403); return res.end(); }
+    if (u === '/content.js' && contentOverride) { res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache' }); return res.end(contentOverride); }
     if (u === '/config.js' && cfgOverride) { res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache' }); return res.end(cfgOverride); }
     if (u === '/sw.js' && swOverride) { res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache' }); return res.end(swOverride); }
     fs.readFile(f, (err, buf) => {
@@ -454,6 +455,16 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
       .replace("clientId: ''", "clientId: '" + CID + "'").replace("tenantId: ''", "tenantId: 'contoso.onmicrosoft.com'")
       .replace("spHost: ''", "spHost: 'contoso.sharepoint.com'").replace("spSitePath: ''", "spSitePath: '/sites/AppianPath'")
       .replace("admins: []", "admins: ['admin@contoso.com']");
+    // Catalogo con un secondo percorso (onboarding, senza esame) costruito dal modello: nessuna modifica al codice
+    {
+      const T = path.join(__dirname, 'content-src', 'courses', '_modello-onboarding');
+      const rd = f => JSON.parse(fs.readFileSync(path.join(T, f), 'utf8'));
+      const meta = rd('course.json'), ch = rd('ch1.json'), CONTENT = {};
+      ch.lessons.forEach(l => { CONTENT[l.id] = l.html; });
+      const chOut = Object.assign({}, ch, { lessons: ch.lessons.map(l => ({ id: l.id, title: l.title, dur: l.dur, docs: l.docs, quiz: l.quiz })) });
+      const onb = Object.assign({}, meta, { id: 'onb-test', title: 'Onboarding Progetto X', short: 'Progetto X', CONTENT, CHAPTERS: [chOut], EXAM: [], ACHS: rd('achievements.json') });
+      contentOverride = fs.readFileSync(path.join(__dirname, 'content.js'), 'utf8') + "\nwindow._CATALOG['onb-test'] = " + JSON.stringify(onb) + ';\n';
+    }
     const mErr = [];
     async function device() {
       const c = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
@@ -492,16 +503,16 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     t(/offline_access/.test(az.scope) && /Files\.ReadWrite/.test(az.scope) && /Sites\.ReadWrite\.All/.test(az.scope), 'scope richiesti: offline_access, Files.ReadWrite, Sites.ReadWrite.All');
     t(!/code=|state=/.test(d1.p.url()), 'codice di autorizzazione rimosso dall\'indirizzo');
     t((await html(d1.p, '#cloud-card')).includes('Anna Rossi') && (await html(d1.p, '#sync-st')).includes('Sincronizzato'), 'nome utente e stato "Sincronizzato" in Home');
-    const prog1 = mock.file('me:oid-anna', 'AppianPath/progress.json');
+    const prog1 = mock.file('me:oid-anna', 'AppianPath/progressi/acd.json');
     t(prog1 && prog1.s.ls.includes('1.1') && prog1.s.lt['1.1'] > 0, 'progress.json creato su OneDrive con la lezione completata prima del login');
     const item1 = mock.st.items.find(i => i.fields.Title === 'anna@contoso.com');
     const sum1 = item1 ? JSON.parse(item1.fields.Dati) : {};
     t(item1 && item1.fields.Nome === 'Anna Rossi' && sum1.ls.includes('1.1') && Object.keys(sum1.er).length === 1 && sum1.da['1'][1] === 5 && sum1.da['1'][0] === 4,
       'riepilogo admin su SharePoint: lezione, 1 errore, 4/5 nel dominio 1', JSON.stringify(sum1).slice(0, 300));
-    t(mock.file('site', 'AppianPath/community/oid-anna.json') !== null, 'file community personale creato (cartelle create se mancanti)');
+    t(mock.file('site', 'AppianPath/community/acd/oid-anna.json') !== null, 'file community personale creato (cartelle create se mancanti)');
 
     // c) domande dei colleghi: valide, non valide, con HTML malevolo
-    mock.putFile('site', 'AppianPath/community/oid-marco.json', { v: 1, author: 'Marco <b>Verdi</b>', qs: [
+    mock.putFile('site', 'AppianPath/community/acd/oid-marco.json', { v: 1, author: 'Marco <b>Verdi</b>', qs: [
       { id: 'm1', q: 'Domanda di Marco sui process model?', opts: ['Uno', 'Due', 'Tre', 'Quattro'], ans: 1, d: 4 },
       { id: 'm2', q: '<img src=x onerror="window.__xss=1">Domanda con HTML', opts: ['a', 'b', 'c', 'd'], ans: 0, d: 5 },
       { id: 'm3', q: 'Senza dominio', opts: ['a', 'b', 'c', 'd'], ans: 0 } ] });
@@ -517,7 +528,7 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
       ['true', 'false', 'null', 'errore'].forEach((v, i) => { document.getElementById('cq-o' + i).value = v; });
       document.getElementById('cq-d').value = '7'; cqAns(0); submitCQ(); });
     await syncNow(d1.p);
-    const own = mock.file('site', 'AppianPath/community/oid-anna.json');
+    const own = mock.file('site', 'AppianPath/community/acd/oid-anna.json');
     t(own && own.qs.length === 1 && own.author === 'Anna Rossi' && own.qs[0].d === 7, 'domanda di Anna pubblicata nel suo file community');
 
     // d) dispositivo 2 dello stesso utente: ritrova tutto, poi aggiunge una lezione
@@ -538,7 +549,7 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     // eliminazione propagata
     await d1.p.evaluate(() => { go('contrib'); CQView = 'list'; rContrib(); delCQ(0); });
     await syncNow(d1.p); await syncNow(d2.p);
-    t((await d2.p.evaluate(() => UQ.length)) === 0 && mock.file('site', 'AppianPath/community/oid-anna.json').qs.length === 0, 'domanda eliminata su un dispositivo sparisce anche sull\'altro');
+    t((await d2.p.evaluate(() => UQ.length)) === 0 && mock.file('site', 'AppianPath/community/acd/oid-anna.json').qs.length === 0, 'domanda eliminata su un dispositivo sparisce anche sull\'altro');
 
     // e) token scaduto → rinnovo con refresh token
     await d1.p.evaluate(() => { const a = JSON.parse(localStorage.getItem('apc_auth')); a.exp = 0; localStorage.setItem('apc_auth', JSON.stringify(a)); });
@@ -562,7 +573,7 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     await d2.p.click('text=ESCI');
     await d2.p.waitForSelector('#ms-login');
     await loginAs(d2.p, LUCA);
-    const luca = mock.file('me:oid-luca', 'AppianPath/progress.json');
+    const luca = mock.file('me:oid-luca', 'AppianPath/progressi/acd.json');
     t(luca && luca.s.ls.length === 0 && (await d2.p.evaluate(() => S.ls.length)) === 0, 'cambio account: Luca riparte da zero, nessun dato di Anna copiato', JSON.stringify(luca && luca.s.ls));
     t(mock.st.items.filter(i => i.createdBy === 'oid-luca').length === 1 && mock.st.items.length === 2, 'un elemento SharePoint per utente');
 
@@ -579,7 +590,7 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     await ap.waitForLoadState('networkidle');
     await ap.waitForFunction(() => typeof A !== 'undefined' && A.loaded, null, { timeout: 15000 });
     const ov = await html(ap, '#main');
-    t(/Sviluppatori/.test(ov) && (await ap.$$('.tile')).length >= 5 && (await ap.$$('.cols .slot')).length === 14 && (await ap.$$('.hb')).length === 7, 'admin: panoramica con indicatori e grafici (14 giorni, 7 domini)');
+    t(/Persone/.test(ov) && (await ap.$$('.tile')).length >= 5 && (await ap.$$('.cols .slot')).length === 14 && (await ap.$$('.hb')).length === 7, 'admin: panoramica con indicatori e grafici (14 giorni, 7 domini)');
     await ss(ap, '08-admin-panoramica');
     await ap.evaluate(() => goV('users'));
     const rows = await ap.$$eval('#users tbody tr', trs => trs.map(tr => tr.innerText));
@@ -594,16 +605,70 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     t((await ap.$$('#main img')).length === 0 && (await html(ap, '#main')).includes('Domanda di Marco'), 'admin: domande community mostrate come testo');
     await ap.click('button[data-qid="oid-marco:m1"]');
     await ap.waitForFunction(() => (A.mod.hidden || []).includes('oid-marco:m1'));
-    const mod = mock.file('site', 'AppianPath/moderazione.json');
+    const mod = mock.file('site', 'AppianPath/community/acd/_moderazione.json');
     t(mod && mod.hidden.includes('oid-marco:m1') && mod.by === 'admin@contoso.com', 'admin: domanda nascosta salvata in moderazione.json');
     const csv = await Promise.all([ap.waitForEvent('download'), ap.evaluate(() => { goV('users'); exportCsv(); })]).then(([dl]) => dl.path()).then(p => fs.readFileSync(p, 'utf8')).catch(e => '');
     t(csv.includes('Anna Rossi') && csv.split('\r\n').length === 3, 'admin: esportazione CSV');
     await d1.p.goto(BASE, { waitUntil: 'networkidle' });
     await synced(d1.p); await syncNow(d1.p);
     t(!(await d1.p.evaluate(() => CQX.some(q => q.id === 'oid-marco:m1'))), 'domanda nascosta dall\'admin non più usata nell\'app');
+
+    // i) PIÙ PERCORSI: gruppi, assegnazioni con scadenza, percorso senza esame, dati separati
+    await ap.evaluate(() => goV('courses'));
+    t((await ap.$$('#main table')).length >= 1 && (await html(ap, '#main')).includes('Onboarding Progetto X'), 'admin: elenco dei percorsi del catalogo');
+    await ap.fill('#gr-name', 'Team Progetto X');
+    await ap.fill('#gr-members', 'anna@contoso.com');
+    await ap.click('#gr-add');
+    await ap.waitForFunction(() => A.asg.groups.length === 1);
+    const gid = await ap.evaluate(() => A.asg.groups[0].id);
+    await ap.selectOption('#as-course', 'onb-test');
+    await ap.selectOption('#as-to', 'group:' + gid);
+    await ap.fill('#as-due', '2026-01-15');
+    await ap.click('#as-add');
+    await ap.waitForFunction(() => A.asg.assignments.length === 1);
+    await ap.selectOption('#as-course', 'onb-test');
+    await ap.selectOption('#as-to', 'user');
+    await ap.fill('#as-user', 'luca@contoso.com');
+    await ap.click('#as-add');
+    await ap.waitForFunction(() => A.asg.assignments.length === 2);
+    const asgDoc = mock.file('site', 'AppianPath/assegnazioni.json');
+    t(asgDoc && asgDoc.groups[0].members[0] === 'anna@contoso.com' && asgDoc.assignments.length === 2 && asgDoc.assignments[0].due === '2026-01-15', 'admin: gruppo e assegnazioni salvati in assegnazioni.json');
+    await ap.evaluate(() => { setCourseA('onb-test'); goV('users'); });
+    const urows = await ap.$$eval('#users tbody tr', trs => trs.map(tr => tr.innerText.replace(/\s+/g, ' ')));
+    t(urows.length === 2 && urows.every(r => /non iniziato/.test(r)) && urows.some(r => /Anna Rossi/.test(r) && /in ritardo/.test(r)) && urows.some(r => /luca@contoso\.com/.test(r)),
+      'admin: chi ha il percorso assegnato compare anche se non ha iniziato, con scadenza e ritardo', JSON.stringify(urows));
+    t(!(await ap.$('#users th:has-text("Simulazioni")')), 'admin: percorso senza esame, niente colonne delle simulazioni');
+    // l'app di Anna riceve l'assegnazione e passa al percorso di onboarding
+    await syncNow(d1.p);
+    await d1.p.evaluate(() => go('home'));
+    t((await html(d1.p, '#s-home')).includes('TI È STATO ASSEGNATO') && (await html(d1.p, '#s-home')).includes('Onboarding Progetto X'), 'app: percorso assegnato mostrato in Home');
+    const acdBefore = await d1.p.evaluate(() => S.ls.slice().sort().join());
+    await Promise.all([d1.p.waitForNavigation({ waitUntil: 'networkidle' }), d1.p.click('#s-home .card.cb.tap >> text=APRI')]);
+    await synced(d1.p);
+    const onbState = await d1.p.evaluate(() => ({ cid: CID, exam: getComputedStyle(document.querySelector('[data-t="exam"]')).display, ls: S.ls.length, title: document.querySelector('#s-home').innerText }));
+    t(onbState.cid === 'onb-test' && onbState.exam === 'none' && onbState.ls === 0 && /Progetto X/.test(onbState.title) && /15\/01\/2026/.test(onbState.title),
+      'app: percorso di onboarding aperto, senza esame, progressi propri e scadenza visibile', JSON.stringify(onbState).slice(0, 400));
+    await doLesson(d1.p, 1, '1.1', false);
+    await syncNow(d1.p);
+    const onbFile = mock.file('me:oid-anna', 'AppianPath/progressi/onb-test.json');
+    const acdFile = mock.file('me:oid-anna', 'AppianPath/progressi/acd.json');
+    t(onbFile && onbFile.s.ls.join() === '1.1' && acdFile.s.ls.slice().sort().join() === acdBefore, 'OneDrive: un file di progressi per percorso, quello dell\'altro percorso non cambia');
+    const annaItems = mock.st.items.filter(i => i.fields.Title === 'anna@contoso.com').map(i => i.fields.Percorso).sort();
+    t(annaItems.join() === 'acd,onb-test', 'SharePoint: un elemento per persona e percorso', JSON.stringify(annaItems));
+    // ritorno al percorso d'esame: i suoi progressi sono intatti
+    await d1.p.evaluate(() => { go('home'); oM(coursesM()); });
+    await Promise.all([d1.p.waitForNavigation({ waitUntil: 'networkidle' }), d1.p.click('[data-course="acd"]')]);
+    const back = await d1.p.evaluate(() => ({ cid: CID, ls: S.ls.slice().sort().join(), exam: getComputedStyle(document.querySelector('[data-t="exam"]')).display }));
+    t(back.cid === 'acd' && back.ls === acdBefore && back.exam !== 'none', 'app: tornando al percorso d\'esame i progressi sono quelli di prima', JSON.stringify(back));
+    await ap.evaluate(() => load());
+    await ap.waitForFunction(() => !A.loading);
+    const annaOnb = await ap.evaluate(() => { const r = A.rows.find(x => x.upn === 'anna@contoso.com'); return r ? metrics(r) : null; });
+    t(annaOnb && !annaOnb.pending && annaOnb.prg === 50 && annaOnb.late, 'admin: avanzamento sul percorso di onboarding (50%) e ritardo sulla scadenza', JSON.stringify(annaOnb));
+    await ss(ap, '10-admin-percorsi');
+
     t(mErr.length === 0, 'nessun errore JS (app e admin)', mErr.join(' | '));
     await Promise.all([d1.c.close(), d2.c.close(), ad.close()]);
-    cfgOverride = null;
+    cfgOverride = null; contentOverride = null;
   }
 
   server.close();

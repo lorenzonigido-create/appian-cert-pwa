@@ -1,0 +1,14 @@
+{
+ "id": "modello-onboarding",
+ "order": 99,
+ "kind": "onboarding",
+ "icon": "🧭",
+ "title": "Onboarding progetto (modello)",
+ "short": "Onboarding",
+ "desc": "Modello di percorso di onboarding: copia questa cartella senza il trattino basso iniziale, cambia id e contenuti, esegui la build.",
+ "roadmapIntro": "Percorso di allineamento sul progetto: segui i capitoli in ordine.",
+ "ai": {
+  "system": "Sei un tutor per l'onboarding sul progetto. Rispondi in italiano, in modo conciso, usando solo le informazioni del percorso. Se non sai qualcosa, dillo.",
+  "suggestions": ["Chi sono i referenti del progetto?", "Come è organizzato l'ambiente di sviluppo?"]
+ }
+}

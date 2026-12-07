@@ -1,6 +1,6 @@
 # Revisione del banco d'esame originale (112 domande): dominio, correzioni, scarti.
-# Uso: python3 -I tools/exam_review.py <d.json estratto da appian-cert-pwa.html su main (versione v8)> content-src/exam-reviewed.json
-# Da qui in poi la fonte delle domande è content-src/exam-reviewed.json: questo script documenta le decisioni prese.
+# Uso: python3 -I tools/exam_review.py <d.json estratto da appian-cert-pwa.html su main (versione v8)> content-src/courses/acd/exam-reviewed.json
+# Da qui in poi la fonte delle domande è content-src/courses/acd/exam-reviewed.json: questo script documenta le decisioni prese.
 import json, sys
 d = json.load(open(sys.argv[1]))
 E = d['EXAM']
