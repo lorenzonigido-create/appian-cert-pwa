@@ -2,7 +2,7 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const path = require('path');
 const fs = require('fs');
 
-const FILE = 'file://' + path.resolve(__dirname, 'appian-cert-pwa.html');
+const FILE = 'file://' + path.resolve(__dirname, 'index.html');
 const SS = path.resolve(__dirname, 'screenshots');
 fs.mkdirSync(SS, { recursive: true });
 
@@ -274,7 +274,7 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
 
   // ── 7. DOC LINKS check (all) in source ──
   const brokenPat = /Appian_Designer|Deployment\.html|Working_with_Data|Read-Only_Grid|Object_Security\.html|Appian_AI_Overview|Appian_RPA/;
-  const htmlContent = fs.readFileSync(path.resolve(__dirname, 'appian-cert-pwa.html'), 'utf8');
+  const htmlContent = fs.readFileSync(path.resolve(__dirname, 'index.html'), 'utf8') + fs.readFileSync(path.resolve(__dirname, 'content.js'), 'utf8');
   if (brokenPat.test(htmlContent)) ko('DOC LINKS: broken URLs still in source file');
   else ok('DOC LINKS: no broken URLs in source');
 
@@ -352,6 +352,72 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
   const mig = await page.evaluate(() => ({ xp: S.xp, ls: S.ls.length, ch: S.ch.length, ep: S.ep, v9: !!localStorage.getItem('apc_v9') }));
   if (mig.xp === 420 && mig.ls === 0 && mig.ch === 0 && mig.ep === false && mig.v9) ok('MIGRAZIONE: XP mantenuti, percorso azzerato');
   else ko('MIGRAZIONE', JSON.stringify(mig));
+
+  // ── 11b. content.js e sw.js rigenerati dopo l'ultima modifica ──
+  try {
+    const outp = require('child_process').execFileSync('python3', ['-I', path.join(__dirname, 'tools', 'build_content.py'), '--check'], { encoding: 'utf8' });
+    ok('BUILD: ' + outp.trim().split('\n').pop());
+  } catch (e) { ko('BUILD: ' + ((e.stderr || e.message) + '').trim()); }
+
+  // ── 12. PWA: installabilità, offline, aggiornamento (server HTTP locale) ──
+  const http = require('http');
+  const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.json': 'application/json' };
+  let swOverride = null;
+  const server = http.createServer((req, res) => {
+    let u = decodeURIComponent(req.url.split('?')[0]);
+    if (u.endsWith('/')) u += 'index.html';
+    const f = path.join(__dirname, path.normalize(u).replace(/^([/\\])+/, ''));
+    if (!f.startsWith(__dirname)) { res.writeHead(403); return res.end(); }
+    if (u === '/sw.js' && swOverride) { res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache' }); return res.end(swOverride); }
+    fs.readFile(f, (err, buf) => {
+      if (err) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+      res.end(buf);
+    });
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const BASE = 'http://127.0.0.1:' + server.address().port + '/';
+  const pctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const pp = await pctx.newPage();
+  const perr = [];
+  pp.on('pageerror', e => perr.push(e.message));
+  await pp.goto(BASE, { waitUntil: 'networkidle' });
+  const swOk = await pp.evaluate(async () => { const r = await navigator.serviceWorker.ready; return !!r.active; });
+  if (swOk) ok('PWA: service worker attivo'); else ko('PWA: service worker non attivo');
+  const mf = await pp.evaluate(async () => {
+    const href = document.querySelector('link[rel=manifest]').href;
+    const m = await (await fetch(href)).json();
+    const icons = await Promise.all(m.icons.map(async i => ({ s: i.sizes, ok: (await fetch(new URL(i.src, href))).ok, p: i.purpose })));
+    return { name: m.name, display: m.display, start: m.start_url, icons };
+  });
+  const has = (sz, purpose) => mf.icons.some(i => i.s === sz && i.ok && i.p === purpose);
+  if (mf.display === 'standalone' && mf.start && has('192x192', 'any') && has('512x512', 'any') && has('512x512', 'maskable')) ok('PWA: manifest installabile (standalone, icone 192/512 + maskable)');
+  else ko('PWA: manifest incompleto', JSON.stringify(mf));
+  // seconda visita controllata dal service worker, poi offline
+  await pp.reload({ waitUntil: 'networkidle' });
+  await pctx.setOffline(true);
+  await pp.reload({ waitUntil: 'domcontentloaded' });
+  await pp.waitForTimeout(600);
+  const offlineOk = await pp.evaluate(() => typeof EXAM !== 'undefined' && EXAM.length > 100 && document.querySelector('#s-home').innerHTML.length > 200);
+  if (offlineOk) ok('PWA: l\'app si apre offline'); else ko('PWA: offline non funziona');
+  await pctx.setOffline(false);
+  // nuova versione pubblicata → avviso → aggiorna
+  const v1 = await pp.evaluate(() => APP_VERSION);
+  swOverride = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8').replace(/const VERSION = '[^']+'/, "const VERSION = 'test-update'");
+  await pp.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); });
+  const banner = await pp.waitForSelector('#upd', { timeout: 10000 }).then(() => true).catch(() => false);
+  if (banner) ok('AGGIORNAMENTO: avviso "Nuova versione disponibile" mostrato'); else ko('AGGIORNAMENTO: avviso non mostrato');
+  if (banner) {
+    await Promise.all([pp.waitForNavigation({ waitUntil: 'networkidle' }).catch(() => null), pp.click('#upd-go')]);
+    await pp.waitForTimeout(500);
+    const cacheName = await pp.evaluate(async () => (await caches.keys()).filter(k => k.startsWith('appianpath-') && k !== 'appianpath-fonts'));
+    if (cacheName.length === 1 && cacheName[0] === 'appianpath-test-update') ok('AGGIORNAMENTO: nuova versione attiva, cache vecchia rimossa');
+    else ko('AGGIORNAMENTO: cache', JSON.stringify(cacheName));
+  }
+  if (perr.length === 0) ok('PWA: nessun errore JS'); else ko('PWA: errori JS', perr.join(' | '));
+  if (v1 === fs.readFileSync(path.join(__dirname, 'content.js'), 'utf8').match(/APP_VERSION = '([^']+)'/)[1]) ok('VERSIONE: ' + v1);
+  await pctx.close();
+  server.close();
 
   await browser.close();
 

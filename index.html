@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="theme-color" content="#0b0f1a"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="AppianPath"/>
+<meta name="description" content="Percorso di studio per la certificazione Appian Certified Associate Developer"/>
+<link rel="manifest" href="manifest.webmanifest"/>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png"/>
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
+<title>AppianPath</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500;600&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#0b0f1a;color:#e2e8f0;font-family:'DM Sans',sans-serif;overflow:hidden}
+:root{
+  --bg:#0b0f1a;--bg2:#111827;--bg3:#1a2235;--bg4:#0f172a;
+  --border:#1f2d45;--accent:#f97316;--accent2:#fb923c;
+  --blue:#3b82f6;--blue2:#60a5fa;--green:#22c55e;--green2:#4ade80;
+  --red:#ef4444;--purple:#a855f7;--text:#e2e8f0;--text2:#94a3b8;--muted:#475569;
+  --mono:'Space Mono',monospace;--syne:'Syne',sans-serif;--sans:'DM Sans',sans-serif;
+}
+#app{height:100%;display:flex;flex-direction:column;max-width:430px;margin:0 auto;overflow:hidden}
+.screen{flex:1;overflow-y:auto;overflow-x:hidden;padding:16px;display:none;flex-direction:column;gap:14px;padding-bottom:90px}
+.screen.active{display:flex}
+.screen::-webkit-scrollbar{width:3px}
+.screen::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.hdr{background:rgba(17,24,39,.97);border-bottom:1px solid var(--border);padding:14px 18px 10px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.hdr-logo{font-family:var(--mono);font-size:12px;letter-spacing:3px;color:var(--accent);font-weight:700}
+.hdr-c{font-family:var(--syne);font-size:17px;font-weight:700}
+.pill{font-family:var(--mono);font-size:10px;padding:4px 10px;border-radius:20px;font-weight:700}
+.pill-xp{background:rgba(249,115,22,.15);color:var(--accent);border:1px solid rgba(249,115,22,.3)}
+.pill-s{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.3)}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:rgba(17,24,39,.98);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:8px 0 14px;z-index:100}
+.nb{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;cursor:pointer;padding:6px 6px;color:var(--muted);font-family:var(--mono);font-size:9px;letter-spacing:.5px;transition:color .2s}
+.nb.on{color:var(--accent)}
+.nb svg{width:20px;height:20px;stroke-width:1.8}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:16px;transition:transform .15s,border-color .2s}
+.ca{border-color:var(--accent)!important}
+.cb{border-color:var(--blue)!important}
+.cg{border-color:var(--green)!important}
+.cp{border-color:var(--purple)!important}
+.tap{cursor:pointer}.tap:active{transform:scale(.97)}
+.btn{font-family:var(--mono);font-size:11px;letter-spacing:1px;border:none;border-radius:12px;padding:13px 20px;cursor:pointer;transition:all .2s;width:100%;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.bp{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#000}
+.bo{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.bs{background:var(--bg3);color:var(--text);border:1px solid var(--border)}
+.bg{background:linear-gradient(135deg,var(--green),var(--green2));color:#000}
+.bb{background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff}
+.bsm{padding:8px 14px;font-size:10px;width:auto}
+.prog{background:var(--bg3);border-radius:99px;height:5px;overflow:hidden}
+.prog-f{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .5s ease}
+.tag{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:9px;letter-spacing:.8px;padding:3px 8px;border-radius:6px;text-transform:uppercase;font-weight:700}
+.to{background:rgba(249,115,22,.15);color:var(--accent)}
+.tb{background:rgba(59,130,246,.15);color:var(--blue)}
+.tg{background:rgba(34,197,94,.15);color:var(--green)}
+.tm{background:var(--bg3);color:var(--muted)}
+.tp{background:rgba(168,85,247,.15);color:var(--purple)}
+.qopt{background:var(--bg3);border:1.5px solid var(--border);border-radius:12px;padding:13px 14px;cursor:pointer;margin-bottom:10px;font-size:13px;color:var(--text);transition:all .2s;text-align:left;width:100%;font-family:var(--sans);display:flex;align-items:center;gap:10px}
+.qopt:hover{border-color:rgba(249,115,22,.4)}
+.qopt.correct{border-color:var(--green)!important;background:rgba(34,197,94,.1)!important;color:var(--green)!important}
+.qopt.wrong{border-color:var(--red)!important;background:rgba(239,68,68,.1)!important;color:var(--red)!important}
+.qopt.sel{border-color:var(--blue);background:rgba(59,130,246,.1)}
+.qopt[disabled]{cursor:default}
+.qkey{font-family:var(--mono);font-size:10px;color:var(--muted);background:var(--bg4);padding:3px 7px;border-radius:4px;flex-shrink:0}
+.qtext{font-size:14px;font-weight:600;margin-bottom:18px;line-height:1.5;color:var(--text)}
+.alg{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.25);color:var(--green);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.5}
+.alr{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:var(--red);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.5}
+.alb{background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.25);color:var(--blue2);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.5}
+.alo{background:rgba(249,115,22,.1);border:1px solid rgba(249,115,22,.25);color:var(--accent2);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.5}
+.lb{font-size:14px;line-height:1.8;color:#94a3b8}
+.lb h4{font-family:var(--syne);font-size:17px;color:var(--text);margin:16px 0 8px;font-weight:700}
+.lb p{margin-bottom:10px}
+.lb ul,.lb ol{padding-left:20px;margin-bottom:10px}
+.lb li{margin-bottom:5px}
+.lb code{font-family:var(--mono);font-size:11px;background:rgba(249,115,22,.1);padding:2px 6px;border-radius:4px;color:var(--accent);border:1px solid rgba(249,115,22,.2)}
+.lb strong{color:var(--text);font-weight:600}
+.upd{position:fixed;left:12px;right:12px;bottom:72px;z-index:200;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg2);border:1px solid var(--accent);border-radius:12px;padding:10px 12px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.upd .btn{width:auto}
+.lb pre{font-family:var(--mono);font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre;margin:8px 0 12px;color:var(--text2);line-height:1.55}
+.lb .tip{background:rgba(59,130,246,.08);border-left:3px solid var(--blue);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0;font-size:13px;color:var(--blue2)}
+.lb .warn{background:rgba(249,115,22,.08);border-left:3px solid var(--accent);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0;font-size:13px;color:var(--accent2)}
+.rm-dot{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;font-weight:700;border:2px solid var(--border);background:var(--bg3);flex-shrink:0}
+.rm-dot.done{background:var(--green);border-color:var(--green);color:#000}
+.rm-dot.active{background:var(--accent);border-color:var(--accent);color:#000;animation:pd 2s infinite}
+@keyframes pd{0%,100%{box-shadow:0 0 8px rgba(249,115,22,.3)}50%{box-shadow:0 0 18px rgba(249,115,22,.7)}}
+.rmd{width:2px;background:var(--border);margin:4px 0;flex:1}
+.rmd.done{background:var(--green)}
+.ach-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ach-item{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:12px 8px;text-align:center}
+.ach-item.earned{border-color:var(--accent);background:rgba(249,115,22,.08)}
+.ach-icon{font-size:26px;margin-bottom:5px;filter:grayscale(1) opacity(.3)}
+.ach-item.earned .ach-icon{filter:none}
+.ach-name{font-family:var(--mono);font-size:8px;color:var(--muted);letter-spacing:.5px}
+.ach-item.earned .ach-name{color:var(--accent)}
+.ai-b{background:var(--bg3);border:1px solid var(--border);border-radius:12px 12px 12px 4px;padding:12px 14px;font-size:13px;line-height:1.7;color:var(--text2);max-width:92%;white-space:pre-wrap}
+.ai-u{background:rgba(249,115,22,.12);border:1px solid rgba(249,115,22,.2);border-radius:12px 12px 4px 12px;color:var(--text);margin-left:auto;max-width:85%}
+.ai-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:tp .9s infinite;display:inline-block;margin:0 2px}
+.ai-dot:nth-child(2){animation-delay:.2s}
+.ai-dot:nth-child(3){animation-delay:.4s}
+@keyframes tp{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
+.ai-inp{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:22px;padding:10px 16px;color:var(--text);font-family:var(--sans);font-size:13px;outline:none;min-width:0}
+.ai-inp:focus{border-color:rgba(249,115,22,.4)}
+.ai-send{background:var(--accent);border:none;border-radius:22px;padding:10px 16px;color:#000;cursor:pointer;font-weight:700;flex-shrink:0;font-size:16px}
+#tc{position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:999;display:flex;flex-direction:column;gap:8px;pointer-events:none;width:calc(100% - 32px);max-width:398px}
+.toast{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:12px 16px;font-size:13px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 20px rgba(0,0,0,.4);animation:tsi .3s ease}
+.toast.hide{animation:tso .3s ease forwards}
+@keyframes tsi{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes tso{to{opacity:0;transform:translateY(-14px)}}
+.mbg{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:200;display:none;align-items:flex-end}
+.mbg.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:24px 24px 0 0;padding:24px;width:100%;max-height:88vh;overflow-y:auto}
+.mh{width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 20px}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sb{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center}
+.sn{font-family:var(--syne);font-size:28px;color:var(--accent);line-height:1;font-weight:800}
+.sl{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:3px;letter-spacing:.8px}
+.divx{height:1px;background:var(--border);margin:14px 0}
+.row{display:flex;align-items:center;gap:10px}
+.row-bet{display:flex;align-items:center;justify-content:space-between}
+.stit{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px}
+.h1{font-family:var(--syne);font-size:26px;font-weight:800;line-height:1.1}
+.h2{font-family:var(--syne);font-size:20px;font-weight:700}
+.h3{font-family:var(--syne);font-size:16px;font-weight:700}
+.tc{text-align:center}
+.cm{color:var(--muted)}.f12{font-size:12px}.f13{font-size:13px}.f14{font-size:14px}
+.mt4{margin-top:4px}.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}
+.mb4{margin-bottom:4px}.mb8{margin-bottom:8px}.mb12{margin-bottom:12px}.mb16{margin-bottom:16px}
+.timer{font-family:var(--mono);font-size:26px;font-weight:700;color:var(--accent)}
+.danger{color:var(--red)!important;animation:bl 1s infinite}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:.4}}
+.fade{animation:fu .3s ease}
+@keyframes fu{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.big-score{font-family:var(--syne);font-size:50px;font-weight:800;margin:14px 0}
+.ci{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:11px 14px;color:var(--text);font-family:var(--sans);font-size:13px;outline:none;width:100%;resize:vertical;display:block}
+.ci:focus{border-color:rgba(249,115,22,.4)}
+.ans-sel{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ans-btn{background:var(--bg3);border:1.5px solid var(--border);border-radius:10px;padding:11px 0;font-family:var(--mono);font-size:13px;font-weight:700;cursor:pointer;color:var(--text);transition:all .2s}
+.ans-btn.sel{border-color:var(--green)!important;background:rgba(34,197,94,.12)!important;color:var(--green)!important}
+.ctag{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:9px;letter-spacing:.8px;padding:3px 8px;border-radius:6px;background:rgba(168,85,247,.15);color:var(--purple);font-weight:700}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hdr">
+    <span class="hdr-logo">&#9889;APPIAN</span>
+    <span class="hdr-c" id="hdr-t">Dev Cert</span>
+    <div class="row" style="gap:6px">
+      <span class="pill pill-s" id="sp">&#128293;0</span>
+      <span class="pill pill-xp" id="xp">0 XP</span>
+    </div>
+  </div>
+  <div class="screen active" id="s-home"></div>
+  <div class="screen" id="s-road"></div>
+  <div class="screen" id="s-learn"></div>
+  <div class="screen" id="s-ai"></div>
+  <div class="screen" id="s-exam"></div>
+  <div class="screen" id="s-contrib"></div>
+  <nav class="nav">
+    <button class="nb on" data-t="home" onclick="go('home')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>HOME
+    </button>
+    <button class="nb" data-t="road" onclick="go('road')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>ROAD
+    </button>
+    <button class="nb" data-t="learn" onclick="go('learn')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>LEARN
+    </button>
+    <button class="nb" data-t="ai" onclick="go('ai')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>AI
+    </button>
+    <button class="nb" data-t="exam" onclick="go('exam')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>ESAME
+    </button>
+    <button class="nb" data-t="contrib" onclick="go('contrib')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>SHARE
+    </button>
+  </nav>
+</div>
+<div id="tc"></div>
+<div class="mbg" id="mbg" onclick="if(event.target===this)cM()">
+  <div class="modal"><div class="mh"></div><div id="mb"></div></div>
+</div>
+<script src="content.js"></script>
+<script>
+
+const _D = window._D; // generato da tools/build_content.py in content.js
+const CONTENT = _D.CONTENT;
+const CH = _D.CHAPTERS;
+const EXAM = _D.EXAM;
+const ACHS_DEF = _D.ACHS;
+// Formato esame dalla pagina ufficiale Appian Associate Developer (60 domande, 60 minuti, cut score 73%)
+const EXAM_N=60, EXAM_SEC=3600, PASS=73;
+const EXCH = CH.filter(function(c){return !c.extra;});
+
+// STATE
+const SK='apc_v9';
+function newS(){return{xp:0,streak:0,lastActive:null,ls:[],ch:[],earned:[],pq:0,ea:0,ep:false,gd:null,gDone:false,notif:false};}
+function loadS(){
+  try{const d=localStorage.getItem(SK);if(d)return JSON.parse(d);}catch(e){}
+  // Migrazione da apc_v8: i capitoli sono stati riorganizzati sui 7 domini ufficiali,
+  // quindi lezioni e capitoli ripartono; XP, streak e impostazioni restano.
+  try{const o=JSON.parse(localStorage.getItem('apc_v8')||'null');
+    if(o){const n=newS();['xp','streak','lastActive','pq','notif'].forEach(function(k){if(o[k]!==undefined)n[k]=o[k];});
+      n.migrated=true;return n;}}catch(e){}
+  return newS();}
+let S=loadS();
+function saveS(){try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){}}
+(function(){
+  const today=new Date().toDateString();
+  const yest=new Date(Date.now()-86400000).toDateString();
+  if(S.lastActive===today)return;
+  if(S.lastActive===yest)S.streak++;else S.streak=S.lastActive?0:1;
+  S.lastActive=today;S.gDone=(S.gd===today);saveS();
+})();
+// USER QUESTIONS (contributed from real exam)
+const UQ_KEY='apc_uq';
+let UQ=(function(){try{const d=localStorage.getItem(UQ_KEY);if(d)return JSON.parse(d);}catch(e){}return[];})();
+function saveUQ(){try{localStorage.setItem(UQ_KEY,JSON.stringify(UQ));}catch(e){}}
+
+function addXP(n){S.xp+=n;upP();saveS();}
+function upP(){
+  document.getElementById('xp').textContent=S.xp+' XP';
+  document.getElementById('sp').textContent='🔥'+S.streak;
+}
+upP();
+function totL(){return EXCH.reduce(function(a,c){return a+c.lessons.length;},0);}
+function exDone(){return EXCH.reduce(function(a,c){return a+c.lessons.filter(function(l){return S.ls.includes(l.id);}).length;},0);}
+function prg(){return Math.round(exDone()/totL()*100);}
+// I capitoli d'esame si sbloccano in sequenza; gli approfondimenti sono sempre aperti.
+function chU(i){
+  const c=CH[i];if(c.extra)return true;
+  const k=EXCH.indexOf(c);if(k===0)return true;
+  return EXCH[k-1].lessons.every(function(l){return S.ls.includes(l.id);});
+}
+function lU(ch,i){if(i===0)return true;return S.ls.includes(ch.lessons[i-1].id);}
+
+// TOAST
+function toast(icon,msg,col){
+  const c=document.getElementById('tc');
+  const t=document.createElement('div');
+  t.className='toast';t.style.borderColor=col||'var(--accent)';
+  t.innerHTML='<span style="font-size:19px">'+icon+'</span><span style="color:var(--text2);font-size:12px">'+msg+'</span>';
+  c.prepend(t);
+  setTimeout(()=>{t.classList.add('hide');setTimeout(()=>t.remove(),300);},3200);
+}
+
+// ACHIEVEMENTS
+function chkACH(){
+  ACHS_DEF.forEach(function(a){
+    if(!S.earned.includes(a.id)&&evalFn(a.fn)){
+      S.earned.push(a.id);saveS();
+      setTimeout(function(){toast(a.icon,'Traguardo: '+a.name,'var(--accent)');},400);
+    }
+  });
+}
+function evalFn(fn){
+  try{return Function('s','return '+fn)(S);}catch(e){return false;}
+}
+
+// NOTIFICATIONS
+async function reqNotif(){
+  if(!('Notification'in window)){toast('❌','Non supportate');return;}
+  const p=await Notification.requestPermission();
+  if(p==='granted'){S.notif=true;saveS();toast('🔔','Reminder attivo alle 20:00','var(--green)');schedN();}
+  else toast('❌','Permesso negato');
+}
+function schedN(){
+  if(!S.notif)return;
+  const now=new Date(),t=new Date(now);
+  t.setHours(20,0,0,0);if(now>t)t.setDate(t.getDate()+1);
+  setTimeout(function(){
+    if(Notification.permission==='granted')
+      new Notification('⚡ Appian Dev Cert',{body:'Studia oggi! Il tuo streak ti aspetta 🔥'});
+    schedN();
+  },t-now);
+}
+if(S.notif)schedN();
+
+// NAV
+const TT={home:'Dev Cert',road:'Roadmap',learn:'Capitoli',ai:'AI Tutor',exam:'Simulazione',contrib:'Domande Reali'};
+function go(tab){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');s.style.cssText='';});
+  document.querySelectorAll('.nb').forEach(function(b){b.classList.remove('on');});
+  document.getElementById('s-'+tab).classList.add('active');
+  const btn=document.querySelector('[data-t="'+tab+'"]');
+  if(btn)btn.classList.add('on');
+  document.getElementById('hdr-t').textContent=TT[tab]||tab;
+  const fn={home:rHome,road:rRoad,learn:rLearn,ai:rAI,exam:rExam,contrib:rContrib}[tab];
+  if(fn)fn();
+}
+
+// MODAL
+function oM(html){document.getElementById('mb').innerHTML=html;document.getElementById('mbg').classList.add('open');}
+function cM(){document.getElementById('mbg').classList.remove('open');}
+
+// HTML HELPER - safe element creation
+function el(tag,attrs,children){
+  const e=document.createElement(tag);
+  if(attrs)Object.keys(attrs).forEach(function(k){
+    if(k==='cls')e.className=attrs[k];
+    else if(k==='html')e.innerHTML=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else if(k.startsWith('on'))e.addEventListener(k.slice(2),attrs[k]);
+    else e.setAttribute(k,attrs[k]);
+  });
+  if(children)children.forEach(function(c){if(c)e.appendChild(c);});
+  return e;
+}
+function div(cls,html){const d=document.createElement('div');d.className=cls||'';if(html)d.innerHTML=html;return d;}
+function btn(cls,text,onClick){const b=document.createElement('button');b.className='btn '+cls;b.textContent=text;b.onclick=onClick;return b;}
+
+// QUIZ ENGINE
+const QS={};
+function startQuiz(qs,cid,onDone,title){
+  QS[cid]={qs:qs.map(shQ),idx:0,sel:null,ok:false,score:0,onDone:onDone,title:title,done:false};
+  renderQ(cid);
+}
+function renderQ(cid){
+  const s=QS[cid];
+  if(!s)return;
+  const el=document.getElementById(cid);
+  if(!el)return;
+  if(s.done){renderQResult(cid);return;}
+  const q=s.qs[s.idx];
+  const K=['A','B','C','D'];
+  const pct=Math.round(s.idx/s.qs.length*100);
+  let optsHTML='';
+  q.opts.forEach(function(o,i){
+    let cls='qopt';
+    if(s.ok){if(i===q.ans)cls+=' correct';else if(i===s.sel)cls+=' wrong';}
+    else if(s.sel===i)cls+=' sel';
+    const dis=s.ok?' disabled':'';
+    optsHTML+='<button class="'+cls+'"'+dis+' onclick="qPick(\''+cid+'\','+i+')">'+'<span class="qkey">'+K[i]+'</span>'+o+'</button>';
+  });
+  el.innerHTML='<div class="fade">'
+    +'<div class="row-bet mb12"><span class="tag to">'+s.title+'</span>'
+    +'<span style="font-family:var(--mono);font-size:11px;color:var(--muted)">'+(s.idx+1)+'/'+s.qs.length+'</span></div>'
+    +'<div class="prog mb16"><div class="prog-f" style="width:'+pct+'%"></div></div>'
+    +'<p class="qtext">'+q.q+'</p>'
+    +optsHTML
+    +'<div id="'+cid+'_fb"></div></div>';
+}
+function qPick(cid,i){
+  const s=QS[cid];
+  if(!s||s.ok)return;
+  s.sel=i;s.ok=true;
+  if(i===s.qs[s.idx].ans)s.score++;
+  renderQ(cid);
+  const fb=document.getElementById(cid+'_fb');
+  if(fb){
+    const ok=i===s.qs[s.idx].ans;
+    fb.innerHTML='<div class="'+(ok?'alg':'alr')+' mt8 mb8">'
+      +(ok?'✅ Corretto!':'❌ Risposta: <strong>'+s.qs[s.idx].opts[s.qs[s.idx].ans]+'</strong>')+'</div>'
+      +'<button class="btn bp" onclick="qNext(\''+cid+'\')">'
+      +(s.idx<s.qs.length-1?'AVANTI →':'FINE QUIZ ✓')+'</button>';
+  }
+}
+function qNext(cid){
+  const s=QS[cid];
+  if(!s)return;
+  if(s.idx<s.qs.length-1){s.idx++;s.sel=null;s.ok=false;renderQ(cid);}
+  else{
+    s.done=true;
+    if(s.score===s.qs.length)S.pq++;
+    saveS();chkACH();renderQResult(cid);
+    if(s.onDone)s.onDone(s.score,s.qs.length);
+  }
+}
+function renderQResult(cid){
+  const s=QS[cid];
+  const el=document.getElementById(cid);
+  if(!el||!s)return;
+  const pct=Math.round(s.score/s.qs.length*100);
+  const pass=pct>=67;
+  el.innerHTML='<div class="fade tc">'
+    +'<div style="font-size:50px;margin-bottom:10px">'+(pass?'🎉':'💪')+'</div>'
+    +'<div class="h2 mb8">'+(pass?'Ottimo!':'Riprova!')+'</div>'
+    +'<div class="big-score" style="color:'+(pass?'var(--green)':'var(--red)')+'">'+pct+'%</div>'
+    +'<div class="cm f13 mb16">'+s.score+'/'+s.qs.length+' corrette · soglia 67%</div>'
+    +'<div class="'+(pass?'alg':'alr')+' mb16">'
+    +(pass?'✅ Superato!':'❌ Rileggi il contenuto e riprova.')+'</div>'
+    +'<button class="btn bs" onclick="startQuiz(QS[\''+cid+'\'].qs,\''+cid+'\',QS[\''+cid+'\'].onDone,QS[\''+cid+'\'].title)">🔄 RIPROVA</button></div>';
+}
+
+// DOWNLOAD
+function dlMap(chId){
+  const ch=CH.find(function(c){return c.id===chId;});
+  const lines=['=== APPIAN DEV CERT — MAPPA CONCETTUALE ===','',
+    'CAPITOLO '+ch.id+': '+ch.title,'='.repeat(40),'',
+    'CONCETTO CENTRALE: '+ch.map.c,'','NODI COLLEGATI:'];
+  ch.map.n.forEach(function(n,i){lines.push('  '+(i+1)+'. '+n);});
+  lines.push('','RIASSUNTO:','  '+ch.summary,'','DOCS: '+ch.docs,'',
+    '--- Appian Dev Cert App '+new Date().toLocaleDateString('it-IT')+' ---');
+  dlFile(lines.join('\n'),'mappa_cap'+ch.id+'.txt');
+  toast('⬇️','Mappa scaricata!','var(--blue)');
+}
+function dlSum(chId){
+  const ch=CH.find(function(c){return c.id===chId;});
+  const lines=['=== APPIAN DEV CERT — RIASSUNTO ===','',
+    ch.emoji+' CAPITOLO '+ch.id+': '+ch.title,'='.repeat(40),'',
+    'RIASSUNTO:','  '+ch.summary,'','LEZIONI:'];
+  ch.lessons.forEach(function(l,i){lines.push('  '+(i+1)+'. ['+l.dur+'] '+l.title);});
+  lines.push('','MAPPA: '+ch.map.c);
+  ch.map.n.forEach(function(n){lines.push('  -> '+n);});
+  lines.push('','DOCS: '+ch.docs,'',
+    '--- Appian Dev Cert App '+new Date().toLocaleDateString('it-IT')+' ---');
+  dlFile(lines.join('\n'),'riassunto_cap'+ch.id+'.txt');
+  toast('⬇️','Riassunto scaricato!','var(--green)');
+}
+function dlFile(content,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));
+  a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);
+}
+
+// HOME
+function rHome(){
+  const sc=document.getElementById('s-home');
+  const today=new Date().toDateString();
+  if(S.gd!==today)S.gDone=false;
+  const nch=EXCH.find(function(c){return chU(CH.indexOf(c))&&!S.ch.includes(c.id);});
+  let h='<div class="fade">';
+  if(S.migrated){h+='<div class="alo mb12 f12">🔄 Il percorso è stato riorganizzato sui 7 domini ufficiali dell\'esame: XP e streak sono stati mantenuti, le lezioni ripartono da capo.</div>';S.migrated=false;saveS();}
+
+  // Hero card
+  h+='<div class="card ca" style="background:linear-gradient(135deg,rgba(249,115,22,.1),rgba(251,146,60,.04))">'
+    +'<div class="row-bet mb8"><div><div class="h2 mb4">Ciao, Developer! 👋</div>'
+    +'<p class="f13 cm">Appian Certified Associate Developer</p></div>'
+    +'<span style="font-size:34px">⚡</span></div>'
+    +'<div class="divx"></div>'
+    +'<div class="prog mb6"><div class="prog-f" style="width:'+prg()+'%"></div></div>'
+    +'<div class="row-bet"><span class="f12 cm">'+prg()+'% completato</span>'
+    +'<span class="tag to">'+exDone()+'/'+totL()+' lezioni</span></div></div>';
+
+  // Stats
+  h+='<div class="sg">'
+    +'<div class="sb"><div class="sn" style="color:var(--red)">🔥'+S.streak+'</div><div class="sl">STREAK</div></div>'
+    +'<div class="sb"><div class="sn">'+S.xp+'</div><div class="sl">XP TOTALI</div></div>'
+    +'<div class="sb"><div class="sn" style="color:var(--green)">'+EXCH.filter(function(c){return S.ch.includes(c.id);}).length+'/'+EXCH.length+'</div><div class="sl">CAPITOLI</div></div>'
+    +'<div class="sb"><div class="sn" style="color:var(--purple)">'+S.earned.length+'</div><div class="sl">TRAGUARDI</div></div></div>';
+
+  // Daily goal
+  const goalDone=S.gDone;
+  h+='<div class="card '+(goalDone?'cg':'ca')+' tap" onclick="if(!'+goalDone+')go(\'learn\')">'
+    +'<div class="row-bet"><div>'
+    +'<div class="stit" style="color:'+(goalDone?'var(--green)':'var(--accent)')+'">'+( goalDone?'✅ OBIETTIVO RAGGIUNTO':'🎯 OBIETTIVO GIORNALIERO')+'</div>'
+    +'<div class="f14 mt4">'+(goalDone?'Ottimo! Torna domani 🎉':'Completa 1 lezione oggi')+'</div>'
+    +'<p class="f12 cm mt4">'+(goalDone?'Streak mantenuto!':'Mantieni il tuo streak!')+'</p></div>'
+    +'<div style="font-size:30px">'+(goalDone?'🏅':'📖')+'</div></div></div>';
+
+  // Continue
+  if(nch){
+    const ld=nch.lessons.filter(function(l){return S.ls.includes(l.id);}).length;
+    h+='<div class="stit">CONTINUA DA QUI</div>'
+      +'<div class="card ca tap" onclick="go(\'learn\');setTimeout(function(){oCh('+nch.id+');},60)">'
+      +'<div class="row mb10"><div style="font-size:32px">'+nch.emoji+'</div>'
+      +'<div style="flex:1"><div style="font-weight:600;font-size:15px">'+nch.title+'</div>'
+      +'<span class="tag to" style="margin-top:4px">'+nch.tag+'</span></div>'
+      +'<span style="color:var(--accent);font-size:22px">→</span></div>'
+      +'<div class="prog"><div class="prog-f" style="width:'+Math.round(ld/nch.lessons.length*100)+'%"></div></div>'
+      +'<div class="f12 cm mt4">'+ld+'/'+nch.lessons.length+' lezioni · +'+nch.xp+' XP</div></div>';
+  } else {
+    h+='<div class="alg">🎓 Tutti i capitoli d\'esame completati! Fai la simulazione d\'esame.</div>';
+  }
+
+  // Achievements
+  h+='<div class="stit">TRAGUARDI</div>'
+    +'<div class="card tap" onclick="oM(achM())">'
+    +'<div class="row-bet mb12"><span class="h3">Obiettivi</span><span class="tag tp">'+S.earned.length+'/'+ACHS_DEF.length+'</span></div>'
+    +'<div class="ach-grid">'
+    +ACHS_DEF.slice(0,6).map(function(a){
+      return '<div class="ach-item '+(S.earned.includes(a.id)?'earned':'')+'">'
+        +'<div class="ach-icon">'+a.icon+'</div>'
+        +'<div class="ach-name">'+a.name+'</div></div>';
+    }).join('')+'</div>'
+    +'<div class="cm f12 tc mt12">Tocca per vedere tutti →</div></div>';
+
+  // Reminder
+  h+='<div class="card cb"><div class="row-bet">'
+    +'<div><div class="h3 mb4">🔔 Reminder</div>'
+    +'<p class="f12 cm">'+(S.notif?'✅ Attivo alle 20:00':'Attiva per non perdere il streak')+'</p></div>'
+    +'<button class="btn '+(S.notif?'bs':'bb')+' bsm" onclick="reqNotif()">'+(S.notif?'ON ✓':'ATTIVA')+'</button>'
+    +'</div></div>';
+
+  // Installazione
+  if(INSTALL_EVT&&!isStandalone()){
+    h+='<div class="card cb"><div class="row-bet"><div><div class="h3 mb4">📲 Installa AppianPath</div>'
+      +'<p class="f12 cm">Aprila come un\'app dal desktop o dalla Home, anche offline.</p></div>'
+      +'<button class="btn bb bsm" onclick="doInstall()">INSTALLA</button></div></div>';
+  }
+
+  // Exam CTA
+  h+='<div class="card tap" style="background:linear-gradient(135deg,#0f172a,#1a1a2e);border-color:rgba(249,115,22,.4);text-align:center" onclick="go(\'exam\')">'
+    +'<div style="font-size:38px;margin-bottom:8px">🎯</div>'
+    +'<div class="h3 mb4">Simulazione d\'esame</div>'
+    +'<p class="f12 cm mb12">'+EXAM_N+' domande · '+(EXAM_SEC/60)+' min · soglia '+PASS+'%</p>'
+    +'<span class="tag to">INIZIA ORA</span></div>';
+
+  h+='<p class="f11 cm tc mt12" style="opacity:.6">AppianPath · versione '+APP_VERSION+'</p>';
+  h+='</div>';
+  sc.innerHTML=h;
+}
+
+function achM(){
+  return '<div class="h2 mb4">🏆 Traguardi</div><p class="f13 cm mb16">'+S.earned.length+'/'+ACHS_DEF.length+' sbloccati</p>'
+    +'<div class="ach-grid">'
+    +ACHS_DEF.map(function(a){
+      return '<div class="ach-item '+(S.earned.includes(a.id)?'earned':'')+'">'
+        +'<div class="ach-icon">'+a.icon+'</div>'
+        +'<div class="ach-name">'+a.name+'</div>'
+        +'<div style="font-size:9px;color:var(--muted);margin-top:3px">'+a.desc+'</div></div>';
+    }).join('')+'</div>'
+    +'<button class="btn bs" style="margin-top:16px" onclick="cM()">CHIUDI</button>';
+}
+
+// ROADMAP
+function rRoad(){
+  const sc=document.getElementById('s-road');
+  let h='<div class="fade"><div class="h1 mb4">Roadmap</div><p class="cm f13 mb20">Percorso per la certificazione Appian Associate Developer: un capitolo per dominio d\'esame, con il suo peso.</p>';
+  EXCH.forEach(function(ch,k){
+    const i=CH.indexOf(ch);
+    const done=S.ch.includes(ch.id);
+    const un=chU(i);
+    const active=un&&!done;
+    const ld=ch.lessons.filter(function(l){return S.ls.includes(l.id);}).length;
+    const dotCls='rm-dot '+(done?'done':active?'active':'locked');
+    h+='<div class="row" style="align-items:stretch;gap:14px;margin-bottom:4px">'
+      +'<div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0">'
+      +'<div class="'+dotCls+'">'+(done?'✓':ch.id)+'</div>'
+      +(k<EXCH.length-1?'<div class="rmd '+(done?'done':'')+'" style="flex:1;min-height:50px"></div>':'')
+      +'</div>'
+      +'<div class="card '+(done?'cg':active?'ca':'')+' tap" style="flex:1;opacity:'+(un?1:.5)+';margin-bottom:4px"'
+      +' onclick="if('+un+'){go(\'learn\');setTimeout(function(){oCh('+ch.id+');},60)}">'
+      +'<div class="row-bet mb8"><span style="font-size:22px">'+ch.emoji+'</span>'
+      +'<span class="tag '+(done?'tg':active?'to':'tm')+'">'+(done?'PASS':active?'IN CORSO':'BLOCCATO')+'</span></div>'
+      +'<div style="font-weight:600;margin-bottom:4px">'+ch.title+'</div>'
+      +'<div class="f12 cm mb8">'+ch.lessons.length+' lezioni · +'+ch.xp+' XP</div>'
+      +'<div class="prog"><div class="prog-f" style="width:'+Math.round(ld/ch.lessons.length*100)+'%"></div></div>'
+      +'<div class="f12 cm mt4">'+ld+'/'+ch.lessons.length+'</div>'
+      +'</div></div>';
+  });
+  h+='<div class="row" style="gap:14px">'
+    +'<div class="rm-dot" style="background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:var(--accent);color:#000;font-size:16px;flex-shrink:0">🎯</div>'
+    +'<div class="card ca tap" style="flex:1" onclick="go(\'exam\')">'
+    +'<div class="h3 mb4">Simulazione d\'esame</div>'
+    +'<p class="f12 cm">'+EXAM_N+' domande · '+(EXAM_SEC/60)+' min · soglia '+PASS+'%</p></div></div>';
+  CH.filter(function(c){return c.extra;}).forEach(function(ch){
+    const ld=ch.lessons.filter(function(l){return S.ls.includes(l.id);}).length;
+    h+='<div class="stit mt16">APPROFONDIMENTI (FUORI ESAME)</div>'
+      +'<div class="card tap" onclick="go(\'learn\');setTimeout(function(){oCh('+ch.id+');},60)">'
+      +'<div class="row-bet mb8"><span style="font-size:22px">'+ch.emoji+'</span><span class="tag tb">EXTRA</span></div>'
+      +'<div style="font-weight:600;margin-bottom:4px">'+ch.title+'</div>'
+      +'<div class="f12 cm">'+ld+'/'+ch.lessons.length+' lezioni · non conta per il completamento</div></div>';
+  });
+  h+='</div>';
+  sc.innerHTML=h;
+}
+
+// LEARN
+function rLearn(){
+  const sc=document.getElementById('s-learn');
+  let h='<div class="fade"><div class="h1 mb4">Capitoli</div><p class="cm f13 mb16">'+EXCH.length+' capitoli d\'esame · '+totL()+' lezioni · + approfondimenti</p>';
+  CH.forEach(function(ch,i){
+    const done=S.ch.includes(ch.id);
+    const un=chU(i);
+    const ld=ch.lessons.filter(function(l){return S.ls.includes(l.id);}).length;
+    h+='<div class="card '+(done?'cg':un?'ca':'')+' tap" style="opacity:'+(un?1:.55)+';margin-bottom:4px"'
+      +' onclick="if('+un+')oCh('+ch.id+')">'
+      +'<div class="row mb8"><div style="font-size:34px">'+ch.emoji+'</div>'
+      +'<div style="flex:1">'
+      +'<div style="font-weight:600;font-size:15px;margin-bottom:4px">'+ch.title+'</div>'
+      +'<div class="row" style="gap:6px">'
+      +'<span class="tag '+(done?'tg':un?'to':'tm')+'">'+(done?'✓ PASS':un?ch.tag:'🔒')+'</span>'
+      +'<span class="tag tb">+'+ch.xp+' XP</span></div></div></div>'
+      +'<div class="prog mb4"><div class="prog-f" style="width:'+Math.round(ld/ch.lessons.length*100)+'%"></div></div>'
+      +'<div class="f12 cm">'+ld+'/'+ch.lessons.length+' lezioni</div></div>';
+  });
+  sc.innerHTML=h+'</div>';
+}
+
+// CHAPTER
+function oCh(chId){
+  const ch=CH.find(function(c){return c.id===chId;});
+  const allDone=ch.lessons.every(function(l){return S.ls.includes(l.id);});
+  const ld=ch.lessons.filter(function(l){return S.ls.includes(l.id);}).length;
+  let h='<div class="fade">'
+    +'<button class="btn bs bsm" style="margin-bottom:16px" onclick="rLearn()">← Capitoli</button>'
+    +'<div class="card ca tc">'
+    +'<div style="font-size:46px;margin-bottom:8px">'+ch.emoji+'</div>'
+    +'<div class="h2 mb4">'+ch.title+'</div>'
+    +'<span class="tag to">'+ch.tag+'</span>'
+    +'<div class="prog" style="margin-top:12px;margin-bottom:4px"><div class="prog-f" style="width:'+Math.round(ld/ch.lessons.length*100)+'%"></div></div>'
+    +'<div class="f12 cm">'+ld+'/'+ch.lessons.length+' lezioni · '+ch.xp+' XP</div></div>'
+    +'<div class="row" style="gap:8px;flex-wrap:wrap">'
+    +'<button class="btn bo" style="font-size:10px;flex:1;min-width:60px" onclick="oMapM('+chId+')">🗺️ Mappa</button>'
+    +'<button class="btn bs" style="font-size:10px;flex:1;min-width:60px" onclick="oFlash('+chId+')">⚡ Flash</button>'
+    +(ch.cQuiz.length?'<button class="btn '+(allDone?'bg':'bs')+'" style="font-size:10px;flex:1;min-width:60px" onclick="'+(allDone?'oChQ('+chId+')':'toast(\'🔒\',\'Completa prima tutte le lezioni\')') +'">'+( allDone?'📝 Test':'🔒 Test')+'</button>':'')
+    +'<a href="'+ch.docs+'" target="_blank" class="btn bb" style="font-size:10px;flex:1;min-width:60px">📖 Docs</a></div>'
+    +'<div class="stit">LEZIONI</div>';
+
+  ch.lessons.forEach(function(ls,i){
+    const done=S.ls.includes(ls.id);
+    const un=lU(ch,i);
+    h+='<div class="card '+(done?'cg':'')+' tap" style="opacity:'+(un?1:.5)+'" onclick="if('+un+')oLs('+chId+',\''+ls.id+'\')"><div class="row-bet">'
+      +'<div><div class="f12 cm mb4" style="font-family:var(--mono)">'+ls.id+'</div>'
+      +'<div style="font-weight:600;font-size:14px;margin-bottom:4px">'+ls.title+'</div>'
+      +'<div class="row" style="gap:8px"><span class="tag tm">'+ls.dur+'</span>'+(done?'<span class="tag tg">✓</span>':'')+'</div></div>'
+      +'<div style="font-size:20px;color:'+(done?'var(--green)':un?'var(--accent)':'var(--muted)')+'">'+(done?'✓':un?'→':'🔒')+'</div>'
+      +'</div></div>';
+  });
+
+  h+='<div class="card cb">'
+    +'<div class="stit mb8" style="color:var(--blue)">📄 RIASSUNTO</div>'
+    +'<p class="f13" style="color:var(--text2);line-height:1.7">'+ch.summary+'</p>'
+    +'<div class="row" style="gap:8px;margin-top:12px">'
+    +'<button class="btn bo" style="font-size:10px" onclick="dlSum('+chId+')">⬇️ Riassunto</button>'
+    +'<button class="btn bs" style="font-size:10px" onclick="dlMap('+chId+')">⬇️ Mappa</button>'
+    +'</div></div></div>';
+
+  document.getElementById('s-learn').innerHTML=h;
+}
+
+function oMapM(chId){
+  const ch=CH.find(function(c){return c.id===chId;});
+  const cols=[['var(--accent)','rgba(249,115,22,.12)'],['var(--blue)','rgba(59,130,246,.12)'],
+              ['var(--green)','rgba(34,197,94,.12)'],['var(--purple)','rgba(168,85,247,.12)']];
+  const nodesHTML=ch.map.n.map(function(n,i){
+    const col=cols[i%4];
+    return '<div style="border-radius:8px;padding:9px;font-family:var(--mono);font-size:10px;text-align:center;border:1px solid '+col[0]+';color:'+col[0]+';background:'+col[1]+'">'+n+'</div>';
+  }).join('');
+  oM('<div class="h2 mb4">🗺️ Mappa: '+ch.title+'</div>'
+    +'<div style="background:linear-gradient(135deg,var(--accent),var(--accent2));color:#000;font-family:var(--mono);font-size:12px;font-weight:700;border-radius:14px;padding:14px;text-align:center;margin-bottom:14px">'+ch.map.c+'</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px">'+nodesHTML+'</div>'
+    +'<div class="alb mb12">'+ch.summary.substring(0,200)+'...</div>'
+    +'<div class="row mb12">'
+    +'<button class="btn bo" onclick="dlMap('+chId+');cM()">⬇️ Scarica Mappa</button>'
+    +'<button class="btn bg" onclick="dlSum('+chId+');cM()">⬇️ Scarica Riassunto</button></div>'
+    +'<a href="'+ch.docs+'" target="_blank" style="display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;text-decoration:none;color:var(--text);margin-bottom:10px">'
+    +'<span style="font-size:18px">📘</span>'
+    +'<div><div class="f12" style="font-weight:600">Appian Docs</div><div class="f12 cm">docs.appian.com</div></div>'
+    +'<span style="color:var(--blue);margin-left:auto">↗</span></a>'
+    +'<button class="btn bs mt12" onclick="cM()">CHIUDI</button>');
+}
+
+function oChQ(chId){
+  const ch=CH.find(function(c){return c.id===chId;});
+  document.getElementById('s-learn').innerHTML='<div class="fade">'
+    +'<button class="btn bs bsm" style="margin-bottom:16px" onclick="oCh('+chId+')">← '+ch.emoji+' '+ch.title+'</button>'
+    +'<div class="h2 mb4">Test Capitolo</div>'
+    +'<p class="cm f13 mb16">Soglia 70% · '+ch.cQuiz.length+' domande</p>'
+    +'<div id="cq'+chId+'"></div></div>';
+  startQuiz(ch.cQuiz,'cq'+chId,function(score,total){
+    if(score/total>=0.7&&!S.ch.includes(chId)){
+      S.ch.push(chId);addXP(ch.xp);
+      toast('🏆','Capitolo superato! +'+ch.xp+' XP','var(--green)');chkACH();
+    }
+  },'Test Capitolo');
+}
+
+// LESSON
+function oLs(chId,lsId){
+  const ch=CH.find(function(c){return c.id===chId;});
+  const ls=ch.lessons.find(function(l){return l.id===lsId;});
+  const qid='lq'+lsId.replace('.','');
+  const content=CONTENT[lsId]||'<p>Contenuto non disponibile.</p>';
+  document.getElementById('s-learn').innerHTML='<div class="fade">'
+    +'<div class="row-bet mb16">'
+    +'<button class="btn bs bsm" onclick="oCh('+chId+')">← '+ch.emoji+'</button>'
+    +'<span class="tag tm" style="font-family:var(--mono)">'+ls.id+'</span>'
+    +'<span class="tag to">+30 XP</span></div>'
+    +'<div class="row mb12"><span class="tag to">'+ch.tag+'</span><span class="tag tm">'+ls.dur+'</span></div>'
+    +'<div class="h2 mb16">'+ls.title+'</div>'
+    +'<div class="lb mb16">'+content+'</div>'
+    +'<a href="'+ls.docs+'" target="_blank" style="display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;text-decoration:none;color:var(--text);margin-bottom:10px;transition:border-color .2s">'
+    +'<span style="font-size:18px">📘</span>'
+    +'<div><div class="f12" style="font-weight:600">Approfondisci su Appian Docs</div><div class="f12 cm">docs.appian.com</div></div>'
+    +'<span style="color:var(--blue);margin-left:auto">↗</span></a>'
+    +'<div class="card cp tap mb16" onclick="go(\'ai\')">'
+    +'<div class="row"><span style="font-size:24px">🤖</span>'
+    +'<div><div class="f13" style="font-weight:600">Chiedi all\'AI Tutor</div>'
+    +'<div class="f12 cm">Dubbi su questo argomento?</div></div>'
+    +'<span style="color:var(--purple);margin-left:auto">→</span></div></div>'
+    +'<div class="h3 mb12">📝 Quiz ('+ls.quiz.length+' domande)</div>'
+    +'<div id="'+qid+'"></div></div>';
+
+  startQuiz(ls.quiz,qid,function(score,total){
+    if(score/total>=0.67&&!S.ls.includes(ls.id)){
+      S.ls.push(ls.id);addXP(30);
+      const today=new Date().toDateString();
+      if(!S.gDone){S.gDone=true;S.gd=today;}
+      saveS();chkACH();
+      toast('⭐','Lezione completata! +30 XP','var(--accent)');
+      const ni=ch.lessons.findIndex(function(l){return l.id===ls.id;})+1;
+      if(ni<ch.lessons.length)setTimeout(function(){toast('➡️','Prossima lezione sbloccata!','var(--blue)');},1600);
+      else setTimeout(function(){toast('🏅','Tutte le lezioni del capitolo!','var(--green)');},1600);
+    }
+  },'Lezione '+ls.id);
+}
+
+// AI TUTOR — Knowledge Base locale + opzionale Anthropic API
+let aiMs=[];
+let AI_KEY=localStorage.getItem('apc_aikey')||'';
+
+// Knowledge Base indicizzata sul CONTENT esistente
+const KB_IDX=[
+  {keys:['low-code','casi d\'uso','caso d\'uso','process mining','process hq','data fabric','capacità'],ids:['1.1']},
+  {keys:['documentazione','release notes','community','academy','app market','appian max','risorse','knowledge base'],ids:['1.2']},
+  {keys:['applicazione','application','prefisso','prefix','cartell','folder','gruppi generati','gerarchia gruppi'],ids:['1.3']},
+  {keys:['oggetti','design object','constant','decision','data store','site','portal','tempo'],ids:['2.1','8.2']},
+  {keys:['security','sicurezza','permess','role map','deny','initiator','viewer','editor','administrator','manager','nested','annidat'],ids:['2.2']},
+  {keys:['deploy','ambient','package','compare and deploy','dev test prod','icf','import customization'],ids:['2.3']},
+  {keys:['database','tabella','chiave primaria','chiave esterna','foreign key','primary key','many-to-many','one-to-many','normalizz'],ids:['3.1']},
+  {keys:['cdt','custom data type','data store','a!queryentity','a!queryfilter','a!querylogicalexpression','a!paginginfo','batchsize','write to data store'],ids:['3.2']},
+  {keys:['a!queryrecordtype','aggregaz','a!aggregationfields','a!measure','write records','a!writerecords','synced','optimized data access'],ids:['3.3']},
+  {keys:['data model','ddl','xsd','aggiornare il cdt','sync completo','codeless'],ids:['3.4','6.1']},
+  {keys:['avviare un processo','start event','timer','receive message','a!startprocess','start process','parametr'],ids:['4.1']},
+  {keys:['publish','pubblic','versione','debug','monitor','start process for debugging','alert'],ids:['4.2']},
+  {keys:['gateway','xor','and gateway','or gateway','script task','user input task','sottoprocess','subprocess','smart service','escalation','terminate'],ids:['4.3']},
+  {keys:['pv!','ac!','pp!','pm!','process variable','flusso dei dati','pp!initiator','input e output'],ids:['4.4']},
+  {keys:['layout','a!formlayout','a!columnslayout','a!sidebysidelayout','a!sectionlayout','a!cardlayout','a!wizardlayout','design mode','expression mode'],ids:['5.1']},
+  {keys:['local!','ri!','rule input','variabile locale','a!localvariables','a!refreshvariable','refresh','saveinto','a!save'],ids:['5.2']},
+  {keys:['dropdown','grid','a!gridfield','a!gridlayout','bottone','button','validaz','validationgroup','showwhen','required'],ids:['5.3']},
+  {keys:['best practice interfacc','colori','responsive','a!ispagewidth','accessibilit','sail design system'],ids:['5.4']},
+  {keys:['test interfacc','performance','default test values','errore interfaccia','design guidance'],ids:['5.5']},
+  {keys:['record type','codeless data modeling','sync','sicurezza a livello di record','record-level security','security rules'],ids:['6.1']},
+  {keys:['record list','record view','summary','rv!record','filtri utente','user filter','feed'],ids:['6.2']},
+  {keys:['record action','related action','list action','azioni record','record action security'],ids:['6.3']},
+  {keys:['relazion','relationship','dot notation','record correlati'],ids:['6.4']},
+  {keys:['a!foreach','fv!item','fv!index','index(','wherecontains','a!match','if(','espressione','interpretare'],ids:['7.1']},
+  {keys:['expression rule','rule!','keyword','a!isnullorempty','creare una regola'],ids:['7.2']},
+  {keys:['test case','test!output','asserzion','manage test cases','start rule tests','tdd'],ids:['7.3']},
+  {keys:['best practice regol','memoria','cicli','hard-coded','hardcoded','valori letterali'],ids:['7.4']},
+  {keys:['integration','integrazione','connected system','api','rest','openapi','oauth'],ids:['8.1']},
+  {keys:['ai skill','ai agent','rpa','robot','robotic task','human-in-the-loop'],ids:['8.3']},
+];
+
+function kbTextOf(ids){
+  return ids.map(function(id){return (CONTENT[id]||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();}).join(' ');
+}
+
+function localAIReply(question){
+  const q=question.toLowerCase();
+  let best=null,bestScore=0;
+  KB_IDX.forEach(function(t){
+    let score=0;
+    t.keys.forEach(function(k){if(q.includes(k.toLowerCase()))score+=k.length;});
+    if(score>bestScore){bestScore=score;best=t;}
+  });
+  if(!best||bestScore<2){
+    return '💡 Non ho trovato una corrispondenza specifica. Prova a chiedere di:\n\n• **Variabili**: pv!, ac!, pp!, ri!, local!\n• **Process model**: avvio, gateway, sottoprocessi, debug\n• **Interfacce**: layout, a!refreshVariable(), validazioni, grid\n• **Dati**: CDT, a!queryEntity, a!queryRecordType, aggregazioni\n• **Record**: viste, azioni, relazioni, sicurezza\n• **Expression rule**: a!forEach, index, test case\n• **Sicurezza**: gruppi, role map, Deny, Initiator\n• **Deploy**: ambienti, package, Compare and Deploy';
+  }
+  const text=kbTextOf(best.ids);
+  const snippet=text.length>600?text.substring(0,600)+'...':text;
+  const chNums=[...new Set(best.ids.map(function(id){return parseInt(id.split('.')[0]);}))];
+  const chLabels=chNums.map(function(n){const c=CH.find(function(x){return x.id===n;});return c?c.emoji+' '+c.title:'';}).filter(Boolean).join(' · ');
+  return '📚 **'+chLabels+'**\n\n'+snippet+'\n\n💡 Approfondisci in: Lezioni '+best.ids.join(', ')+' → scheda LEARN';
+}
+
+function rAI(){
+  const sc=document.getElementById('s-ai');
+  sc.style.cssText='flex:1;overflow:hidden;display:flex;flex-direction:column;padding:0;gap:0;padding-bottom:60px';
+  const keyBtn=AI_KEY
+    ?'<button onclick="clearAIKey()" style="background:rgba(34,197,94,.15);border:1px solid var(--green);border-radius:8px;padding:5px 9px;color:var(--green);font-family:var(--mono);font-size:8px;cursor:pointer;white-space:nowrap">✓ AI LIVE</button>'
+    :'<button onclick="setAIKey()" style="background:rgba(249,115,22,.1);border:1px solid var(--accent);border-radius:8px;padding:5px 9px;color:var(--accent);font-family:var(--mono);font-size:8px;cursor:pointer;white-space:nowrap">+ API KEY</button>';
+  sc.innerHTML='<div style="background:var(--bg3);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;gap:8px;flex-shrink:0">'
+    +'<button onclick="go(\'home\')" style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:6px 10px;color:var(--text);font-family:var(--mono);font-size:10px;cursor:pointer">←</button>'
+    +'<span style="font-family:var(--syne);font-size:14px;font-weight:700;flex:1">🤖 AI Tutor</span>'
+    +keyBtn
+    +'<button onclick="aiMs=[];renderAIC()" style="background:none;border:1px solid var(--border);border-radius:8px;padding:5px 9px;color:var(--muted);font-family:var(--mono);font-size:9px;cursor:pointer">↺</button></div>'
+    +'<div id="aic" style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px"></div>'
+    +'<div style="background:var(--bg2);border-top:1px solid var(--border);padding:10px 14px;display:flex;gap:8px;flex-shrink:0">'
+    +'<input class="ai-inp" id="ai-inp" placeholder="Chiedimi qualcosa sull\'esame..."/>'
+    +'<button class="ai-send" onclick="sAI()">➤</button></div>';
+  document.getElementById('ai-inp').addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sAI();}
+  });
+  renderAIC();
+}
+
+function setAIKey(){
+  const k=prompt('Incolla la tua Anthropic API Key (sk-ant-...):\n\nSenza chiave l\'AI Tutor usa la knowledge base locale.');
+  if(k&&k.trim().startsWith('sk-ant-')){
+    AI_KEY=k.trim();localStorage.setItem('apc_aikey',AI_KEY);
+    toast('🤖','AI Live attivata! Risposte potenziate.','var(--purple)');rAI();
+  } else if(k){
+    toast('❌','Chiave non valida. Usa la KB locale.','var(--red)');
+  }
+}
+function clearAIKey(){
+  AI_KEY='';localStorage.removeItem('apc_aikey');
+  toast('📚','Tornato a Knowledge Base locale','var(--blue)');rAI();
+}
+
+function renderAIC(){
+  const el=document.getElementById('aic');
+  if(!el)return;
+  if(aiMs.length===0){
+    const qs=['Differenza tra pv!, ac! e pp!','Come funziona il gateway XOR?','Come si avvia un processo da un\'interfaccia?','Come funziona a!refreshVariable?','Record list action o related action?','Come scrivo un test case con test!output?','Cosa fa il permesso Deny?','Come si aggiorna un CDT?'];
+    el.innerHTML='<div class="tc" style="padding:24px 16px;color:var(--muted)">'
+      +'<div style="font-size:42px;margin-bottom:10px">🤖</div>'
+      +'<div class="h3 mb4" style="color:var(--text)">AI Tutor</div>'
+      +'<p class="f12 mb4" style="color:var(--muted)">'+(AI_KEY?'✅ AI Live (Anthropic API)':'📚 Knowledge Base locale · <span style="color:var(--accent);cursor:pointer" onclick="setAIKey()">+ Aggiungi API key</span>')+'</p>'
+      +'<p class="f13 mb16">Chiedimi qualsiasi cosa sulla certificazione!</p>'
+      +'<div style="text-align:left">'
+      +qs.map(function(q){
+        return '<button class="btn bs" style="margin-bottom:7px;justify-content:flex-start;font-family:var(--sans);font-size:12px;text-align:left;padding:10px 14px" data-q="'+q+'">💬 '+q+'</button>';
+      }).join('')+'</div></div>';
+    el.querySelectorAll('[data-q]').forEach(function(b){
+      b.onclick=function(){document.getElementById('ai-inp').value=b.getAttribute('data-q');sAI();};
+    });
+    return;
+  }
+  el.innerHTML=aiMs.map(function(m){
+    const isUser=m.role==='user';
+    const txt=m.content.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+    return '<div style="display:flex;gap:8px;align-items:flex-start;'+(isUser?'flex-direction:row-reverse':'')+'">'
+      +'<div style="font-size:18px;flex-shrink:0">'+(isUser?'👤':'🤖')+'</div>'
+      +'<div class="ai-b '+(isUser?'ai-u':'')+'">'+txt+'</div></div>';
+  }).join('');
+  el.scrollTop=el.scrollHeight;
+}
+
+async function sAI(){
+  const inp=document.getElementById('ai-inp');
+  if(!inp)return;
+  const msg=inp.value.trim();
+  if(!msg)return;
+  inp.value='';
+  aiMs.push({role:'user',content:msg});renderAIC();
+  const el=document.getElementById('aic');
+  if(!el)return;
+  const tid='t'+Date.now();
+  const td=document.createElement('div');
+  td.id=tid;td.style.cssText='display:flex;gap:8px;align-items:flex-start';
+  td.innerHTML='<div style="font-size:18px">🤖</div><div class="ai-b"><span class="ai-dot"></span><span class="ai-dot"></span><span class="ai-dot"></span></div>';
+  el.appendChild(td);el.scrollTop=el.scrollHeight;
+
+  if(!AI_KEY){
+    // Modalità Knowledge Base locale — istantanea, offline
+    setTimeout(function(){
+      document.getElementById(tid)&&document.getElementById(tid).remove();
+      aiMs.push({role:'assistant',content:localAIReply(msg)});
+      renderAIC();
+    },600);
+    return;
+  }
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':AI_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({
+        model:'claude-haiku-4-5-20251001',max_tokens:600,
+        system:'Sei un tutor esperto per la certificazione Appian Certified Associate Developer. Domini d\'esame: introduzione alla piattaforma, principi generali, persistenza dei dati, process model, interface design, record, expression rule. Rispondi SEMPRE in italiano, in modo conciso (max 200 parole), con esempi pratici (pv!, ri!, local!, a!formLayout(), a!queryRecordType()). Se non sei sicuro di un dettaglio, dillo e rimanda alla documentazione Appian. Usa elenchi puntati e metti in grassetto (**testo**) i termini tecnici chiave.',
+        messages:aiMs.slice(-10)
+      })
+    });
+    const data=await res.json();
+    document.getElementById(tid)&&document.getElementById(tid).remove();
+    if(data.error){
+      aiMs.push({role:'assistant',content:'⚠️ Errore API: '+data.error.message+'\n\nPassa alla Knowledge Base locale → tocca "✓ AI LIVE" per rimuovere la chiave.'});
+    } else {
+      const reply=(data.content&&data.content.find(function(b){return b.type==='text';})||{text:'Errore risposta.'});
+      aiMs.push({role:'assistant',content:reply.text});
+    }
+  }catch(e){
+    document.getElementById(tid)&&document.getElementById(tid).remove();
+    const fallback=localAIReply(msg);
+    aiMs.push({role:'assistant',content:'⚠️ API non raggiungibile. Risposta dalla KB locale:\n\n'+fallback});
+  }
+  renderAIC();
+}
+
+// EXAM
+let EX={ph:'intro',qs:[],ans:{},cur:0,left:EXAM_SEC,tmr:null};
+function rExam(){renderEX();}
+// Quote per dominio con il metodo dei resti più alti sui pesi ufficiali (somma = EXAM_N).
+function examQuotas(){
+  const tot=EXCH.reduce(function(a,c){return a+c.w;},0);
+  const q=EXCH.map(function(c){const x=EXAM_N*c.w/tot;return {d:c.dom,n:Math.floor(x),r:x-Math.floor(x)};});
+  let left=EXAM_N-q.reduce(function(a,x){return a+x.n;},0);
+  q.slice().sort(function(a,b){return b.r-a.r;}).forEach(function(x){if(left>0){x.n++;left--;}});
+  return q;
+}
+function drawExam(){
+  const pool=EXAM.concat(UQ.map(function(q){return Object.assign({},q,{_src:'community'});}));
+  const used=new Set();let out=[];
+  examQuotas().forEach(function(x){
+    shuf(pool.filter(function(q){return q.d===x.d;})).slice(0,x.n).forEach(function(q){used.add(q);out.push(q);});
+  });
+  // Se un dominio non ha abbastanza domande, si completa con le altre.
+  if(out.length<EXAM_N)out=out.concat(shuf(pool.filter(function(q){return !used.has(q);})).slice(0,EXAM_N-out.length));
+  return shuf(out).map(shQ);
+}
+function stEX(){
+  EX.qs=drawExam();EX.ans={};EX.cur=0;EX.left=EXAM_SEC;EX.ph='exam';
+  S.ea++;saveS();chkACH();
+  clearInterval(EX.tmr);
+  EX.tmr=setInterval(function(){
+    EX.left--;
+    const el=document.getElementById('ex-t');
+    if(el){el.textContent=fmt(EX.left);el.className='timer'+(EX.left<300?' danger':'');}
+    if(EX.left<=0){clearInterval(EX.tmr);subEX();}
+  },1000);
+  renderEX();
+}
+function subEX(){
+  clearInterval(EX.tmr);EX.ph='result';
+  const c=EX.qs.filter(function(q,i){return EX.ans[i]===q.ans;}).length;
+  const p=Math.round(c/EX.qs.length*100);
+  if(p>=PASS){S.ep=true;toast('🏆','Esame superato! '+p+'%','var(--green)');}
+  saveS();chkACH();renderEX();
+}
+function renderEX(){
+  const sc=document.getElementById('s-exam');
+  if(EX.ph==='intro'){
+    sc.innerHTML='<div class="fade"><div class="tc mb20">'
+      +'<div style="font-size:50px;margin-bottom:8px">🎯</div>'
+      +'<div class="h1 mb4">Simulazione d\'esame</div>'
+      +'<p class="cm f13">Appian Certified Associate Developer</p></div>'
+      +'<div class="sg mb16">'
+      +[[String(EXAM_N),'DOMANDE'],[(EXAM_SEC/60)+' min','DURATA'],[PASS+'%','SOGLIA'],['Pesata','PER DOMINIO']].map(function(v){
+        return '<div class="sb"><div class="sn">'+v[0]+'</div><div class="sl">'+v[1]+'</div></div>';
+      }).join('')+'</div>'
+      +'<div class="alb mb16">📋 Formato ufficiale Appian Associate Developer: '+EXAM_N+' domande, '+(EXAM_SEC/60)+' minuti, soglia '+PASS+'%. Le domande sono estratte in proporzione al peso di ogni dominio del blueprint.</div>'
+      +(UQ.length>0?'<div class="card mb12" style="border-color:rgba(168,85,247,.3);background:rgba(168,85,247,.05)"><div class="row-bet"><div class="row" style="gap:8px"><span style="font-size:22px">👥</span><div><div class="f13" style="font-weight:600">'+UQ.length+' domande dalla community</div><div class="f12 cm">Incluse nella simulazione</div></div></div><button class="btn bs bsm" style="font-size:10px" onclick="go(\'contrib\')">+ AGGIUNGI</button></div></div>':'')
+      +'<button class="btn bp mb8" onclick="stEX()">🚀 INIZIA SIMULAZIONE</button>'
+      +(UQ.length===0?'<div class="alo mb8" style="font-size:12px">👥 Hai sostenuto il vero esame? <span style="color:var(--accent);cursor:pointer;text-decoration:underline" onclick="go(\'contrib\')">Condividi le domande →</span></div>':'')
+      +'<div class="card cb mt12"><div class="stit mb8" style="color:var(--blue)">DOMINI DELL\'ESAME</div>'
+      +(function(){const qs=examQuotas();return EXCH.map(function(c){
+        const n=(qs.find(function(x){return x.d===c.dom;})||{n:0}).n;
+        return '<div class="row-bet mb6"><span class="f13">'+c.emoji+' '+c.title+'</span><span class="tag tb">'+c.w+'% · '+n+' dom.</span></div>';
+      }).join('');})()+'</div>'
+      +(S.ea>0?'<div class="alo mt12">📊 Tentativi: '+S.ea+' · '+(S.ep?'✅ Superato!':'❌ Non ancora')+'</div>':'')
+      +'</div>';
+  } else if(EX.ph==='exam'){
+    const q=EX.qs[EX.cur];
+    const K=['A','B','C','D'];
+    const isCom=q._src==='community';
+    let opts='';
+    q.opts.forEach(function(o,i){
+      const oTxt=isCom?escH(o):o;
+      opts+='<button class="qopt '+(EX.ans[EX.cur]===i?'sel':'')+'" onclick="exP('+i+')">'
+        +'<span class="qkey">'+K[i]+'</span>'+oTxt+'</button>';
+    });
+    const qTxt=isCom?escH(q.q):q.q;
+    sc.innerHTML='<div class="fade">'
+      +'<div class="row-bet mb12"><span class="tag to">ESAME LIVE</span>'
+      +'<span id="ex-t" class="timer '+(EX.left<300?'danger':'')+'">'+fmt(EX.left)+'</span></div>'
+      +'<div class="prog mb16"><div class="prog-f" style="width:'+(EX.cur/EX.qs.length*100)+'%"></div></div>'
+      +'<div class="row-bet mb12"><span class="f12 cm">Dom. '+(EX.cur+1)+'/'+EX.qs.length+'</span>'
+      +'<span class="f12 cm">Risposte: '+Object.keys(EX.ans).length+'/'+EX.qs.length+'</span></div>'
+      +(isCom?'<div class="row mb8" style="gap:6px"><span class="ctag">👥 COMMUNITY</span><span class="f11 cm">Proposta dalla community</span></div>':'')
+      +'<p class="qtext">'+qTxt+'</p>'+opts
+      +'<div class="row" style="margin-top:16px;gap:8px">'
+      +(EX.cur>0?'<button class="btn bs" onclick="exN(-1)">← Prec</button>':'')
+      +(EX.cur<EX.qs.length-1
+        ?'<button class="btn bp" onclick="exN(1)">Succ →</button>'
+        :'<button class="btn bg" onclick="subEX()">✓ CONSEGNA</button>')
+      +'</div></div>';
+  } else {
+    const c=EX.qs.filter(function(q,i){return EX.ans[i]===q.ans;}).length;
+    const p=Math.round(c/EX.qs.length*100);
+    const pass=p>=PASS;
+    const byDom=EXCH.map(function(ch){
+      const idx=EX.qs.map(function(q,i){return i;}).filter(function(i){return EX.qs[i].d===ch.dom;});
+      const ok=idx.filter(function(i){return EX.ans[i]===EX.qs[i].ans;}).length;
+      return {ch:ch,n:idx.length,ok:ok,p:idx.length?Math.round(ok/idx.length*100):null};
+    }).filter(function(x){return x.n>0;});
+    const domHTML='<div class="card mb12" style="text-align:left"><div class="stit mb10">📊 RISULTATO PER DOMINIO</div>'
+      +byDom.map(function(x){
+        const col=x.p>=PASS?'var(--green)':'var(--red)';
+        return '<div class="mb8"><div class="row-bet f12 mb4"><span>'+x.ch.emoji+' '+x.ch.title+'</span><span style="color:'+col+'">'+x.ok+'/'+x.n+' · '+x.p+'%</span></div>'
+          +'<div class="prog"><div class="prog-f" style="width:'+x.p+'%;background:'+col+'"></div></div></div>';
+      }).join('')+'</div>';
+    const wrong=EX.qs.map(function(q,i){return {q:q,i:i,ok:EX.ans[i]===q.ans};}).filter(function(x){return !x.ok;});
+    const comInExam=EX.qs.filter(function(q){return q._src==='community';}).length;
+    const wrongHTML=wrong.length===0
+      ?'<div class="alg">🎉 Perfetto! Nessun errore!</div>'
+      :'<div class="card mb12" style="text-align:left"><div class="stit mb10" style="color:var(--red)">❌ RISPOSTE SBAGLIATE ('+wrong.length+')</div>'
+        +wrong.map(function(x){
+          const isCom=x.q._src==='community';
+          const qText=isCom?escH(x.q.q):x.q.q;
+          const corText=isCom?escH(x.q.opts[x.q.ans]):x.q.opts[x.q.ans];
+          const rawUserAns=EX.ans[x.i]!==undefined?x.q.opts[EX.ans[x.i]]:'Non risposta';
+          const userAns=isCom?escH(rawUserAns):rawUserAns;
+          return '<div style="background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.15);border-radius:8px;padding:10px;margin-bottom:8px">'
+            +(isCom?'<span class="ctag" style="margin-bottom:6px;display:inline-flex">👥 COMMUNITY</span><br>':'')
+            +'<div class="f12" style="color:var(--text);margin-bottom:6px;line-height:1.4">'+qText+'</div>'
+            +'<div class="f11" style="color:var(--green);margin-bottom:2px">✓ Corretta: <strong>'+corText+'</strong></div>'
+            +'<div class="f11" style="color:var(--red)">✗ Tu: '+userAns+'</div>'
+            +'</div>';
+        }).join('')+'</div>';
+    const unanswered=EX.qs.length-Object.keys(EX.ans).length;
+    sc.innerHTML='<div class="fade">'
+      +'<div class="tc mb16">'
+      +'<div style="font-size:52px;margin-bottom:8px">'+(pass?'🏆':'📚')+'</div>'
+      +'<div class="h1 mb4">'+(pass?'SUPERATO!':'Non ancora...')+'</div>'
+      +'<div class="big-score" style="color:'+(pass?'var(--green)':'var(--red)')+'">'+p+'%</div>'
+      +'<div class="'+(pass?'alg':'alr')+' mb8">'
+      +(pass?'✅ '+c+'/'+EX.qs.length+' corrette. Sei pronto per l\'esame vero!':'❌ '+c+'/'+EX.qs.length+' corrette · soglia '+PASS+'%'+(unanswered>0?' · '+unanswered+' non risposte':'')+'. Ripassate le aree con errori.')+'</div>'
+      +'<div class="sg mb12">'
+      +'<div class="sb"><div class="sn" style="color:var(--green)">'+c+'</div><div class="sl">CORRETTE</div></div>'
+      +'<div class="sb"><div class="sn" style="color:var(--red)">'+wrong.length+'</div><div class="sl">SBAGLIATE</div></div>'
+      +'<div class="sb"><div class="sn" style="color:var(--accent)">'+p+'%</div><div class="sl">PUNTEGGIO</div></div>'
+      +'<div class="sb"><div class="sn" style="color:var(--muted)">'+S.ea+'</div><div class="sl">TENTATIVI</div></div>'
+      +'</div></div>'
+      +domHTML
+      +wrongHTML
+      +(wrong.length>0?'<div class="alo mb12" style="font-size:12px">💡 Ripassate gli argomenti sbagliati su LEARN o chiedi all\'AI Tutor!</div>':'')
+      +(comInExam>0?'<div class="card mb12" style="border-color:rgba(168,85,247,.3);background:rgba(168,85,247,.05)"><div class="row" style="gap:8px"><span style="font-size:18px">👥</span><div><div class="f13" style="font-weight:600;margin-bottom:2px">'+comInExam+' domande dalla community</div><div class="f12 cm">Aggiungi anche tu le domande che ricordi dal vero esame!</div></div></div>'
+        +'<button class="btn bs bsm" style="margin-top:10px;font-size:10px" onclick="go(\'contrib\')">✏️ SHARE</button></div>':'')
+      +'<button class="btn bp mb8" onclick="EX.ph=\'intro\';renderEX()">🔄 NUOVO TENTATIVO</button>'
+      +'<button class="btn bb" onclick="go(\'ai\')">🤖 CHIEDI ALL\'AI TUTOR</button>'
+      +'</div>';
+  }
+}
+function exP(i){EX.ans[EX.cur]=i;renderEX();}
+function exN(d){EX.cur+=d;renderEX();}
+
+// FLASHCARD MODE
+let FC={cards:[],idx:0,flipped:false,chId:null};
+function oFlash(chId){
+  const ch=CH.find(function(c){return c.id===chId;});
+  FC.chId=chId;
+  // Raccogli tutte le domande quiz del capitolo (lezioni + capitolo)
+  const all=[];
+  ch.lessons.forEach(function(ls){ls.quiz.forEach(function(q){all.push(q);});});
+  ch.cQuiz.forEach(function(q){all.push(q);});
+  FC.cards=shuf(all).map(shQ);FC.idx=0;FC.flipped=false;
+  document.getElementById('s-learn').innerHTML='<div class="fade">'
+    +'<div class="row-bet mb16">'
+    +'<button class="btn bs bsm" onclick="oCh('+chId+')">← '+ch.emoji+' '+ch.title+'</button>'
+    +'<span class="tag tp">⚡ FLASHCARD</span>'
+    +'<span class="tag tm" id="fc-cnt">1/'+FC.cards.length+'</span></div>'
+    +'<div id="fc-wrap"></div></div>';
+  renderFlash();
+}
+function renderFlash(){
+  const w=document.getElementById('fc-wrap');
+  if(!w)return;
+  const card=FC.cards[FC.idx];
+  document.getElementById('fc-cnt').textContent=(FC.idx+1)+'/'+FC.cards.length;
+  if(!FC.flipped){
+    w.innerHTML='<div class="fade">'
+      +'<div class="card ca tap" onclick="FC.flipped=true;renderFlash()" style="min-height:180px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:linear-gradient(135deg,rgba(249,115,22,.08),rgba(251,146,60,.03))">'
+      +'<div style="font-size:34px;margin-bottom:12px">❓</div>'
+      +'<div class="f14" style="font-weight:600;line-height:1.5;padding:0 8px">'+card.q+'</div>'
+      +'<div class="f11 cm mt12">Tocca per vedere la risposta</div></div>'
+      +'<div class="row" style="gap:8px;margin-top:12px">'
+      +(FC.idx>0?'<button class="btn bs" style="flex:1" onclick="FC.idx--;FC.flipped=false;renderFlash()">← Prec</button>':'')
+      +'<button class="btn bs" style="flex:1" onclick="FC.flipped=true;renderFlash()">👁️ Mostra</button>'
+      +(FC.idx<FC.cards.length-1?'<button class="btn bp" style="flex:1" onclick="FC.idx++;FC.flipped=false;renderFlash()">Prossima →</button>':'')
+      +'</div></div>';
+  } else {
+    const K=['A','B','C','D'];
+    const optsHTML=card.opts.map(function(o,i){
+      const isAns=i===card.ans;
+      return '<div style="background:'+(isAns?'rgba(34,197,94,.12)':'var(--bg3)')+';border:1px solid '+(isAns?'var(--green)':'var(--border)')+';border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;gap:8px;align-items:center">'
+        +'<span style="font-family:var(--mono);font-size:10px;color:'+(isAns?'var(--green)':'var(--muted)')+'">'+K[i]+'</span>'
+        +'<span class="f13" style="color:'+(isAns?'var(--green)':'var(--text2)')+'">'+o+'</span>'
+        +(isAns?'<span style="margin-left:auto;color:var(--green)">✓</span>':'')
+        +'</div>';
+    }).join('');
+    w.innerHTML='<div class="fade">'
+      +'<div class="card" style="border-color:var(--green);background:rgba(34,197,94,.04)">'
+      +'<div class="f14" style="font-weight:600;line-height:1.5;margin-bottom:12px;color:var(--text)">'+card.q+'</div>'
+      +optsHTML
+      +'<div class="alg mt8 f12">✓ Risposta corretta: <strong>'+card.opts[card.ans]+'</strong></div>'
+      +'</div>'
+      +'<div class="row" style="gap:8px;margin-top:12px">'
+      +(FC.idx>0?'<button class="btn bs" style="flex:1" onclick="FC.idx--;FC.flipped=false;renderFlash()">← Prec</button>':'')
+      +(FC.idx<FC.cards.length-1
+        ?'<button class="btn bp" style="flex:1" onclick="FC.idx++;FC.flipped=false;renderFlash()">Prossima →</button>'
+        :'<button class="btn bg" style="flex:1" onclick="toast(\'🎉\',\'Flashcard completate! Vai al Test Capitolo.\',\'var(--green)\');oCh(FC.chId)">✓ FINE! Vai al Test</button>')
+      +'</div></div>';
+  }
+}
+
+// CONTRIBUTE — domande dal vero esame
+let CQ={q:'',opts:['','','',''],ans:-1,d:0};
+let CQView='form';
+
+function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function rContrib(){
+  const sc=document.getElementById('s-contrib');
+  const totalBank=EXAM.length+UQ.length;
+  let h='<div class="fade">'
+    +'<div class="h1 mb4">Domande Reali</div>'
+    +'<p class="cm f13 mb16">Hai sostenuto l\'esame? Condividi gli argomenti che ricordi sotto forma di domanda: verranno aggiunti alle simulazioni per aiutare chi si prepara.</p>'
+    +'<div class="sg mb16">'
+    +'<div class="sb"><div class="sn" style="color:var(--purple)">'+UQ.length+'</div><div class="sl">DONATE</div></div>'
+    +'<div class="sb"><div class="sn" style="color:var(--blue)">'+totalBank+'</div><div class="sl">IN BANCA</div></div>'
+    +'</div>'
+    +'<div class="row" style="gap:8px;margin-bottom:16px">'
+    +'<button class="btn '+(CQView==='form'?'bp':'bs')+'" style="flex:1;font-size:11px" onclick="CQView=\'form\';rContrib()">✏️ AGGIUNGI</button>'
+    +'<button class="btn '+(CQView==='list'?'bp':'bs')+'" style="flex:1;font-size:11px" onclick="CQView=\'list\';rContrib()">📋 ELENCO ('+UQ.length+')</button>'
+    +'</div>';
+  h+=CQView==='form'?_contribForm():_contribList();
+  h+='</div>';
+  sc.innerHTML=h;
+}
+
+function _contribForm(){
+  const K=['A','B','C','D'];
+  let h='<div class="card ca">'
+    +'<div class="h3 mb12">📝 Aggiungi una domanda</div>'
+    +'<div class="stit mb6">TESTO DELLA DOMANDA</div>'
+    +'<textarea class="ci" id="cq-q" rows="3" placeholder="Inserisci il testo della domanda esattamente come ricordi...">'+escH(CQ.q)+'</textarea>';
+  K.forEach(function(k,i){
+    h+='<div class="stit mt12 mb6">OPZIONE '+k+(CQ.ans===i?' <span style="color:var(--green)">✓ CORRETTA</span>':'')+'</div>'
+      +'<input class="ci" id="cq-o'+i+'" type="text" placeholder="Testo opzione '+k+'" value="'+escH(CQ.opts[i])+'">';
+  });
+  h+='<div class="stit mt16 mb6">DOMINIO</div>'
+    +'<select class="ci" id="cq-d">'
+    +'<option value="0"'+(CQ.d?'':' selected')+'>Scegli il dominio…</option>'
+    +EXCH.map(function(c){return '<option value="'+c.dom+'"'+(CQ.d===c.dom?' selected':'')+'>'+escH(c.title)+'</option>';}).join('')
+    +'</select>';
+  h+='<div class="stit mt16 mb8">RISPOSTA CORRETTA</div>'
+    +'<div class="ans-sel mb16">';
+  K.forEach(function(k,i){
+    h+='<button class="ans-btn'+(CQ.ans===i?' sel':'')+'" onclick="cqAns('+i+')">'+k+'</button>';
+  });
+  h+='</div>'
+    +'<button class="btn bp" onclick="submitCQ()">➕ AGGIUNGI DOMANDA</button>'
+    +'</div>'
+    +'<div class="alb mt12 f12">💡 Le domande inserite vengono mescolate al banco ufficiale ('+EXAM.length+' dom.) durante le simulazioni. Grazie per il contributo! 🙏</div>';
+  return h;
+}
+
+function _contribList(){
+  if(UQ.length===0){
+    return '<div class="card tc">'
+      +'<div style="font-size:42px;margin-bottom:10px">📭</div>'
+      +'<div class="h3 mb8">Nessuna domanda ancora</div>'
+      +'<p class="cm f13 mb16">Sii il primo a condividere una domanda!</p>'
+      +'<button class="btn bp" onclick="CQView=\'form\';rContrib()">✏️ AGGIUNGI ORA</button></div>';
+  }
+  const K=['A','B','C','D'];
+  let h='';
+  UQ.forEach(function(q,i){
+    h+='<div class="card cb">'
+      +'<div class="row-bet mb10">'
+      +'<div class="row" style="gap:6px"><span class="ctag">👥 COMMUNITY</span>'
+      +(q.date?'<span class="f11 cm">'+escH(q.date)+'</span>':'')+'</div>'
+      +'<button onclick="delCQ('+i+')" style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);border-radius:8px;padding:4px 9px;color:var(--red);font-size:11px;cursor:pointer">🗑️</button>'
+      +'</div>'
+      +'<div class="f13" style="font-weight:600;line-height:1.4;margin-bottom:10px">'+escH(q.q)+'</div>';
+    q.opts.forEach(function(o,j){
+      const isAns=j===q.ans;
+      h+='<div style="font-size:12px;padding:7px 10px;border-radius:8px;margin-bottom:4px;'
+        +(isAns?'background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.25);color:var(--green);':'background:var(--bg3);border:1px solid var(--border);color:var(--text2);')
+        +'"><span style="font-family:var(--mono);font-size:10px;margin-right:6px">'+K[j]+'</span>'
+        +escH(o)+(isAns?' <strong>✓</strong>':'')+'</div>';
+    });
+    h+='</div>';
+  });
+  return h;
+}
+
+function cqAns(i){
+  const qEl=document.getElementById('cq-q');
+  [0,1,2,3].forEach(function(j){const el=document.getElementById('cq-o'+j);if(el)CQ.opts[j]=el.value;});
+  if(qEl)CQ.q=qEl.value;
+  const dEl=document.getElementById('cq-d');if(dEl)CQ.d=parseInt(dEl.value,10)||0;
+  CQ.ans=i;
+  rContrib();
+}
+
+function submitCQ(){
+  const qEl=document.getElementById('cq-q');
+  const opts=[0,1,2,3].map(function(i){const el=document.getElementById('cq-o'+i);return el?el.value.trim():'';});
+  const q=qEl?qEl.value.trim():'';
+  if(!q){toast('❌','Inserisci il testo della domanda','var(--red)');return;}
+  if(opts.some(function(o){return !o;})){toast('❌','Compila tutte e 4 le opzioni','var(--red)');return;}
+  if(CQ.ans<0){toast('❌','Seleziona la risposta corretta (A/B/C/D)','var(--red)');return;}
+  const dEl=document.getElementById('cq-d');const d=dEl?parseInt(dEl.value,10)||0:CQ.d;
+  if(!d){toast('❌','Scegli il dominio della domanda','var(--red)');return;}
+  if(new Set(opts).size<4){toast('❌','Le 4 opzioni devono essere diverse','var(--red)');return;}
+  UQ.push({q:q,opts:opts,ans:CQ.ans,d:d,date:new Date().toLocaleDateString('it-IT')});
+  saveUQ();
+  CQ={q:'',opts:['','','',''],ans:-1,d:0};
+  toast('✅','Domanda aggiunta alla banca! Grazie 🙏','var(--green)');
+  CQView='list';
+  rContrib();
+}
+
+function delCQ(i){
+  if(!confirm('Eliminare questa domanda?'))return;
+  UQ.splice(i,1);
+  saveUQ();
+  toast('🗑️','Domanda eliminata','var(--muted)');
+  rContrib();
+}
+
+// UTILS
+// Fisher-Yates: mescolamento uniforme
+function shuf(a){const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=b[i];b[i]=b[j];b[j]=t;}return b;}
+// Mescola le opzioni di una domanda e ricalcola l'indice della risposta corretta
+function shQ(q){const idx=shuf([0,1,2,3].slice(0,q.opts.length));return Object.assign({},q,{opts:idx.map(function(i){return q.opts[i];}),ans:idx.indexOf(q.ans)});}
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+
+// PWA — service worker, aggiornamento automatico, installazione
+const APP_VERSION = window.APP_VERSION || 'dev';
+let SW_REG = null, INSTALL_EVT = null;
+function showUpdateBanner(){
+  if(document.getElementById('upd'))return;
+  const b=document.createElement('div');b.id='upd';b.className='upd';
+  b.innerHTML='<span>🔄 Nuova versione disponibile</span><button class="btn bp bsm" id="upd-go">AGGIORNA</button>';
+  document.body.appendChild(b);
+  document.getElementById('upd-go').onclick=function(){
+    // Il nuovo service worker prende il controllo; al cambio di controller la pagina si ricarica.
+    if(SW_REG&&SW_REG.waiting)SW_REG.waiting.postMessage({type:'SKIP_WAITING'});
+    else location.reload();
+  };
+}
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+  let reloading=false;
+  navigator.serviceWorker.addEventListener('controllerchange',function(){if(!reloading){reloading=true;location.reload();}});
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('sw.js').then(function(reg){
+      SW_REG=reg;
+      if(reg.waiting&&navigator.serviceWorker.controller)showUpdateBanner();
+      reg.addEventListener('updatefound',function(){
+        const nw=reg.installing;if(!nw)return;
+        nw.addEventListener('statechange',function(){
+          // Solo se c'era già una versione attiva: al primo avvio non serve avvisare.
+          if(nw.state==='installed'&&navigator.serviceWorker.controller)showUpdateBanner();
+        });
+      });
+      // Controllo periodico per chi tiene l'app aperta a lungo
+      setInterval(function(){reg.update().catch(function(){});},60*60*1000);
+    }).catch(function(e){console.warn('Service worker non registrato',e);});
+  });
+}
+window.addEventListener('beforeinstallprompt',function(e){
+  e.preventDefault();INSTALL_EVT=e;
+  if(document.getElementById('s-home').classList.contains('active'))rHome();
+});
+window.addEventListener('appinstalled',function(){INSTALL_EVT=null;toast('📲','App installata!','var(--green)');rHome();});
+function doInstall(){
+  if(!INSTALL_EVT)return;
+  INSTALL_EVT.prompt();
+  INSTALL_EVT.userChoice.finally(function(){INSTALL_EVT=null;rHome();});
+}
+function isStandalone(){return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}
+
+// INIT
+window.addEventListener('DOMContentLoaded', function(){
+  rHome();chkACH();
+  if(S.ls.length>0)setTimeout(function(){toast('👋','Bentornato! Streak: '+S.streak+' 🔥','var(--accent)');},600);
+});
+
+</script>
+</body>
+</html>

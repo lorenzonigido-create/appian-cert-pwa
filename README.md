@@ -9,18 +9,18 @@ PWA mobile-first per lo studio della certificazione **Appian Certified Associate
 - 🏆 **Simulatore d'esame** — 60 domande pesate per dominio, 60 minuti, soglia 73% (formato della pagina ufficiale), risultato per dominio
 - 👥 **Tab SHARE** — aggiungi domande che ricordi dall'esame reale
 - 🤖 **AI Tutor** — knowledge base locale offline + API Anthropic opzionale
-- 📱 **Installabile** come PWA su iOS/Android/Desktop
+- 📱 **Installabile** come PWA su Android/Desktop (e iOS da "Aggiungi a Home"), funziona offline, si aggiorna da sola
 
 ---
 
 ## Avvio in locale
 
-### Opzione 1 — Apertura diretta (più semplice)
+### Opzione 1 — Apertura diretta (solo anteprima)
 
-Scarica `appian-cert-pwa.html` e aprilo nel browser con doppio click.  
-Funziona completamente offline, nessun server necessario.
+Apri `index.html` nel browser con doppio click. L'app funziona, ma senza installazione,
+uso offline e aggiornamenti automatici: il service worker richiede un server (http://localhost o HTTPS).
 
-### Opzione 2 — Server locale con Node.js (consigliato per PWA)
+### Opzione 2 — Server locale con Node.js (consigliato)
 
 ```bash
 git clone https://github.com/lorenzonigido-create/appian-cert-pwa.git
@@ -28,7 +28,7 @@ cd appian-cert-pwa
 npm start
 ```
 
-Poi apri: [http://localhost:3456/appian-cert-pwa.html](http://localhost:3456/appian-cert-pwa.html)
+Poi apri: [http://localhost:3456/](http://localhost:3456/)
 
 > `npm start` usa `npx serve` — nessun `npm install` necessario.
 
@@ -46,7 +46,7 @@ Apre automaticamente il browser e ricarica ad ogni salvataggio.
 python -m http.server 3456
 ```
 
-Poi apri: [http://localhost:3456/appian-cert-pwa.html](http://localhost:3456/appian-cert-pwa.html)
+Poi apri: [http://localhost:3456/](http://localhost:3456/)
 
 ---
 
@@ -56,21 +56,32 @@ Poi apri: [http://localhost:3456/appian-cert-pwa.html](http://localhost:3456/app
 npm test
 ```
 
-Esegue 39 check headless su tutti i tab dell'app, sulla logica d'esame e sulla migrazione dei progressi (richiede Playwright installato).
+Esegue 47 check headless: tutti i tab dell'app, logica d'esame, migrazione dei progressi, build aggiornata, service worker, uso offline e avviso di nuova versione (richiede Playwright installato).
 
 ---
 
 ## Struttura
 
 ```
-appian-cert-pwa.html   # App completa (single-file PWA)
+index.html             # App (HTML, CSS e JS inline)
+content.js             # Dati e versione dell'app (GENERATO da tools/build_content.py)
+sw.js                  # Service worker (GENERATO da tools/sw.template.js)
+manifest.webmanifest   # Manifest PWA (nome, colori, icone)
+icons/                 # Icone 192/512, maskable e apple-touch (da tools/make_icons.js)
+appian-cert-pwa.html   # Reindirizza a index.html (vecchio indirizzo)
 content-src/           # Fonte dei contenuti (capitoli, domande, traguardi)
-tools/build_content.py # Valida content-src/ e aggiorna i dati nell'HTML
-package.json           # Script npm start / dev / test
-verify.js              # Suite test Playwright (29 check)
+tools/                 # build_content.py, sw.template.js, icon.svg, make_icons.js
+verify.js              # Suite test Playwright
 screenshots/           # Screenshot generati dai test
 appian-cert-app.jsx    # Bozza React originale (riferimento)
 ```
+
+## Pubblicare un aggiornamento
+
+1. Modifica `content-src/*.json` o `index.html`.
+2. `python3 -I tools/build_content.py` — rigenera `content.js` e `sw.js` con una nuova versione (data + hash dei file).
+3. `npm test` — deve essere tutto verde (il test fallisce se hai dimenticato il passo 2).
+4. Commit e push: chi ha l'app aperta vede "Nuova versione disponibile" e aggiorna con un tocco.
 
 ---
 

@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Genera l'oggetto _D da content-src/ e lo inserisce in appian-cert-pwa.html.
+"""Genera content.js (dati _D + versione) da content-src/ e sw.js da tools/sw.template.js.
 Strumento solo per lo sviluppo: l'app resta senza dipendenze a runtime.
 Uso: python3 -I tools/build_content.py
 """
 import json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'content-src')
-HTML = os.path.join(ROOT, 'appian-cert-pwa.html')
 
 def load(name):
     with open(os.path.join(SRC, name), encoding='utf-8') as f:
@@ -46,13 +45,43 @@ D = {'CONTENT': content, 'CHAPTERS': chapters, 'EXAM': exam, 'ACHS': achs}
 data = json.dumps(D, ensure_ascii=False, separators=(',', ':'))
 assert '</script' not in data.lower()
 
-with open(HTML, encoding='utf-8') as f:
-    html = f.read()
-start = html.index('const _D = ')
-end = html.index('\nconst CONTENT', start)
-html = html[:start] + 'const _D = ' + data + ';' + html[end:]
-with open(HTML, 'w', encoding='utf-8') as f:
-    f.write(html)
+import datetime, hashlib
+CONTENT_JS = os.path.join(ROOT, 'content.js')
+# Versione = data + impronta dei file dell'app: cambia solo se cambia qualcosa.
+ASSETS = ['./', './index.html', './content.js', './manifest.webmanifest',
+          './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png']
+h = hashlib.sha256(data.encode('utf-8'))
+for a in ASSETS[1:]:
+    if a == './content.js':
+        continue
+    with open(os.path.join(ROOT, a[2:]), 'rb') as f:
+        h.update(f.read())
+with open(os.path.join(ROOT, 'tools', 'sw.template.js'), 'rb') as f:
+    h.update(f.read())
+digest = h.hexdigest()[:8]
+old_version = None
+if os.path.exists(CONTENT_JS):
+    m = re.search(r"window\.APP_VERSION = '([^']+)'", open(CONTENT_JS, encoding='utf-8').read())
+    old_version = m.group(1) if m else None
+version = old_version if old_version and old_version.endswith(digest) else datetime.date.today().strftime('%Y.%m.%d') + '-' + digest
+
+content_js = ('// Generato da tools/build_content.py a partire da content-src/. Non modificare a mano.\n'
+              "window.APP_VERSION = '%s';\n" % version + 'window._D = ' + data + ';\n')
+with open(os.path.join(ROOT, 'tools', 'sw.template.js'), encoding='utf-8') as f:
+    sw = f.read().replace('__VERSION__', version).replace('__ASSETS__', json.dumps(ASSETS))
+outputs = {CONTENT_JS: content_js, os.path.join(ROOT, 'sw.js'): sw}
+if '--check' in sys.argv:
+    # Usato da verify.js: fallisce se content.js o sw.js non sono aggiornati rispetto ai sorgenti.
+    stale = [os.path.basename(f) for f, txt in outputs.items()
+             if not os.path.exists(f) or open(f, encoding='utf-8').read() != txt]
+    if stale:
+        sys.exit('DA RIGENERARE: ' + ', '.join(stale) + ' (esegui python3 -I tools/build_content.py)')
+    print('content.js e sw.js aggiornati, versione', version)
+    sys.exit(0)
+for f, txt in outputs.items():
+    with open(f, 'w', encoding='utf-8') as fh:
+        fh.write(txt)
+print('versione:', version)
 
 from collections import Counter
 print('capitoli:', len(chapters), '| lezioni:', len(content), '| domande esame:', len(exam),
