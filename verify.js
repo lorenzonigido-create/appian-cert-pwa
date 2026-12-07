@@ -278,6 +278,32 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
   if (brokenPat.test(htmlContent)) ko('DOC LINKS: broken URLs still in source file');
   else ok('DOC LINKS: no broken URLs in source');
 
+  // ── 7b. Tema (colori Keypartner, chiaro/scuro) e font locale ──
+  {
+    const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+    if (!/fonts\.googleapis|fonts\.gstatic/.test(html) && fs.existsSync(path.join(__dirname, 'fonts', 'plus-jakarta-sans-latin.woff2'))) ok('TEMA: font servito dall\'app, nessuna richiesta a Google Fonts');
+    else ko('TEMA: l\'app carica ancora font esterni');
+    await page.evaluate(() => go('home'));
+    const seg = await page.$$('#s-home .seg button');
+    if (seg.length === 3) {
+      await seg[2].click();
+      const d = await page.evaluate(() => [document.documentElement.dataset.theme, localStorage.getItem('apc_theme'), getComputedStyle(document.body).backgroundColor]);
+      await page.reload({ waitUntil: 'load' });
+      const after = await page.evaluate(() => document.documentElement.dataset.theme);
+      if (d[0] === 'dark' && d[1] === 'dark' && d[2] === 'rgb(13, 16, 48)' && after === 'dark') ok('TEMA: scelta "Scuro" applicata e ricordata dopo il riavvio');
+      else ko('TEMA: tema scuro non applicato', JSON.stringify([d, after]));
+      await page.click('#s-home .seg button:nth-child(2)');
+      const l = await page.evaluate(() => [document.documentElement.dataset.theme, getComputedStyle(document.body).backgroundColor]);
+      if (l[0] === 'light' && l[1] === 'rgb(245, 246, 251)') ok('TEMA: tema chiaro');
+      else ko('TEMA: tema chiaro non applicato', JSON.stringify(l));
+      await page.click('#s-home .seg button:nth-child(1)');
+    } else ko('TEMA: selettore Automatico/Chiaro/Scuro assente in Home');
+    // aree di tocco: bottoni principali alti almeno 44px
+    const small = await page.evaluate(() => Array.from(document.querySelectorAll('#s-home button, .nav .nb')).filter(b => b.offsetParent && b.getBoundingClientRect().height < 44).map(b => b.textContent.trim().slice(0, 20)));
+    if (small.length === 0) ok('TEMA: bottoni di Home e navigazione alti almeno 44px');
+    else ko('TEMA: bottoni troppo piccoli', small.join(', '));
+  }
+
   // ── 8. JS errors ──
   // Filter out expected network/font errors in headless environment
   const realErrors = errors.filter(e =>
@@ -361,7 +387,7 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
 
   // ── 12. PWA: installabilità, offline, aggiornamento (server HTTP locale) ──
   const http = require('http');
-  const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.json': 'application/json' };
+  const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.json': 'application/json', '.css': 'text/css', '.woff2': 'font/woff2' };
   let swOverride = null, cfgOverride = null, contentOverride = null;
   const server = http.createServer((req, res) => {
     let u = decodeURIComponent(req.url.split('?')[0]);
@@ -592,6 +618,7 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     const ov = await html(ap, '#main');
     t(/Persone/.test(ov) && (await ap.$$('.tile')).length >= 5 && (await ap.$$('.cols .slot')).length === 14 && (await ap.$$('.hb')).length === 7, 'admin: panoramica con indicatori e grafici (14 giorni, 7 domini)');
     await ss(ap, '08-admin-panoramica');
+    t(await ap.evaluate(() => getComputedStyle(document.querySelector('header')).backgroundColor === 'rgb(42, 50, 124)' && getComputedStyle(document.body).fontFamily.includes('Plus Jakarta Sans')), 'admin: tema Keypartner e font caricati');
     await ap.evaluate(() => goV('users'));
     const rows = await ap.$$eval('#users tbody tr', trs => trs.map(tr => tr.innerText));
     t(rows.length === 2 && rows.some(r => r.includes('Anna Rossi') && r.includes('2/27')) && rows.some(r => r.includes('Luca Bianchi')), 'admin: elenco utenti con lezioni completate', JSON.stringify(rows));

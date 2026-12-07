@@ -11,8 +11,8 @@ const out = path.join(__dirname, '..', 'icons');
   for (const [name, size, pad, rad] of specs) {
     await p.setViewportSize({ width: size, height: size });
     const inner = Math.round(size * (1 - 2 * pad));
-    await p.setContent(`<html><body style="margin:0;background:${rad ? 'transparent' : '#0b0f1a'}">
-      <div style="width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center;background:#0b0f1a;border-radius:${rad * size}px;overflow:hidden">
+    await p.setContent(`<html><body style="margin:0;background:${rad ? 'transparent' : '#2A327C'}">
+      <div style="width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center;background:#2A327C;border-radius:${rad * size}px;overflow:hidden">
       <div style="width:${inner}px;height:${inner}px">${svg.replace('<svg ', `<svg width="${inner}" height="${inner}" `)}</div></div></body></html>`);
     await p.screenshot({ path: path.join(out, name), omitBackground: !!rad });
   }
