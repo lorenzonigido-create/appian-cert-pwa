@@ -813,6 +813,9 @@ function oLs(chId,lsId){
 // AI TUTOR — Knowledge Base locale + opzionale Anthropic API
 let aiMs=[];
 let AI_KEY=localStorage.getItem('apc_aikey')||'';
+const AI_MODEL='claude-haiku-5-5';
+// Ultimi 10 messaggi, sempre a partire da una domanda dell'utente (l'API vuole il primo messaggio 'user')
+function aiHistory(){const h=aiMs.slice(-10);while(h.length&&h[0].role!=='user')h.shift();return h;}
 
 // Knowledge Base indicizzata sul CONTENT esistente
 // Parole chiave → lezioni, per le risposte offline (dal blocco ai.kb del percorso)
@@ -939,9 +942,11 @@ async function sAI(){
       method:'POST',
       headers:{'Content-Type':'application/json','x-api-key':AI_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
       body:JSON.stringify({
-        model:'claude-haiku-4-5-20251001',max_tokens:600,
+        // Claude Haiku 5.5: ragiona in automatico (il ragionamento conta in max_tokens), effort basso per
+        // risposte rapide ed economiche; niente temperature/top_p (su questo modello darebbero errore 400).
+        model:AI_MODEL,max_tokens:2000,output_config:{effort:'low'},
         system:(COURSE.ai&&COURSE.ai.system)||('Sei un tutor per il percorso "'+COURSE.title+'". Rispondi in italiano, in modo conciso, basandoti sui contenuti del percorso. Se non sei sicuro, dillo.'),
-        messages:aiMs.slice(-10)
+        messages:aiHistory()
       })
     });
     const data=await res.json();
@@ -949,8 +954,8 @@ async function sAI(){
     if(data.error){
       aiMs.push({role:'assistant',content:'⚠️ Errore API: '+data.error.message+'\n\nPassa alla Knowledge Base locale → tocca "✓ AI LIVE" per rimuovere la chiave.'});
     } else {
-      const reply=(data.content&&data.content.find(function(b){return b.type==='text';})||{text:'Errore risposta.'});
-      aiMs.push({role:'assistant',content:reply.text});
+      const reply=data.content&&data.content.find(function(b){return b.type==='text'&&b.text;});
+      aiMs.push({role:'assistant',content:reply?reply.text:(data.stop_reason==='refusal'?'Su questa domanda non posso rispondere. Prova a riformularla.':'Risposta non disponibile, riprova.')});
     }
   }catch(e){
     document.getElementById(tid)&&document.getElementById(tid).remove();

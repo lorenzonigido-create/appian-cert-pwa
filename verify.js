@@ -306,6 +306,28 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     else ko('TEMA: bottoni troppo piccoli', small.join(', '));
   }
 
+  // ── 7c. AI Live: richiesta a Claude Haiku 5.5 (API simulata) ──
+  {
+    let sent = null;
+    await page.route('https://api.anthropic.com/v1/messages', async route => {
+      sent = JSON.parse(route.request().postData() || '{}');
+      await route.fulfill({ status: 200, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' },
+        body: JSON.stringify({ content: [{ type: 'thinking', thinking: '', signature: 'x' }, { type: 'text', text: 'Risposta di prova dal tutor.' }], stop_reason: 'end_turn' }) });
+    });
+    await page.evaluate(() => { AI_KEY = 'test-key'; aiMs = [{ role: 'assistant', content: 'Ciao!' }]; go('ai'); });
+    const opened = await page.evaluate(() => { if (typeof oAIC === 'function') { oAIC(); return true; } return !!document.getElementById('ai-inp'); });
+    if (!(await page.$('#ai-inp'))) { const b = await page.$('#s-ai .btn.bp'); if (b) await b.click(); }
+    await page.fill('#ai-inp', 'Cos\'è un record type?');
+    await page.evaluate(() => sAI());
+    await page.waitForFunction(() => aiMs.length && aiMs[aiMs.length - 1].role === 'assistant' && /prova/.test(aiMs[aiMs.length - 1].content), null, { timeout: 5000 }).catch(() => null);
+    const last = await page.evaluate(() => aiMs[aiMs.length - 1].content);
+    const okReq = sent && sent.model === 'claude-haiku-5-5' && !('temperature' in sent) && sent.messages[0].role === 'user' && sent.output_config && sent.output_config.effort === 'low';
+    if (okReq && /prova/.test(last)) ok('AI LIVE: richiesta a claude-haiku-5-5 corretta e risposta letta dopo il blocco di ragionamento');
+    else ko('AI LIVE: richiesta o risposta errata', JSON.stringify({ model: sent && sent.model, first: sent && sent.messages[0], last, opened }));
+    await page.unroute('https://api.anthropic.com/v1/messages');
+    await page.evaluate(() => { AI_KEY = ''; aiMs = []; });
+  }
+
   // ── 8. JS errors ──
   // Filter out expected network/font errors in headless environment
   const realErrors = errors.filter(e =>
