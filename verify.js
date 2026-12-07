@@ -2,8 +2,8 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const path = require('path');
 const fs = require('fs');
 
-const FILE = 'file://' + path.resolve('/home/user/appian-cert-pwa/appian-cert-pwa.html');
-const SS = '/home/user/appian-cert-pwa/screenshots';
+const FILE = 'file://' + path.resolve(__dirname, 'appian-cert-pwa.html');
+const SS = path.resolve(__dirname, 'screenshots');
 fs.mkdirSync(SS, { recursive: true });
 
 let pass = 0, fail = 0, warns = [];
@@ -233,6 +233,7 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
         const f = await page.$('#cq-o' + i);
         if (f) await f.fill('Opzione ' + String.fromCharCode(65+i));
       }
+      await page.selectOption('#cq-d', '5');
       const ansButtons = await page.$$('.ans-btn');
       if (ansButtons.length >= 2) await ansButtons[1].click();
       // cqAns() re-renders the form, so re-fetch submitBtn
@@ -243,9 +244,9 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
         await page.waitForTimeout(400);
         await ss(page, '06b-share-submitted');
         // After successful submit, CQView switches to 'list' and rContrib() is called
-        const afterH = await html(page, '#s-contrib');
-        if (afterH.includes('COMMUNITY') || afterH.includes('Domanda di test') || afterH.includes('ELENCO')) {
-          ok('SHARE: question submitted, view switched to list');
+        const saved = await page.evaluate(() => UQ.find(q => q.q === 'Domanda di test per verifica automatica'));
+        if (saved && saved.d === 5 && saved.ans === 1) {
+          ok('SHARE: question saved with domain and answer, view switched to list');
         } else {
           warn('SHARE: submit result unclear');
         }
@@ -273,7 +274,7 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
 
   // ── 7. DOC LINKS check (all) in source ──
   const brokenPat = /Appian_Designer|Deployment\.html|Working_with_Data|Read-Only_Grid|Object_Security\.html|Appian_AI_Overview|Appian_RPA/;
-  const htmlContent = fs.readFileSync('/home/user/appian-cert-pwa/appian-cert-pwa.html', 'utf8');
+  const htmlContent = fs.readFileSync(path.resolve(__dirname, 'appian-cert-pwa.html'), 'utf8');
   if (brokenPat.test(htmlContent)) ko('DOC LINKS: broken URLs still in source file');
   else ok('DOC LINKS: no broken URLs in source');
 
@@ -308,6 +309,49 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
   } catch(e) {
     ko('EXAM JSON: parse error - ' + e.message);
   }
+
+  // ── 10. CONTENUTI E LOGICA D'ESAME ──
+  const logic = await page.evaluate(() => {
+    const r = {};
+    r.pass = PASS; r.n = EXAM_N; r.sec = EXAM_SEC;
+    r.quotas = examQuotas().map(x => x.n);
+    r.weights = EXCH.map(c => c.w);
+    const qs = drawExam();
+    r.drawLen = qs.length; r.drawUnique = new Set(qs.map(q => q.q)).size;
+    r.drawByDom = EXCH.map(c => qs.filter(q => q.d === c.dom).length);
+    r.shuffleOk = EXAM.every(q => { const s = shQ(q); return s.opts[s.ans] === q.opts[q.ans] && s.opts.length === 4; });
+    r.lessonsOk = CH.every(c => c.lessons.every(l => CONTENT[l.id] && CONTENT[l.id].length > 300 && l.quiz.length === 5));
+    r.chQuizOk = EXCH.every(c => c.cQuiz.length >= 5);
+    r.extraUnlocked = CH.filter(c => c.extra).every(c => chU(CH.indexOf(c)));
+    r.docs = [...new Set(CH.flatMap(c => [c.docs].concat(c.lessons.map(l => l.docs))))];
+    return r;
+  });
+  if (logic.pass === 73 && logic.n === 60 && logic.sec === 3600) ok('EXAM FORMAT: 60 domande, 60 min, soglia 73%');
+  else ko('EXAM FORMAT', JSON.stringify([logic.pass, logic.n, logic.sec]));
+  if (logic.weights.reduce((a, b) => a + b, 0) === 100) ok('DOMINI: pesi sommano a 100%');
+  else ko('DOMINI: pesi', logic.weights);
+  if (JSON.stringify(logic.quotas) === JSON.stringify([9, 5, 8, 10, 11, 8, 9])) ok('QUOTE: ' + logic.quotas.join('/'));
+  else ko('QUOTE per dominio', logic.quotas);
+  if (logic.drawLen === 60 && logic.drawUnique === 60 && JSON.stringify(logic.drawByDom) === JSON.stringify(logic.quotas)) ok('ESTRAZIONE: 60 domande uniche, pesate per dominio');
+  else ko('ESTRAZIONE', JSON.stringify(logic));
+  if (logic.shuffleOk) ok('OPZIONI MESCOLATE: risposta corretta preservata'); else ko('OPZIONI MESCOLATE');
+  if (logic.lessonsOk) ok('LEZIONI: tutte con contenuto e 5 domande'); else ko('LEZIONI incomplete');
+  if (logic.chQuizOk) ok('TEST CAPITOLO: almeno 5 domande per capitolo d\'esame'); else ko('TEST CAPITOLO');
+  if (logic.extraUnlocked) ok('APPROFONDIMENTI: sempre sbloccati'); else ko('APPROFONDIMENTI bloccati');
+  if (logic.docs.every(u => u.startsWith('https://docs.appian.com/suite/help/26.10/'))) ok('DOC LINKS: ' + logic.docs.length + ' link sulla versione 26.10');
+  else ko('DOC LINKS: versione diversa da 26.10', logic.docs.filter(u => !u.includes('/26.10/')));
+  fs.writeFileSync(path.resolve(SS, 'doc-links.json'), JSON.stringify(logic.docs, null, 1));
+
+  // ── 11. MIGRAZIONE apc_v8 → apc_v9 ──
+  await page.evaluate(() => {
+    localStorage.removeItem('apc_v9');
+    localStorage.setItem('apc_v8', JSON.stringify({ xp: 420, streak: 5, ls: ['5.1'], ch: [1], earned: ['f'], ep: true }));
+  });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(500);
+  const mig = await page.evaluate(() => ({ xp: S.xp, ls: S.ls.length, ch: S.ch.length, ep: S.ep, v9: !!localStorage.getItem('apc_v9') }));
+  if (mig.xp === 420 && mig.ls === 0 && mig.ch === 0 && mig.ep === false && mig.v9) ok('MIGRAZIONE: XP mantenuti, percorso azzerato');
+  else ko('MIGRAZIONE', JSON.stringify(mig));
 
   await browser.close();
 

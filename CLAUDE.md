@@ -22,20 +22,23 @@ python -m http.server 3456
 
 **Everything lives in a single file: `appian-cert-pwa.html`** — HTML, CSS, and JS are all inline. There is no build step, no bundler, no framework. Changes go directly into that one file.
 
-### Data layer (`_D` object, line ~182)
+### Data layer (`_D` object, line ~182) — generated, do not edit by hand
 
-All app content is in the constant `_D` at the top of the `<script>` block:
+Content source of truth is `content-src/` (one JSON per chapter, exam banks, achievements).
+`python3 -I tools/build_content.py` validates it and rewrites the `const _D = ...;` line in the HTML.
+The tool is dev-only: the app itself has no runtime dependencies.
+
 - `_D.CONTENT` — lesson body HTML keyed by lesson ID (e.g. `"1.1"`, `"3.2"`)
-- `_D.CHAPTERS` — array of 8 chapters, each with `lessons[]` (quiz questions), `cQuiz[]` (chapter test), `docs` URL, `map`, `summary`
-- `_D.EXAM` — flat array of 112 exam questions `{q, opts[], ans}` (0-indexed answer)
-- `_D.ACHS` — achievement definitions
+- `_D.CHAPTERS` — 7 exam chapters (one per official exam domain: `dom` 1–7, weight `w` in %) + 1 extra chapter (`extra: true`, not counted for progress, always unlocked). Each has `lessons[]` (quiz), `cQuiz[]` (chapter test), `docs`, `map`, `summary`
+- `_D.EXAM` — exam bank `{q, opts[], ans, d}`; `d` = domain 1–7. Options are shuffled at runtime (`shQ`), so `ans` position in the source does not matter
+- `_D.ACHS` — achievement definitions (`fn` is evaluated with `s` = state; may call `exDone()`, `totL()`, `EXCH`)
 
 These are aliased at lines 234–237: `const CONTENT`, `const CH`, `const EXAM`, `const ACHS_DEF`.
 
 ### State management
 
 Two `localStorage` keys:
-- `apc_v8` — user progress: `{xp, streak, ls[] (lesson IDs), ch[] (chapter IDs), earned[], ea (exam attempts), ep (passed), gDone, notif, ...}`. Loaded by `loadS()`, saved by `saveS()`.
+- `apc_v9` — user progress (migrated from `apc_v8`: XP/streak kept, lessons reset because chapter IDs changed): `{xp, streak, ls[] (lesson IDs), ch[] (chapter IDs), earned[], ea (exam attempts), ep (passed), gDone, notif, ...}`. Loaded by `loadS()`, saved by `saveS()`.
 - `apc_uq` — community questions contributed via the SHARE tab. Loaded into `UQ[]` array. Managed by `saveUQ()` / `loadUQ()`.
 
 ### Screen rendering
@@ -59,7 +62,7 @@ All render functions build innerHTML strings and set `sc.innerHTML = h`. No virt
 
 ### Exam flow (line ~880)
 
-`stEX()` → shuffles `EXAM.concat(UQ)` to 60 questions, starts countdown timer → `renderEX()` renders current question → `exP(i)` records answer → `exN(d)` navigates → `subEX()` calculates score and shows result. State in the `EX` object: `{ph: 'intro'|'exam'|'result', qs[], ans{}, cur, left, tmr}`.
+`stEX()` → `drawExam()` picks `EXAM_N` (60) questions weighted by domain (`examQuotas()`, largest remainder: 9/5/8/10/11/8/9), from `EXAM` + community `UQ` with a domain, starts the `EXAM_SEC` timer. Pass mark `PASS` = 73% (official Associate Developer cut score). Result screen shows score per domain → `renderEX()` renders current question → `exP(i)` records answer → `exN(d)` navigates → `subEX()` calculates score and shows result. State in the `EX` object: `{ph: 'intro'|'exam'|'result', qs[], ans{}, cur, left, tmr}`.
 
 ### Key CSS classes
 
@@ -67,11 +70,11 @@ All render functions build innerHTML strings and set `sc.innerHTML = h`. No virt
 
 ### Doc link base URL
 
-All Appian documentation links use `https://docs.appian.com/suite/help/26.4/`. When updating lesson `docs` fields, use this base. Broken URL patterns to avoid: `Appian_Designer`, `Deployment.html`, `Working_with_Data`, `Read-Only_Grid`, `Object_Security.html`, `Appian_AI_Overview`, `Appian_RPA`.
+All Appian documentation links use `https://docs.appian.com/suite/help/26.10/` (26.4 is not a real version; the URL silently serves the latest). Check new links exist before using them: page names changed across versions (e.g. `interface_object.html`, `Record_Type_Object.html`, `record-type-relationships.html`). `verify.js` asserts every lesson link uses 26.10. Broken URL patterns to avoid: `Appian_Designer`, `Deployment.html`, `Working_with_Data`, `Read-Only_Grid`, `Object_Security.html`, `Appian_AI_Overview`, `Appian_RPA`.
 
 ### Adding exam questions
 
-Append to the `"EXAM":[...]` array inside `_D` (ends just before `],"ACHS":`). Format: `{"q":"...","opts":["A","B","C","D"],"ans":N}` where `ans` is 0-indexed. Validate with the EXAM JSON check in `verify.js`.
+Add to `content-src/exam-new.json`: `{"d":N,"q":"...","opts":["A","B","C","D"],"ans":N}` (`d` = domain 1–7, `ans` 0-indexed), then run `tools/build_content.py` (it rejects duplicates, missing domains and repeated options) and `verify.js`. Every fact must be checkable in the Appian docs.
 
 ### Testing
 

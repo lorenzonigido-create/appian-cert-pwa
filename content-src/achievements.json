@@ -1,0 +1,16 @@
+[
+{"id":"f","icon":"🎯","name":"PRIMA LEZIONE","desc":"Completa la prima lezione","fn":"s.ls.length>=1"},
+{"id":"c1","icon":"🏗️","name":"FONDAMENTA","desc":"Capitolo 1 completato","fn":"s.ch.includes(1)"},
+{"id":"c5","icon":"🎨","name":"DESIGNER","desc":"Capitolo Interface design completato","fn":"s.ch.includes(5)"},
+{"id":"pq","icon":"💎","name":"PERFETTO","desc":"Quiz lezione al 100%","fn":"s.pq>=1"},
+{"id":"s3","icon":"🔥","name":"STREAK 3","desc":"3 giorni consecutivi","fn":"s.streak>=3"},
+{"id":"s7","icon":"🌟","name":"STREAK 7","desc":"7 giorni consecutivi","fn":"s.streak>=7"},
+{"id":"x5","icon":"⚡","name":"500 XP","desc":"Raggiungi 500 XP","fn":"s.xp>=500"},
+{"id":"x10","icon":"🚀","name":"1000 XP","desc":"Raggiungi 1000 XP","fn":"s.xp>=1000"},
+{"id":"h","icon":"📚","name":"A METÀ","desc":"Metà delle lezioni d'esame completate","fn":"exDone()>=Math.ceil(totL()/2)"},
+{"id":"al","icon":"🎓","name":"STUDIOSO","desc":"Tutte le lezioni d'esame completate","fn":"exDone()>=totL()"},
+{"id":"e1","icon":"📝","name":"ESAMINANDO","desc":"Prima simulazione d'esame","fn":"s.ea>=1"},
+{"id":"ep","icon":"🏆","name":"CERTIFICATO","desc":"Simulazione superata (73%)","fn":"s.ep"},
+{"id":"ac","icon":"🌐","name":"MASTER","desc":"Tutti i 7 capitoli d'esame superati","fn":"EXCH.every(function(c){return s.ch.includes(c.id);})"},
+{"id":"xt","icon":"🚀","name":"OLTRE L'ESAME","desc":"Tutte le lezioni di approfondimento","fn":"CH.filter(function(c){return c.extra;}).every(function(c){return c.lessons.every(function(l){return s.ls.includes(l.id);});})"}
+]

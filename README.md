@@ -1,12 +1,12 @@
 # Appian Cert PWA
 
-PWA mobile-first per lo studio della certificazione **Appian ACD100 (Certified Associate Developer)**.
+PWA mobile-first per lo studio della certificazione **Appian Certified Associate Developer**.
 
 ## Caratteristiche
 
-- 📚 **8 capitoli** con lezioni, quiz e flashcard per ogni argomento ACD100
-- 🎯 **112 domande** nel banco esame (incluse domande reali condivise dai candidati)
-- 🏆 **Simulatore d'esame** — 60 domande casuali, 60 minuti, soglia 62% (formato ufficiale ACD100)
+- 📚 **7 capitoli, uno per dominio ufficiale dell'esame** (con il suo peso) + 1 capitolo di approfondimento fuori esame: 30 lezioni con quiz, test di capitolo e flashcard
+- 🎯 **149 domande d'esame** classificate per dominio, verificate sulla documentazione Appian 26.10
+- 🏆 **Simulatore d'esame** — 60 domande pesate per dominio, 60 minuti, soglia 73% (formato della pagina ufficiale), risultato per dominio
 - 👥 **Tab SHARE** — aggiungi domande che ricordi dall'esame reale
 - 🤖 **AI Tutor** — knowledge base locale offline + API Anthropic opzionale
 - 📱 **Installabile** come PWA su iOS/Android/Desktop
@@ -56,7 +56,7 @@ Poi apri: [http://localhost:3456/appian-cert-pwa.html](http://localhost:3456/app
 npm test
 ```
 
-Esegue 29 check headless su tutti i tab dell'app (richiede Playwright installato).
+Esegue 39 check headless su tutti i tab dell'app, sulla logica d'esame e sulla migrazione dei progressi (richiede Playwright installato).
 
 ---
 
@@ -64,6 +64,8 @@ Esegue 29 check headless su tutti i tab dell'app (richiede Playwright installato
 
 ```
 appian-cert-pwa.html   # App completa (single-file PWA)
+content-src/           # Fonte dei contenuti (capitoli, domande, traguardi)
+tools/build_content.py # Valida content-src/ e aggiorna i dati nell'HTML
 package.json           # Script npm start / dev / test
 verify.js              # Suite test Playwright (29 check)
 screenshots/           # Screenshot generati dai test
@@ -72,9 +74,9 @@ appian-cert-app.jsx    # Bozza React originale (riferimento)
 
 ---
 
-## Certificazione ACD100
+## Certificazione Appian Certified Associate Developer
 
-- **60 domande** a risposta multipla
-- **60 minuti** di tempo
-- **Soglia di superamento**: 62%
-- Argomenti: Process Modeling, Expression Rules, Interfaces, Data, Sites, Reports, Integrations, AI/RPA
+Dalla [pagina ufficiale](https://community.appian.com/learn/certifications/p/associate-developer) (blueprint aggiornato il 2 ottobre 2023):
+
+- **60 domande**, **60 minuti**, **soglia 73%**
+- Domini: Introduzione alla piattaforma 14% · Principi generali 9% · Persistenza dei dati 13% · Process model 17% · Interface design 19% · Record 13% · Expression rule 15%
