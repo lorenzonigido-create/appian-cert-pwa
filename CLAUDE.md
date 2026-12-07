@@ -26,6 +26,10 @@ python -m http.server 3456
 - `sw.js` — GENERATED from `tools/sw.template.js`: precaches the app files, cache-first; cache name `appianpath-<VERSION>`; Google Fonts stale-while-revalidate; other cross-origin requests (Graph, login, Anthropic API) are never cached. Waits for a `SKIP_WAITING` message, so `index.html` shows the "Nuova versione disponibile" banner (`#upd`).
 - `manifest.webmanifest` + `icons/` (rendered from `tools/icon.svg` by `node tools/make_icons.js`).
 - `appian-cert-pwa.html` — only a redirect to `index.html` (old URL).
+- `config.js` — the ONLY per-tenant file: Entra `clientId`/`tenantId`, SharePoint `spHost`/`spSitePath`, list/folder names, `admins`. Empty `clientId` = cloud features off (app is local-only, no Microsoft requests).
+- `cloud.js` — `window.Cloud`, shared by app and admin: manual OAuth 2.0 auth code + PKCE (Entra **SPA** platform, no secret; SPA refresh tokens last 24 h → silent `prompt=none` re-login, then "Riconnetti"), Graph helper (401 retry, 429/503 Retry-After), OneDrive `progress.json`, SharePoint list upsert (one item per user, `Title`=UPN, `Nome`, `Dati`=JSON summary), community files (one `<oid>.json` per author, so no write conflicts), `moderazione.json`. `Cloud.hash()` = FNV-1a used as question key in error stats.
+- `admin/` — **AppianPath Admin**, a separate installable PWA (own manifest, own `admin/sw.js` generated from the same template with cache prefix `appianpath-admin-`). Reads `../config.js`, `../cloud.js`, `../content.js` (maps error hashes back to question text). Views: overview, users (sortable, CSV export), user detail, frequent errors, community moderation.
+- `tools/mock-m365.js` — test-only fake Entra ID + Graph (PKCE check, item-level list permissions, folders must exist). Used by `verify.js` section 13.
 
 **Release rule:** after ANY change to `index.html`, `content-src/`, the manifest, icons or the SW template, run `python3 -I tools/build_content.py` (new `APP_VERSION` = date + hash of all assets) and then `verify.js`. `verify.js` runs `build_content.py --check` and fails if `content.js`/`sw.js` are stale. Adding a new static file means adding it to `ASSETS` in `build_content.py`.
 
@@ -46,11 +50,15 @@ These are aliased near the top of the main script: `const CONTENT`, `const CH`, 
 
 Two `localStorage` keys:
 - `apc_v9` — user progress (migrated from `apc_v8`: XP/streak kept, lessons reset because chapter IDs changed): `{xp, streak, ls[] (lesson IDs), ch[] (chapter IDs), earned[], ea (exam attempts), ep (passed), gDone, notif, ...}`. Loaded by `loadS()`, saved by `saveS()`.
-- `apc_uq` — community questions contributed via the SHARE tab. Loaded into `UQ[]` array. Managed by `saveUQ()` / `loadUQ()`.
+- `apc_uq` — the user's own community questions (each has a stable `id`). Loaded into `UQ[]`, saved by `saveUQ()`.
+- `apc_cqx` — colleagues' questions downloaded from SharePoint (`CQX[]`, escaped with `escH` wherever rendered). `drawExam()` uses `EXAM` + `UQ` + `CQX`, de-duplicated by normalized text.
+- `apc_auth` (tokens + account), `apc_dev` (random device id), `apc_lastsync`, `apc_site`, `apc_spitem` — cloud bookkeeping.
+
+Stats fields in `S` (added by `normS()` for old saves): `lt`/`ct` completion timestamps, `tm[dev][YYYY-MM-DD]` study seconds (counted every 15 s while visible and active in the last 2 min), `er[dev][kind+hash]` wrong answers (`L` lesson, `C` chapter test, `E` exam, `X` community), `da[dev][domain]=[ok,tot]`, `ex[]` exam history, `uqDel[]` tombstones, `owner` (Entra oid). Per-device counters make `mergeS()` (union / max per device) idempotent: syncing twice never double-counts. Sync = read `progress.json` → `mergeS` → write → upsert summary (`buildSummary()`) → own community file → pull colleagues every 30 min. A different account logging in on the same device resets local state instead of merging.
 
 ### Screen rendering
 
-The HTML has 6 empty `<div class="screen">` elements (`#s-home`, `#s-road`, `#s-learn`, `#s-ai`, `#s-exam`, `#s-contrib`). Navigation calls `go(tab)` (line 312) which toggles the active screen and calls the render function for that tab.
+The HTML has 6 empty `<div class="screen">` elements (`#s-home`, `#s-road`, `#s-learn`, `#s-ai`, `#s-exam`, `#s-contrib`). Navigation calls `go(tab)`, which toggles the active screen and calls the render function for that tab.
 
 | Tab | Nav `data-t` | Render function |
 |-----|-------------|-----------------|
@@ -85,4 +93,4 @@ Add to `content-src/exam-new.json`: `{"d":N,"q":"...","opts":["A","B","C","D"],"
 
 ### Testing
 
-`verify.js` drives the app with Playwright (Chromium). All 6 tabs are exercised end-to-end. Key selectors: `#s-home .sg` (stats), `.card` (chapter/lesson cards with `onclick` containing `oCh`/`oLs`), `.qopt` (quiz options), `[onclick="stEX()"]` (exam start), `#ex-t` (timer), `#cq-q` (SHARE textarea), `.ans-btn` (answer selector). After `cqAns()` is called, the SHARE form re-renders — always re-fetch DOM references.
+`verify.js` drives the app with Playwright (Chromium). All 6 tabs are exercised end-to-end; section 12 serves the folder over a local HTTP server (service workers, offline, update banner, admin PWA); section 13 swaps in a filled `config.js` and runs login, two-device sync, token refresh/expiry, account switch and the admin app against `tools/mock-m365.js`. Key selectors: `#s-home .sg` (stats), `.card` (chapter/lesson cards with `onclick` containing `oCh`/`oLs`), `.qopt` (quiz options), `[onclick="stEX()"]` (exam start), `#ex-t` (timer), `#cq-q` (SHARE textarea), `.ans-btn` (answer selector). After `cqAns()` is called, the SHARE form re-renders — always re-fetch DOM references.

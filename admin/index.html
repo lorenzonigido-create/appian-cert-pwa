@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0f1a">
+<title>AppianPath Admin</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<style>
+:root{--bg:#0b0f1a;--bg2:#111827;--bg3:#1a2235;--border:#1f2d45;--accent:#f97316;--blue:#3b82f6;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;
+  --text:#e2e8f0;--text2:#94a3b8;--muted:#64748b;--grid:#1f2d45;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(11,15,26,.95);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{font-family:var(--mono);font-size:12px;letter-spacing:3px;color:var(--accent);font-weight:700}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:1px solid transparent;color:var(--text2);padding:6px 12px;border-radius:8px;cursor:pointer;font:inherit}
+nav button.on{border-color:var(--accent);color:var(--text)}
+.sp{flex:1}
+main{max-width:1200px;margin:0 auto;padding:20px}
+.btn{background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:7px 14px;border-radius:8px;cursor:pointer;font:inherit;font-size:13px}
+.btn:hover{border-color:var(--text2)}
+.btn.bp{background:var(--accent);border-color:var(--accent);color:#000;font-weight:600}
+.btn.sm{padding:4px 9px;font-size:12px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:16px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:0 0 4px}h3{font-size:14px;margin:0 0 8px}
+.sub{color:var(--text2);font-size:12px;margin:0 0 12px}
+.muted{color:var(--muted)}.f12{font-size:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:14px}
+.tile .v{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .l{color:var(--text2);font-size:12px;margin-top:2px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+th{color:var(--text2);font-weight:600;font-size:12px;white-space:nowrap;cursor:pointer;user-select:none}
+th.nosort{cursor:default}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--bg3)}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;border:1px solid var(--border);color:var(--text2);white-space:nowrap}
+.ok{color:var(--green)}.ko{color:var(--red)}
+.st-ok::before{content:"✓ ";}.st-ko::before{content:"✗ ";}
+input[type=search],select{background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px}
+.alert{border-radius:10px;padding:12px 14px;margin-bottom:16px;border:1px solid var(--border);background:var(--bg3)}
+.alert.err{border-color:rgba(239,68,68,.5)}
+/* grafici: una sola serie per grafico, niente legenda (il titolo dice cosa è rappresentato) */
+.cols{display:flex;align-items:flex-end;gap:2px;height:160px;border-bottom:1px solid var(--grid);position:relative}
+.cols .slot{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;cursor:default}
+.cols .bar{width:100%;max-width:24px;background:var(--blue);border-radius:4px 4px 0 0;min-height:0}
+.cols .slot:hover .bar{filter:brightness(1.25)}
+.cols .lab{position:absolute;font-size:11px;color:var(--text2);transform:translate(-50%,-18px);white-space:nowrap}
+.xax{display:flex;gap:2px;font-size:10px;color:var(--muted);margin-top:4px}
+.xax span{flex:1;text-align:center;overflow:hidden;white-space:nowrap}
+.hb{display:grid;grid-template-columns:minmax(140px,220px) 1fr 70px;gap:8px;align-items:center;margin-bottom:8px;font-size:12px}
+.hb .track{position:relative;height:14px;border-left:1px solid var(--grid)}
+.hb .fill{height:100%;max-height:14px;background:var(--blue);border-radius:0 4px 4px 0}
+.hb .ref{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--text2)}
+.hb .val{text-align:right;font-variant-numeric:tabular-nums;color:var(--text)}
+.reflab{font-size:11px;color:var(--text2);margin:-2px 0 8px}
+#tip{position:fixed;pointer-events:none;background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:6px 9px;font-size:12px;display:none;z-index:20;max-width:320px}
+.q{font-weight:600;margin-bottom:4px}
+.opt{font-size:12px;color:var(--text2);padding:2px 0}.opt.c{color:var(--green)}
+.hidden-q{opacity:.5}
+.back{margin-bottom:12px}
+@media (max-width:700px){.grid2{grid-template-columns:1fr}.hb{grid-template-columns:110px 1fr 56px}main{padding:12px}.wide{overflow-x:auto}}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">APPIANPATH ADMIN</span>
+  <nav id="nav"></nav>
+  <span class="sp"></span>
+  <span id="who" class="f12 muted"></span>
+</header>
+<main id="main"><p class="muted">Caricamento…</p></main>
+<div id="tip"></div>
+<script src="../config.js"></script>
+<script src="../cloud.js"></script>
+<script src="../content.js"></script>
+<script>
+'use strict';
+const D=window._D, PASS=73;
+const EXCH=D.CHAPTERS.filter(function(c){return !c.extra;});
+const DOM={};EXCH.forEach(function(c){DOM[c.dom]=c;});
+const ALL_LESSONS=[];EXCH.forEach(function(c){c.lessons.forEach(function(l){ALL_LESSONS.push({id:l.id,title:l.title,ch:c});});});
+const LESSON_BY_ID={};D.CHAPTERS.forEach(function(c){c.lessons.forEach(function(l){LESSON_BY_ID[l.id]={title:l.title,ch:c};});});
+
+// Mappa impronta → domanda (le statistiche di errore contengono solo l'impronta del testo)
+const QMAP={};
+function addQ(kind,q,where,d){QMAP[kind+Cloud.hash(q.q)]={q:q.q,right:q.opts[q.ans],where:where,d:d};}
+D.CHAPTERS.forEach(function(c){
+  c.lessons.forEach(function(l){l.quiz.forEach(function(q){addQ('L',q,'Quiz lezione '+l.id,c.dom);});});
+  c.cQuiz.forEach(function(q){addQ('C',q,'Test capitolo '+c.id,c.dom);});
+});
+D.EXAM.forEach(function(q){addQ('E',q,'Simulazione',q.d);});
+
+const A={view:'overview',rows:[],community:[],mod:{hidden:[]},loaded:false,loading:false,err:'',sort:{k:'last',dir:-1},filter:'',errDom:0,sel:null,at:0};
+
+function escH(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function num(x){x=Number(x);return isFinite(x)?x:0;}
+function fmtDur(sec){const m=Math.round(num(sec)/60);if(m<60)return m+' min';return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0');}
+function dayKey(t){const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function lastDays(n){const out=[];for(let i=n-1;i>=0;i--)out.push(dayKey(Date.now()-i*86400000));return out;}
+function fmtDay(k){if(!k)return '—';const p=String(k).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:escH(k);}
+function fmtTs(t){return t?new Date(num(t)).toLocaleDateString('it-IT'):'—';}
+function daysSince(k){if(!k)return Infinity;return Math.floor((Date.now()-Date.parse(k+'T00:00:00'))/86400000);}
+
+// Indicatori di un utente calcolati dal suo riepilogo
+function metrics(r){
+  const d=r.data||{};const tm=d.tm||{};
+  const d7=lastDays(7).reduce(function(a,k){return a+num(tm[k]);},0);
+  const ex=Array.isArray(d.ex)?d.ex:[];
+  const best=ex.reduce(function(a,e){return Math.max(a,num(e.p));},-1);
+  const lastEx=ex.length?ex[ex.length-1]:null;
+  const da=d.da||{};let ok=0,tot=0;Object.keys(da).forEach(function(k){if(Array.isArray(da[k])){ok+=num(da[k][0]);tot+=num(da[k][1]);}});
+  return {name:r.name||d.name||r.upn,upn:r.upn,last:d.last||null,prg:num(d.prg),ls:Array.isArray(d.ls)?d.ls.length:0,tot:num(d.tot)||ALL_LESSONS.length,
+    xp:num(d.xp),streak:num(d.streak),s7:d7,stot:num(d.tmTot),ea:Math.max(num(d.ea),ex.length),best:best,lastEx:lastEx,ep:!!d.ep,
+    acc:tot?Math.round(ok/tot*100):null,answers:tot,app:d.app||'',upd:d.upd||r.modified};
+}
+
+// ── grafici (HTML, una serie) ──
+function colChart(items,fmtV,unit){
+  const max=Math.max.apply(null,items.map(function(i){return i.v;}).concat([1]));
+  const iMax=items.reduce(function(b,x,i){return x.v>items[b].v?i:b;},0);
+  let h='<div class="cols">';
+  items.forEach(function(it,i){
+    const pct=it.v/max*100;
+    h+='<div class="slot" data-tip="'+escH(it.tip)+'"><div class="bar" style="height:'+pct+'%"></div></div>';
+  });
+  if(items.length&&items[iMax].v>0){
+    const x=(iMax+.5)/items.length*100,y=100-items[iMax].v/max*100;
+    h+='<span class="lab" style="left:'+x+'%;top:'+y+'%">'+escH(fmtV(items[iMax].v))+'</span>';
+  }
+  h+='</div><div class="xax">'+items.map(function(it,i){return '<span>'+(i%2===items.length%2?'':escH(it.label))+'</span>';}).join('')+'</div>';
+  return h;
+}
+function hbarChart(rows){
+  let h='<div class="reflab">Linea verticale = soglia d\'esame '+PASS+'%</div>';
+  rows.forEach(function(r){
+    h+='<div class="hb" data-tip="'+escH(r.tip)+'"><span>'+escH(r.label)+'</span>'
+      +'<div class="track"><div class="fill" style="width:'+(r.p==null?0:r.p)+'%"></div><div class="ref" style="left:'+PASS+'%"></div></div>'
+      +'<span class="val">'+(r.p==null?'—':r.p+'%')+'</span></div>';
+  });
+  return h;
+}
+function domRows(da){
+  return EXCH.map(function(c){
+    const v=da[c.dom]||[0,0];const p=v[1]?Math.round(v[0]/v[1]*100):null;
+    return {label:c.emoji+' '+c.title,p:p,tip:c.title+': '+v[0]+' corrette su '+v[1]+(p==null?'':' ('+p+'%)')};
+  });
+}
+// tooltip condiviso
+document.addEventListener('mousemove',function(e){
+  const t=e.target.closest&&e.target.closest('[data-tip]'),tip=document.getElementById('tip');
+  if(!t){tip.style.display='none';return;}
+  tip.textContent=t.getAttribute('data-tip');tip.style.display='block';
+  const x=Math.min(e.clientX+14,window.innerWidth-tip.offsetWidth-8);
+  tip.style.left=x+'px';tip.style.top=(e.clientY+14)+'px';
+});
+
+// ── viste ──
+const VIEWS=[['overview','Panoramica'],['users','Utenti'],['errors','Errori frequenti'],['community','Domande community']];
+function rNav(){
+  document.getElementById('nav').innerHTML=Cloud.signedIn()&&Cloud.isAdmin()&&!Cloud.expired()?VIEWS.map(function(v){
+    return '<button class="'+(A.view===v[0]&&!A.sel?'on':'')+'" onclick="goV(\''+v[0]+'\')">'+v[1]+'</button>';}).join(''):'';
+  const a=Cloud.account();
+  document.getElementById('who').innerHTML=a&&Cloud.signedIn()?escH(a.name||a.upn)+' · <a href="#" style="color:var(--text2)" onclick="logout();return false">esci</a>':'';
+}
+function goV(v){A.view=v;A.sel=null;render();}
+function render(){
+  rNav();
+  const m=document.getElementById('main');
+  if(!Cloud.configured()){m.innerHTML='<div class="card"><h1>Configurazione mancante</h1><p class="sub">Compila clientId, tenantId, spHost, spSitePath e admins in <code>config.js</code> (vedi le istruzioni di installazione).</p></div>';return;}
+  if(!Cloud.signedIn()||Cloud.expired()){
+    m.innerHTML='<div class="card" style="max-width:520px;margin:40px auto;text-align:center"><h1>AppianPath Admin</h1>'
+      +'<p class="sub">Progressi, tempo di studio ed errori di tutti gli sviluppatori. Accedi con l\'account Microsoft 365 di amministratore.</p>'
+      +'<button class="btn bp" id="ms-login" onclick="Cloud.login()">'+(Cloud.expired()?'RICONNETTI':'ACCEDI CON MICROSOFT')+'</button></div>';
+    return;
+  }
+  if(!Cloud.isAdmin()){
+    m.innerHTML='<div class="alert err">L\'account <strong>'+escH(Cloud.account().upn)+'</strong> non è tra gli amministratori indicati in <code>config.js</code> (voce <code>admins</code>).</div>';
+    return;
+  }
+  let h='';
+  if(A.err)h+='<div class="alert err">⚠️ '+escH(A.err)+'</div>';
+  h+='<div style="display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap">'
+    +'<button class="btn" id="refresh" onclick="load()">'+(A.loading?'Aggiornamento…':'↻ Aggiorna')+'</button>'
+    +'<span class="f12 muted">'+(A.at?'Dati aggiornati alle '+new Date(A.at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'')+'</span></div>';
+  if(!A.loaded){m.innerHTML=h+'<p class="muted">'+(A.loading?'Caricamento dei dati da SharePoint…':'')+'</p>';return;}
+  if(A.sel)h+=vUser(A.sel);
+  else h+={overview:vOverview,users:vUsers,errors:vErrors,community:vCommunity}[A.view]();
+  m.innerHTML=h;
+}
+
+function vOverview(){
+  const ms=A.rows.map(metrics);
+  if(!ms.length)return '<div class="card"><h2>Nessun utente ancora</h2><p class="sub">Gli sviluppatori compaiono qui dopo il primo accesso con Microsoft dall\'app.</p></div>';
+  const active=ms.filter(function(x){return daysSince(x.last)<7;}).length;
+  const s7=ms.reduce(function(a,x){return a+x.s7;},0);
+  const avg=Math.round(ms.reduce(function(a,x){return a+x.prg;},0)/ms.length);
+  const passed=ms.filter(function(x){return x.ep;}).length;
+  let h='<div class="tiles">'
+    +tile(ms.length,'Sviluppatori')+tile(active,'Attivi negli ultimi 7 giorni')+tile(fmtDur(s7),'Studio negli ultimi 7 giorni (totale)')
+    +tile(avg+'%','Percorso completato in media')+tile(passed+' / '+ms.length,'Hanno superato una simulazione')+'</div>';
+  // studio al giorno (somma di tutti)
+  const days=lastDays(14);
+  const items=days.map(function(k){
+    const sec=A.rows.reduce(function(a,r){return a+num(((r.data||{}).tm||{})[k]);},0);
+    const users=A.rows.filter(function(r){return num(((r.data||{}).tm||{})[k])>0;}).length;
+    return {label:k.slice(8)+'/'+k.slice(5,7),v:Math.round(sec/60),tip:fmtDay(k)+': '+fmtDur(sec)+' · '+users+' utent'+(users===1?'e':'i')};
+  });
+  const da={};A.rows.forEach(function(r){const x=(r.data||{}).da||{};Object.keys(x).forEach(function(k){if(Array.isArray(x[k])){const v=da[k]||[0,0];v[0]+=num(x[k][0]);v[1]+=num(x[k][1]);da[k]=v;}});});
+  h+='<div class="grid2"><div class="card"><h2>Minuti di studio al giorno</h2><p class="sub">Tutti gli sviluppatori, ultimi 14 giorni</p>'
+    +colChart(items,function(v){return v+' min';})+'</div>'
+    +'<div class="card"><h2>Risposte corrette per dominio</h2><p class="sub">Quiz e simulazioni di tutti gli sviluppatori</p>'+hbarChart(domRows(da))+'</div></div>';
+  // chi è fermo
+  const idle=ms.filter(function(x){return daysSince(x.last)>=7;}).sort(function(a,b){return daysSince(b.last)-daysSince(a.last);});
+  if(idle.length)h+='<div class="card"><h2>Fermi da almeno 7 giorni</h2><p class="sub">'+idle.length+' sviluppator'+(idle.length===1?'e':'i')+'</p>'
+    +'<table><tbody>'+idle.map(function(x){return '<tr class="click" onclick="openUser(\''+escH(x.upn)+'\')"><td>'+escH(x.name)+'</td><td class="n">ultima attività '+fmtDay(x.last)+'</td><td class="n">'+x.prg+'% del percorso</td></tr>';}).join('')+'</tbody></table></div>';
+  return h;
+}
+function tile(v,l){return '<div class="tile"><div class="v">'+escH(v)+'</div><div class="l">'+escH(l)+'</div></div>';}
+
+const UCOLS=[['name','Sviluppatore'],['last','Ultima attività'],['prg','Percorso','n'],['ls','Lezioni','n'],['acc','Risposte corrette','n'],['s7','Studio 7 gg','n'],['stot','Studio totale','n'],['ea','Simulazioni','n'],['best','Migliore','n'],['ep','Superata'],['xp','XP','n']];
+function vUsers(){
+  let ms=A.rows.map(metrics);
+  const f=A.filter.toLowerCase();
+  if(f)ms=ms.filter(function(x){return (x.name+' '+x.upn).toLowerCase().indexOf(f)>=0;});
+  const k=A.sort.k,dir=A.sort.dir;
+  ms.sort(function(a,b){const x=a[k],y=b[k];if(x===y)return 0;if(x==null)return 1;if(y==null)return -1;return (x>y?1:-1)*dir;});
+  let h='<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0">Sviluppatori ('+ms.length+')</h2><span class="sp" style="flex:1"></span>'
+    +'<input type="search" placeholder="Cerca per nome o indirizzo" value="'+escH(A.filter)+'" oninput="A.filter=this.value;render();this.focus();this.setSelectionRange(this.value.length,this.value.length)">'
+    +'<button class="btn" onclick="exportCsv()">⬇ Esporta CSV</button></div><div class="wide"><table id="users"><thead><tr>'
+    +UCOLS.map(function(c){return '<th class="'+(c[2]||'')+'" onclick="sortBy(\''+c[0]+'\')">'+c[1]+(A.sort.k===c[0]?(A.sort.dir>0?' ▲':' ▼'):'')+'</th>';}).join('')+'</tr></thead><tbody>';
+  ms.forEach(function(x){
+    h+='<tr class="click" onclick="openUser(\''+escH(x.upn)+'\')"><td><div>'+escH(x.name)+'</div><div class="f12 muted">'+escH(x.upn)+'</div></td>'
+      +'<td>'+fmtDay(x.last)+'</td><td class="n">'+x.prg+'%</td><td class="n">'+x.ls+'/'+x.tot+'</td>'
+      +'<td class="n">'+(x.acc==null?'—':x.acc+'%')+'</td><td class="n">'+fmtDur(x.s7)+'</td><td class="n">'+fmtDur(x.stot)+'</td>'
+      +'<td class="n">'+x.ea+'</td><td class="n">'+(x.best<0?'—':x.best+'%')+'</td>'
+      +'<td>'+(x.ep?'<span class="ok st-ok">sì</span>':'<span class="muted">no</span>')+'</td><td class="n">'+x.xp+'</td></tr>';
+  });
+  return h+'</tbody></table></div></div>';
+}
+function sortBy(k){if(A.sort.k===k)A.sort.dir*=-1;else A.sort={k:k,dir:k==='name'?1:-1};render();}
+function openUser(upn){A.sel=upn;render();window.scrollTo(0,0);}
+
+function errList(er,limit){
+  const keys=Object.keys(er||{}).sort(function(a,b){return num(er[b])-num(er[a]);}).slice(0,limit);
+  if(!keys.length)return '<p class="muted f12">Nessun errore registrato.</p>';
+  return '<table><thead><tr><th class="nosort">Domanda</th><th class="nosort">Dove</th><th class="nosort n">Errori</th></tr></thead><tbody>'
+    +keys.map(function(k){const q=QMAP[k]||CQMAP[k];
+      return '<tr><td>'+(q?'<div class="q">'+escH(q.q)+'</div><div class="opt c">✓ '+escH(q.right)+'</div>':'<span class="muted">Domanda non più presente ('+escH(k)+')</span>')+'</td>'
+        +'<td class="f12">'+(q?escH(q.where)+(DOM[q.d]?'<br><span class="muted">'+escH(DOM[q.d].title)+'</span>':''):'')+'</td><td class="n">'+num(er[k])+'</td></tr>';}).join('')+'</tbody></table>';
+}
+function vUser(upn){
+  const r=A.rows.filter(function(x){return x.upn===upn;})[0];
+  if(!r)return '<p>Utente non trovato.</p>';
+  const x=metrics(r),d=r.data||{};
+  let h='<button class="btn back" onclick="A.sel=null;render()">← Torna all\'elenco</button>'
+    +'<h1>'+escH(x.name)+'</h1><p class="sub">'+escH(x.upn)+' · ultima attività '+fmtDay(x.last)+' · app '+escH(x.app||'—')+'</p>'
+    +'<div class="tiles">'+tile(x.prg+'%','Percorso ('+x.ls+'/'+x.tot+' lezioni)')+tile(fmtDur(x.s7),'Studio ultimi 7 giorni')+tile(fmtDur(x.stot),'Studio totale')
+    +tile(x.acc==null?'—':x.acc+'%','Risposte corrette ('+x.answers+')')+tile(x.ea,'Simulazioni')+tile(x.best<0?'—':x.best+'%','Simulazione migliore')+tile(x.streak,'Giorni di fila')+'</div>';
+  const days=lastDays(14),tm=d.tm||{};
+  h+='<div class="grid2"><div class="card"><h2>Minuti di studio al giorno</h2><p class="sub">Ultimi 14 giorni</p>'
+    +colChart(days.map(function(k){return {label:k.slice(8)+'/'+k.slice(5,7),v:Math.round(num(tm[k])/60),tip:fmtDay(k)+': '+fmtDur(tm[k])};}),function(v){return v+' min';})+'</div>'
+    +'<div class="card"><h2>Risposte corrette per dominio</h2><p class="sub">Quiz e simulazioni</p>'+hbarChart(domRows(d.da||{}))+'</div></div>';
+  // lezioni
+  const lt=d.lt||{},done=new Set(Array.isArray(d.ls)?d.ls:[]),ct=d.ct||{},chDone=new Set(Array.isArray(d.ch)?d.ch:[]);
+  h+='<div class="card"><h2>Lezioni e capitoli</h2><p class="sub">Con la data di completamento</p><div class="wide"><table><tbody>';
+  EXCH.forEach(function(c){
+    h+='<tr><td colspan="2"><strong>'+escH(c.emoji+' '+c.title)+'</strong></td><td class="f12">'+(chDone.has(c.id)?'<span class="ok st-ok">test superato '+fmtTs(ct[c.id])+'</span>':'<span class="muted">test non superato</span>')+'</td></tr>';
+    c.lessons.forEach(function(l){h+='<tr><td class="f12 muted">'+escH(l.id)+'</td><td class="f12">'+escH(l.title)+'</td><td class="f12">'+(done.has(l.id)?'<span class="ok st-ok">'+fmtTs(lt[l.id])+'</span>':'<span class="muted">—</span>')+'</td></tr>';});
+  });
+  h+='</tbody></table></div></div>';
+  // simulazioni
+  const ex=(Array.isArray(d.ex)?d.ex:[]).slice().reverse();
+  h+='<div class="card"><h2>Simulazioni d\'esame</h2><p class="sub">Soglia '+PASS+'% · ultime '+ex.length+'</p>';
+  h+=ex.length?'<div class="wide"><table><thead><tr><th class="nosort">Data</th><th class="nosort n">Punteggio</th><th class="nosort n">Corrette</th><th class="nosort n">Durata</th><th class="nosort">Dominio più debole</th></tr></thead><tbody>'
+    +ex.map(function(e){
+      const dm=e.dm||{};let weak=null;Object.keys(dm).forEach(function(k){const v=dm[k];if(v&&v[1]){const p=v[0]/v[1];if(!weak||p<weak.p)weak={d:k,p:p};}});
+      return '<tr><td>'+fmtTs(e.t)+'</td><td class="n '+(num(e.p)>=PASS?'ok':'ko')+'">'+num(e.p)+'%</td><td class="n">'+num(e.ok)+'/'+num(e.n)+'</td><td class="n">'+fmtDur(e.dur)+'</td>'
+        +'<td class="f12">'+(weak&&DOM[weak.d]?escH(DOM[weak.d].title)+' ('+Math.round(weak.p*100)+'%)':'—')+'</td></tr>';}).join('')+'</tbody></table></div>'
+    :'<p class="muted f12">Nessuna simulazione.</p>';
+  h+='</div><div class="card"><h2>Domande sbagliate più spesso</h2>'+errList(d.er,25)+'</div>';
+  return h;
+}
+
+function vErrors(){
+  const tot={},users={};
+  A.rows.forEach(function(r){const er=(r.data||{}).er||{};Object.keys(er).forEach(function(k){tot[k]=(tot[k]||0)+num(er[k]);users[k]=(users[k]||0)+1;});});
+  let keys=Object.keys(tot);
+  if(A.errDom)keys=keys.filter(function(k){const q=QMAP[k]||CQMAP[k];return q&&q.d===A.errDom;});
+  keys.sort(function(a,b){return users[b]-users[a]||tot[b]-tot[a];});
+  let h='<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><h2 style="margin:0">Domande sbagliate da più persone</h2><span style="flex:1"></span>'
+    +'<select onchange="A.errDom=+this.value;render()"><option value="0">Tutti i domini</option>'+EXCH.map(function(c){return '<option value="'+c.dom+'"'+(A.errDom===c.dom?' selected':'')+'>'+escH(c.title)+'</option>';}).join('')+'</select></div>'
+    +'<p class="sub">Utile per capire quali argomenti rivedere con il gruppo. Prime 50.</p>';
+  if(!keys.length)return h+'<p class="muted">Nessun errore registrato.</p></div>';
+  h+='<div class="wide"><table><thead><tr><th class="nosort">Domanda</th><th class="nosort">Dove</th><th class="nosort n">Persone</th><th class="nosort n">Errori</th></tr></thead><tbody>';
+  keys.slice(0,50).forEach(function(k){const q=QMAP[k]||CQMAP[k];
+    h+='<tr><td>'+(q?'<div class="q">'+escH(q.q)+'</div><div class="opt c">✓ '+escH(q.right)+'</div>':'<span class="muted">Domanda non più presente</span>')+'</td>'
+      +'<td class="f12">'+(q?escH(q.where)+(DOM[q.d]?'<br><span class="muted">'+escH(DOM[q.d].title)+'</span>':''):'')+'</td><td class="n">'+users[k]+'</td><td class="n">'+tot[k]+'</td></tr>';});
+  return h+'</tbody></table></div></div>';
+}
+
+let CQMAP={};
+function vCommunity(){
+  const hidden=new Set(A.mod.hidden||[]);
+  const all=[];A.community.forEach(function(f){(f.qs||[]).forEach(function(q){if(q&&typeof q.q==='string'&&Array.isArray(q.opts))all.push({f:f,q:q,id:f.owner+':'+q.id});});});
+  let h='<div class="card"><h2>Domande condivise dagli sviluppatori ('+all.length+')</h2><p class="sub">Le domande nascoste non compaiono più nelle simulazioni degli altri (dalla prossima sincronizzazione).</p>';
+  if(!all.length)return h+'<p class="muted">Nessuna domanda condivisa.</p></div>';
+  all.forEach(function(x){
+    const isH=hidden.has(x.id),K=['A','B','C','D'];
+    h+='<div class="card'+(isH?' hidden-q':'')+'" style="background:var(--bg3)"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap">'
+      +'<span class="tag">'+escH(x.f.author||'—')+'</span>'+(DOM[x.q.d]?'<span class="tag">'+escH(DOM[x.q.d].title)+'</span>':'<span class="tag">dominio mancante</span>')
+      +(x.q.date?'<span class="f12 muted">'+escH(x.q.date)+'</span>':'')+'<span style="flex:1"></span>'
+      +'<button class="btn sm" data-qid="'+escH(x.id)+'" onclick="toggleHide(this.getAttribute(\'data-qid\'))">'+(isH?'Mostra di nuovo':'Nascondi')+'</button></div>'
+      +'<div class="q">'+escH(x.q.q)+'</div>'
+      +x.q.opts.map(function(o,j){return '<div class="opt'+(j===x.q.ans?' c':'')+'">'+K[j]+'. '+escH(o)+(j===x.q.ans?' ✓':'')+'</div>';}).join('')+'</div>';
+  });
+  return h+'</div>';
+}
+async function toggleHide(id){
+  try{
+    const mod=await Cloud.readModeration();
+    const s=new Set(mod.hidden||[]);if(s.has(id))s.delete(id);else s.add(id);
+    A.mod={hidden:Array.from(s),updated:new Date().toISOString(),by:(Cloud.account()||{}).upn};
+    await Cloud.writeModeration(A.mod);A.err='';
+  }catch(e){A.err='Moderazione non salvata: '+(e.message||e);}
+  render();
+}
+
+function exportCsv(){
+  const head=['Nome','Indirizzo','Ultima attività','Percorso %','Lezioni','Risposte corrette %','Studio 7 giorni (min)','Studio totale (min)','Simulazioni','Migliore %','Superata','XP'];
+  const lines=[head].concat(A.rows.map(metrics).map(function(x){return [x.name,x.upn,x.last||'',x.prg,x.ls+'/'+x.tot,x.acc==null?'':x.acc,Math.round(x.s7/60),Math.round(x.stot/60),x.ea,x.best<0?'':x.best,x.ep?'sì':'no',x.xp];}));
+  const csv='﻿'+lines.map(function(r){return r.map(function(v){v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';}).join(';');}).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='appianpath-sviluppatori-'+dayKey(Date.now())+'.csv';document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);
+}
+
+async function load(){
+  if(A.loading)return;
+  A.loading=true;render();
+  try{
+    const res=await Promise.all([Cloud.listSummaries(),Cloud.readCommunity().catch(function(){return [];}),Cloud.readModeration().catch(function(){return {hidden:[]};})]);
+    A.rows=res[0].filter(function(r){return r.upn;});A.community=res[1];A.mod=res[2];
+    CQMAP={};A.community.forEach(function(f){(f.qs||[]).forEach(function(q){if(q&&typeof q.q==='string'&&Array.isArray(q.opts))CQMAP['X'+Cloud.hash(q.q)]={q:q.q,right:q.opts[q.ans],where:'Community · '+(f.author||''),d:q.d};});});
+    A.loaded=true;A.err='';A.at=Date.now();
+  }catch(e){
+    A.err=e.code==='expired'?'Sessione scaduta: riconnettiti.':(e.status===404?'Sito o elenco SharePoint non trovato: controlla spHost, spSitePath e usersList in config.js. ':'')+(e.message||String(e));
+    if(e.code==='expired')Cloud.trySilentLogin();
+  }
+  A.loading=false;render();
+}
+function logout(){Cloud.logout();A.loaded=false;A.rows=[];render();}
+
+(async function init(){
+  if(Cloud.configured()){
+    const r=await Cloud.handleRedirect();
+    if(r&&r.error&&!r.silent)A.err='Accesso non riuscito: '+(r.description||r.error);
+    if(Cloud.expired()&&!(r&&r.error))Cloud.trySilentLogin();
+  }
+  render();
+  if(Cloud.configured()&&Cloud.signedIn()&&!Cloud.expired()&&Cloud.isAdmin())load();
+})();
+
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  let reloading=false;
+  navigator.serviceWorker.addEventListener('controllerchange',function(){if(!reloading){reloading=true;location.reload();}});
+  navigator.serviceWorker.register('sw.js',{scope:'./'}).then(function(reg){
+    function ask(){
+      if(!reg.waiting||!navigator.serviceWorker.controller||document.getElementById('upd'))return;
+      const b=document.createElement('div');b.id='upd';b.className='alert';b.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;display:flex;gap:12px;align-items:center';
+      b.innerHTML='<span>🔄 Nuova versione disponibile</span><button class="btn bp sm" id="upd-go">AGGIORNA</button>';
+      document.body.appendChild(b);
+      document.getElementById('upd-go').onclick=function(){if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});else location.reload();};
+    }
+    ask();
+    reg.addEventListener('updatefound',function(){const nw=reg.installing;if(nw)nw.addEventListener('statechange',function(){if(nw.state==='installed')ask();});});
+  }).catch(function(){});
+}
+</script>
+</body>
+</html>

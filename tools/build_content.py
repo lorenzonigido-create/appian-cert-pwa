@@ -48,10 +48,13 @@ assert '</script' not in data.lower()
 import datetime, hashlib
 CONTENT_JS = os.path.join(ROOT, 'content.js')
 # Versione = data + impronta dei file dell'app: cambia solo se cambia qualcosa.
-ASSETS = ['./', './index.html', './content.js', './manifest.webmanifest',
+ASSETS = ['./', './index.html', './content.js', './config.js', './cloud.js', './manifest.webmanifest',
           './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png']
+# AppianPath Admin: app separata in admin/, con il suo service worker (percorsi relativi a admin/)
+ADMIN_ASSETS = ['./', './index.html', './manifest.webmanifest', '../content.js', '../config.js', '../cloud.js',
+                '../icons/icon-192.png', '../icons/icon-512.png', '../icons/maskable-512.png', '../icons/apple-touch-icon.png']
 h = hashlib.sha256(data.encode('utf-8'))
-for a in ASSETS[1:]:
+for a in ASSETS[1:] + ['./admin/index.html', './admin/manifest.webmanifest']:
     if a == './content.js':
         continue
     with open(os.path.join(ROOT, a[2:]), 'rb') as f:
@@ -68,8 +71,10 @@ version = old_version if old_version and old_version.endswith(digest) else datet
 content_js = ('// Generato da tools/build_content.py a partire da content-src/. Non modificare a mano.\n'
               "window.APP_VERSION = '%s';\n" % version + 'window._D = ' + data + ';\n')
 with open(os.path.join(ROOT, 'tools', 'sw.template.js'), encoding='utf-8') as f:
-    sw = f.read().replace('__VERSION__', version).replace('__ASSETS__', json.dumps(ASSETS))
-outputs = {CONTENT_JS: content_js, os.path.join(ROOT, 'sw.js'): sw}
+    tpl = f.read()
+sw = tpl.replace('__VERSION__', version).replace('__PREFIX__', 'appianpath-').replace('__ASSETS__', json.dumps(ASSETS))
+sw_admin = tpl.replace('__VERSION__', version).replace('__PREFIX__', 'appianpath-admin-').replace('__ASSETS__', json.dumps(ADMIN_ASSETS))
+outputs = {CONTENT_JS: content_js, os.path.join(ROOT, 'sw.js'): sw, os.path.join(ROOT, 'admin', 'sw.js'): sw_admin}
 if '--check' in sys.argv:
     # Usato da verify.js: fallisce se content.js o sw.js non sono aggiornati rispetto ai sorgenti.
     stale = [os.path.basename(f) for f, txt in outputs.items()

@@ -362,12 +362,13 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
   // ── 12. PWA: installabilità, offline, aggiornamento (server HTTP locale) ──
   const http = require('http');
   const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.json': 'application/json' };
-  let swOverride = null;
+  let swOverride = null, cfgOverride = null;
   const server = http.createServer((req, res) => {
     let u = decodeURIComponent(req.url.split('?')[0]);
     if (u.endsWith('/')) u += 'index.html';
     const f = path.join(__dirname, path.normalize(u).replace(/^([/\\])+/, ''));
     if (!f.startsWith(__dirname)) { res.writeHead(403); return res.end(); }
+    if (u === '/config.js' && cfgOverride) { res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache' }); return res.end(cfgOverride); }
     if (u === '/sw.js' && swOverride) { res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache' }); return res.end(swOverride); }
     fs.readFile(f, (err, buf) => {
       if (err) { res.writeHead(404); return res.end(); }
@@ -414,9 +415,197 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     if (cacheName.length === 1 && cacheName[0] === 'appianpath-test-update') ok('AGGIORNAMENTO: nuova versione attiva, cache vecchia rimossa');
     else ko('AGGIORNAMENTO: cache', JSON.stringify(cacheName));
   }
+  // AppianPath Admin: service worker suo, cache separata, non cancella quella dell'app (e viceversa)
+  await pp.goto(BASE + 'admin/', { waitUntil: 'networkidle' });
+  const adm = await pp.evaluate(async () => { const r = await navigator.serviceWorker.ready; return { scope: r.scope, keys: await caches.keys() }; });
+  if (/\/admin\/$/.test(adm.scope) && adm.keys.some(k => k.startsWith('appianpath-admin-')) && adm.keys.includes('appianpath-test-update')) ok('ADMIN: app installabile separata (service worker e cache propri)');
+  else ko('ADMIN: service worker', JSON.stringify(adm));
+  const amf = await pp.evaluate(async () => (await (await fetch('manifest.webmanifest')).json()));
+  if (amf.name === 'AppianPath Admin' && amf.scope === './' && amf.display === 'standalone') ok('ADMIN: manifest "AppianPath Admin"'); else ko('ADMIN: manifest', JSON.stringify(amf));
+  await pctx.setOffline(true);
+  await pp.reload({ waitUntil: 'domcontentloaded' });
+  await pp.waitForTimeout(500);
+  if (await pp.evaluate(() => typeof A !== 'undefined' && document.getElementById('main').innerText.length > 20)) ok('ADMIN: si apre offline'); else ko('ADMIN: offline');
+  await pctx.setOffline(false);
   if (perr.length === 0) ok('PWA: nessun errore JS'); else ko('PWA: errori JS', perr.join(' | '));
   if (v1 === fs.readFileSync(path.join(__dirname, 'content.js'), 'utf8').match(/APP_VERSION = '([^']+)'/)[1]) ok('VERSIONE: ' + v1);
   await pctx.close();
+
+  // ── 13. MICROSOFT 365 (simulato): login PKCE, OneDrive, SharePoint, due dispositivi, admin ──
+  {
+    const { createMock } = require('./tools/mock-m365.js');
+    const CID = '11111111-2222-3333-4444-555555555555';
+    const ANNA = { oid: 'oid-anna', name: 'Anna Rossi', upn: 'anna@contoso.com' };
+    const LUCA = { oid: 'oid-luca', name: 'Luca Bianchi', upn: 'luca@contoso.com' };
+    const ADMIN = { oid: 'oid-admin', name: 'Admin', upn: 'admin@contoso.com' };
+    const mock = createMock({ clientId: CID, adminOids: [ADMIN.oid] });
+    const t = (cond, label, detail) => cond ? ok('M365: ' + label) : ko('M365: ' + label, detail);
+    const msCalls = [];
+    // a) senza configurazione: nessuna scheda di login, nessuna chiamata a Microsoft
+    {
+      const c0 = await browser.newContext({ serviceWorkers: 'block' });
+      c0.on('request', r => { if (/microsoftonline|graph\.microsoft/.test(r.url())) msCalls.push(r.url()); });
+      const p0 = await c0.newPage();
+      await p0.goto(BASE, { waitUntil: 'networkidle' });
+      t(!(await p0.$('#cloud-card')) && msCalls.length === 0, 'senza config.js compilato l\'app resta locale (nessun login, nessuna chiamata)');
+      await c0.close();
+    }
+    cfgOverride = fs.readFileSync(path.join(__dirname, 'config.js'), 'utf8')
+      .replace("clientId: ''", "clientId: '" + CID + "'").replace("tenantId: ''", "tenantId: 'contoso.onmicrosoft.com'")
+      .replace("spHost: ''", "spHost: 'contoso.sharepoint.com'").replace("spSitePath: ''", "spSitePath: '/sites/AppianPath'")
+      .replace("admins: []", "admins: ['admin@contoso.com']");
+    const mErr = [];
+    async function device() {
+      const c = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
+      await mock.attach(c);
+      const p = await c.newPage();
+      p.on('pageerror', e => mErr.push(e.message));
+      p.on('dialog', d => d.accept());
+      await p.goto(BASE, { waitUntil: 'networkidle' });
+      return { c, p };
+    }
+    const synced = p => p.waitForFunction(() => typeof CLOUD !== 'undefined' && CLOUD && CLOUD.last > 0 && !CLOUD.busy, null, { timeout: 15000 });
+    async function loginAs(p, u) {
+      mock.st.user = u;
+      await Promise.all([p.waitForURL(/[?&]code=/, { timeout: 15000 }), p.click('#ms-login')]);
+      await p.waitForLoadState('networkidle');
+      await p.waitForFunction(() => typeof CLOUD !== 'undefined' && CLOUD && CLOUD.last > 0 && !CLOUD.busy, null, { timeout: 15000 });
+    }
+    async function syncNow(p) { await p.evaluate(() => cloudSync(true)); await p.waitForFunction(() => !CLOUD.busy); }
+    async function doLesson(p, ch, id, wrongFirst) {
+      await p.evaluate(([ch, id, wrongFirst]) => {
+        go('learn'); oLs(ch, id);
+        const cid = 'lq' + id.replace('.', ''), s = QS[cid];
+        for (let i = 0; i < 5; i++) { const q = s.qs[s.idx]; qPick(cid, i === 0 && wrongFirst ? (q.ans + 1) % 4 : q.ans); qNext(cid); }
+      }, [ch, id, wrongFirst]);
+    }
+
+    // b) dispositivo 1: lezione offline, poi login
+    const d1 = await device();
+    await doLesson(d1.p, 1, '1.1', true);
+    await d1.p.evaluate(() => go('home'));
+    t(await d1.p.$('#ms-login') !== null, 'scheda "Accedi con Microsoft" in Home');
+    await loginAs(d1.p, ANNA);
+    const tok = mock.st.log.filter(x => x.kind === 'token' && x.grant === 'authorization_code').pop() || {};
+    const az = mock.st.log.filter(x => x.kind === 'authorize').pop() || {};
+    t(tok.pkceOk && tok.redirectOk && !tok.secret && az.method === 'S256', 'login con PKCE S256, nessun client secret, redirect corretto', JSON.stringify(tok));
+    t(/offline_access/.test(az.scope) && /Files\.ReadWrite/.test(az.scope) && /Sites\.ReadWrite\.All/.test(az.scope), 'scope richiesti: offline_access, Files.ReadWrite, Sites.ReadWrite.All');
+    t(!/code=|state=/.test(d1.p.url()), 'codice di autorizzazione rimosso dall\'indirizzo');
+    t((await html(d1.p, '#cloud-card')).includes('Anna Rossi') && (await html(d1.p, '#sync-st')).includes('Sincronizzato'), 'nome utente e stato "Sincronizzato" in Home');
+    const prog1 = mock.file('me:oid-anna', 'AppianPath/progress.json');
+    t(prog1 && prog1.s.ls.includes('1.1') && prog1.s.lt['1.1'] > 0, 'progress.json creato su OneDrive con la lezione completata prima del login');
+    const item1 = mock.st.items.find(i => i.fields.Title === 'anna@contoso.com');
+    const sum1 = item1 ? JSON.parse(item1.fields.Dati) : {};
+    t(item1 && item1.fields.Nome === 'Anna Rossi' && sum1.ls.includes('1.1') && Object.keys(sum1.er).length === 1 && sum1.da['1'][1] === 5 && sum1.da['1'][0] === 4,
+      'riepilogo admin su SharePoint: lezione, 1 errore, 4/5 nel dominio 1', JSON.stringify(sum1).slice(0, 300));
+    t(mock.file('site', 'AppianPath/community/oid-anna.json') !== null, 'file community personale creato (cartelle create se mancanti)');
+
+    // c) domande dei colleghi: valide, non valide, con HTML malevolo
+    mock.putFile('site', 'AppianPath/community/oid-marco.json', { v: 1, author: 'Marco <b>Verdi</b>', qs: [
+      { id: 'm1', q: 'Domanda di Marco sui process model?', opts: ['Uno', 'Due', 'Tre', 'Quattro'], ans: 1, d: 4 },
+      { id: 'm2', q: '<img src=x onerror="window.__xss=1">Domanda con HTML', opts: ['a', 'b', 'c', 'd'], ans: 0, d: 5 },
+      { id: 'm3', q: 'Senza dominio', opts: ['a', 'b', 'c', 'd'], ans: 0 } ] });
+    await syncNow(d1.p);
+    const cq = await d1.p.evaluate(() => CQX.map(q => q.id));
+    t(cq.length === 2 && cq.includes('oid-marco:m1') && cq.includes('oid-marco:m2'), 'domande dei colleghi scaricate (scartata quella senza dominio)', JSON.stringify(cq));
+    await d1.p.evaluate(() => { go('contrib'); CQView = 'list'; rContrib(); });
+    t((await d1.p.$$('#s-contrib img')).length === 0 && !(await d1.p.evaluate(() => window.__xss)) && (await html(d1.p, '#s-contrib')).includes('&lt;img'), 'testo dei colleghi mostrato come testo (niente HTML eseguito)');
+    const inExam = await d1.p.evaluate(() => { for (let i = 0; i < 40; i++) if (drawExam().some(q => q.id === 'oid-marco:m1')) return true; return false; });
+    t(inExam, 'domande dei colleghi incluse nelle simulazioni');
+    await d1.p.evaluate(() => { go('contrib'); CQView = 'form'; rContrib();
+      document.getElementById('cq-q').value = 'Domanda di Anna: cosa restituisce a!isNullOrEmpty(null)?';
+      ['true', 'false', 'null', 'errore'].forEach((v, i) => { document.getElementById('cq-o' + i).value = v; });
+      document.getElementById('cq-d').value = '7'; cqAns(0); submitCQ(); });
+    await syncNow(d1.p);
+    const own = mock.file('site', 'AppianPath/community/oid-anna.json');
+    t(own && own.qs.length === 1 && own.author === 'Anna Rossi' && own.qs[0].d === 7, 'domanda di Anna pubblicata nel suo file community');
+
+    // d) dispositivo 2 dello stesso utente: ritrova tutto, poi aggiunge una lezione
+    const d2 = await device();
+    await loginAs(d2.p, ANNA);
+    const s2 = await d2.p.evaluate(() => ({ ls: S.ls, uq: UQ.length, xp: S.xp }));
+    t(s2.ls.includes('1.1') && s2.uq === 1 && s2.xp >= 30, 'secondo dispositivo: progressi e domande ritrovati da OneDrive', JSON.stringify(s2));
+    await doLesson(d2.p, 1, '1.2', false);
+    await d2.p.evaluate(() => { const m = (S.tm[DEV] = S.tm[DEV] || {}); m[dayKey()] = (m[dayKey()] || 0) + 600; saveS(); });
+    await syncNow(d2.p);
+    await d1.p.evaluate(() => { const m = (S.tm[DEV] = S.tm[DEV] || {}); m[dayKey()] = (m[dayKey()] || 0) + 300; saveS(); });
+    await syncNow(d1.p);
+    const m1 = await d1.p.evaluate(() => ({ ls: S.ls.slice().sort(), t: studySec(1), devs: Object.keys(S.tm).length }));
+    t(m1.ls.join() === '1.1,1.2' && m1.devs === 2 && m1.t >= 900 && m1.t < 1000, 'unione tra dispositivi: lezioni di entrambi, tempo di studio sommato una sola volta', JSON.stringify(m1));
+    await syncNow(d2.p);
+    const again = await d2.p.evaluate(() => studySec(1));
+    t(again === m1.t, 'sincronizzazioni ripetute non gonfiano il tempo di studio', again + ' vs ' + m1.t);
+    // eliminazione propagata
+    await d1.p.evaluate(() => { go('contrib'); CQView = 'list'; rContrib(); delCQ(0); });
+    await syncNow(d1.p); await syncNow(d2.p);
+    t((await d2.p.evaluate(() => UQ.length)) === 0 && mock.file('site', 'AppianPath/community/oid-anna.json').qs.length === 0, 'domanda eliminata su un dispositivo sparisce anche sull\'altro');
+
+    // e) token scaduto → rinnovo con refresh token
+    await d1.p.evaluate(() => { const a = JSON.parse(localStorage.getItem('apc_auth')); a.exp = 0; localStorage.setItem('apc_auth', JSON.stringify(a)); });
+    const nRef = mock.st.log.filter(x => x.kind === 'token' && x.grant === 'refresh_token').length;
+    await syncNow(d1.p);
+    t(mock.st.log.filter(x => x.kind === 'token' && x.grant === 'refresh_token').length === nRef + 1 && !(await d1.p.evaluate(() => CLOUD.err)), 'access token rinnovato in automatico');
+    // f) refresh token scaduto (24 h) e nessuna sessione Microsoft → login silenzioso fallisce → "Riconnetti"
+    mock.st.expireRefresh = true; mock.st.noSession = true;
+    await d1.p.evaluate(() => { const a = JSON.parse(localStorage.getItem('apc_auth')); a.exp = 0; localStorage.setItem('apc_auth', JSON.stringify(a)); localStorage.removeItem('apc_silent'); go('home'); });
+    await Promise.all([d1.p.waitForURL(/[?&]error=login_required/, { timeout: 15000 }).catch(() => null), d1.p.evaluate(() => cloudSync(true))]);
+    await d1.p.waitForLoadState('networkidle'); await d1.p.waitForTimeout(500);
+    const silent = mock.st.log.filter(x => x.kind === 'authorize' && x.prompt === 'none').pop();
+    t(silent && silent.hint === 'anna@contoso.com', 'sessione scaduta: tentativo di login silenzioso (prompt=none, login_hint)');
+    t((await html(d1.p, '#cloud-card')).includes('RICONNETTI') && !(await d1.p.evaluate(() => S.ls.length === 0)), 'login silenzioso non riuscito: pulsante "Riconnetti", progressi locali intatti');
+    mock.st.expireRefresh = false; mock.st.noSession = false;
+    await loginAs(d1.p, ANNA);
+    t((await html(d1.p, '#sync-st')).includes('Sincronizzato'), 'dopo "Riconnetti" la sincronizzazione riparte');
+
+    // g) cambio account sullo stesso dispositivo: i dati di Anna non finiscono a Luca
+    await d2.p.evaluate(() => go('home'));
+    await d2.p.click('text=ESCI');
+    await d2.p.waitForSelector('#ms-login');
+    await loginAs(d2.p, LUCA);
+    const luca = mock.file('me:oid-luca', 'AppianPath/progress.json');
+    t(luca && luca.s.ls.length === 0 && (await d2.p.evaluate(() => S.ls.length)) === 0, 'cambio account: Luca riparte da zero, nessun dato di Anna copiato', JSON.stringify(luca && luca.s.ls));
+    t(mock.st.items.filter(i => i.createdBy === 'oid-luca').length === 1 && mock.st.items.length === 2, 'un elemento SharePoint per utente');
+
+    // h) AppianPath Admin
+    const a1 = await d1.p.goto(BASE + 'admin/', { waitUntil: 'networkidle' });
+    t((await html(d1.p, '#main')).includes('non è tra gli amministratori'), 'admin: un account non amministratore non vede i dati');
+    const ad = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 900 } });
+    await mock.attach(ad);
+    const ap = await ad.newPage();
+    ap.on('pageerror', e => mErr.push('admin: ' + e.message));
+    await ap.goto(BASE + 'admin/', { waitUntil: 'networkidle' });
+    mock.st.user = ADMIN;
+    await Promise.all([ap.waitForURL(/[?&]code=/, { timeout: 15000 }), ap.click('#ms-login')]);
+    await ap.waitForLoadState('networkidle');
+    await ap.waitForFunction(() => typeof A !== 'undefined' && A.loaded, null, { timeout: 15000 });
+    const ov = await html(ap, '#main');
+    t(/Sviluppatori/.test(ov) && (await ap.$$('.tile')).length >= 5 && (await ap.$$('.cols .slot')).length === 14 && (await ap.$$('.hb')).length === 7, 'admin: panoramica con indicatori e grafici (14 giorni, 7 domini)');
+    await ss(ap, '08-admin-panoramica');
+    await ap.evaluate(() => goV('users'));
+    const rows = await ap.$$eval('#users tbody tr', trs => trs.map(tr => tr.innerText));
+    t(rows.length === 2 && rows.some(r => r.includes('Anna Rossi') && r.includes('2/27')) && rows.some(r => r.includes('Luca Bianchi')), 'admin: elenco utenti con lezioni completate', JSON.stringify(rows));
+    await ap.evaluate(() => openUser('anna@contoso.com'));
+    const det = await html(ap, '#main');
+    t(det.includes('Anna Rossi') && /test non superato/.test(det) && /Domande sbagliate più spesso/.test(det) && !/Domanda non più presente/.test(det), 'admin: dettaglio utente con lezioni, date ed errori ricondotti al testo della domanda');
+    await ss(ap, '09-admin-utente');
+    await ap.evaluate(() => goV('errors'));
+    t((await ap.$$('#main tbody tr')).length === 1, 'admin: errori frequenti aggregati');
+    await ap.evaluate(() => goV('community'));
+    t((await ap.$$('#main img')).length === 0 && (await html(ap, '#main')).includes('Domanda di Marco'), 'admin: domande community mostrate come testo');
+    await ap.click('button[data-qid="oid-marco:m1"]');
+    await ap.waitForFunction(() => (A.mod.hidden || []).includes('oid-marco:m1'));
+    const mod = mock.file('site', 'AppianPath/moderazione.json');
+    t(mod && mod.hidden.includes('oid-marco:m1') && mod.by === 'admin@contoso.com', 'admin: domanda nascosta salvata in moderazione.json');
+    const csv = await Promise.all([ap.waitForEvent('download'), ap.evaluate(() => { goV('users'); exportCsv(); })]).then(([dl]) => dl.path()).then(p => fs.readFileSync(p, 'utf8')).catch(e => '');
+    t(csv.includes('Anna Rossi') && csv.split('\r\n').length === 3, 'admin: esportazione CSV');
+    await d1.p.goto(BASE, { waitUntil: 'networkidle' });
+    await synced(d1.p); await syncNow(d1.p);
+    t(!(await d1.p.evaluate(() => CQX.some(q => q.id === 'oid-marco:m1'))), 'domanda nascosta dall\'admin non più usata nell\'app');
+    t(mErr.length === 0, 'nessun errore JS (app e admin)', mErr.join(' | '));
+    await Promise.all([d1.c.close(), d2.c.close(), ad.close()]);
+    cfgOverride = null;
+  }
+
   server.close();
 
   await browser.close();

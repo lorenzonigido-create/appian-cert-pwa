@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "AppianPath Admin",
+  "short_name": "AP Admin",
+  "description": "Pannello amministratore di AppianPath: progressi, tempo di studio ed errori degli sviluppatori.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0f1a",
+  "theme_color": "#0b0f1a",
+  "lang": "it",
+  "icons": [
+    { "src": "../icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

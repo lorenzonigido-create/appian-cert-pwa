@@ -1,0 +1,322 @@
+/* AppianPath — accesso Microsoft 365 e Microsoft Graph, senza librerie.
+   Usato sia dall'app (index.html) sia da AppianPath Admin (admin/index.html).
+   - Login: OAuth 2.0 authorization code + PKCE per Single-Page Application (Entra ID, piattaforma "SPA").
+     Nessun client secret. Il refresh token SPA dura 24 ore: dopo, si rifà il login con prompt=none
+     (di solito senza che l'utente veda nulla).
+   - OneDrive personale: AppianPath/progress.json (progressi completi dell'utente).
+   - Sito SharePoint: elenco AppianPath_Utenti (riepilogo per l'admin, un elemento per utente)
+     e cartella AppianPath/community (un file JSON per autore con le domande condivise). */
+(function () {
+  'use strict';
+  var CFG = window.APPIANPATH_CONFIG || {};
+  var AUTH_KEY = 'apc_auth', PKCE_KEY = 'apc_pkce', SITE_KEY = 'apc_site', ITEM_KEY = 'apc_spitem', SILENT_KEY = 'apc_silent';
+  var SCOPES = 'openid profile offline_access User.Read Files.ReadWrite Sites.ReadWrite.All';
+  var GRAPH = 'https://graph.microsoft.com/v1.0';
+
+  function configured() {
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(CFG.clientId || '') && !!CFG.tenantId;
+  }
+  function spConfigured() { return configured() && !!CFG.spHost && !!CFG.spSitePath; }
+  function authority() { return 'https://login.microsoftonline.com/' + encodeURIComponent(CFG.tenantId) + '/oauth2/v2.0/'; }
+  // URI di reindirizzamento = cartella dell'app (da registrare in Entra ID come piattaforma SPA)
+  function redirectUri() { return location.origin + location.pathname.replace(/index\.html$/, ''); }
+
+  // ── utilità ──
+  function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function lsSet(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function b64url(bytes) {
+    var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function rnd(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return b64url(a); }
+  function sha256(str) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(function (b) { return b64url(new Uint8Array(b)); }); }
+  function jwtClaims(t) {
+    try {
+      var p = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      while (p.length % 4) p += '=';
+      var bin = atob(p), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder().decode(bytes));
+    } catch (e) { return {}; }
+  }
+  // Impronta breve e stabile di un testo (FNV-1a 32 bit): identifica le domande negli errori.
+  function hash(s) {
+    var h = 0x811c9dc5; s = String(s);
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(36);
+  }
+  function err(code, msg, status) { var e = new Error(msg || code); e.code = code; e.status = status; return e; }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  // ── sessione ──
+  function auth() { return lsGet(AUTH_KEY); }
+  function account() { var a = auth(); return a && a.acct ? a.acct : null; }
+  function signedIn() { var a = auth(); return !!(a && a.rt); }
+  function expired() { var a = auth(); return !!(a && a.expired); }
+
+  function login(opts) {
+    opts = opts || {};
+    if (!configured()) return Promise.reject(err('not_configured', 'Login non configurato'));
+    var verifier = rnd(32), state = rnd(16);
+    return sha256(verifier).then(function (challenge) {
+      lsSet(PKCE_KEY, { v: verifier, s: state, t: Date.now(), silent: !!opts.silent });
+      var p = new URLSearchParams({
+        client_id: CFG.clientId, response_type: 'code', redirect_uri: redirectUri(), response_mode: 'query',
+        scope: SCOPES, state: state, code_challenge: challenge, code_challenge_method: 'S256'
+      });
+      if (opts.silent) p.set('prompt', 'none');
+      else p.set('prompt', 'select_account');
+      var hint = opts.loginHint || (account() && account().upn);
+      if (hint) p.set('login_hint', hint);
+      location.assign(authority() + 'authorize?' + p.toString());
+    });
+  }
+
+  // Login silenzioso quando il refresh token è scaduto (al massimo una volta ogni 10 minuti).
+  function trySilentLogin() {
+    if (!configured() || !expired() || !navigator.onLine) return false;
+    var last = lsGet(SILENT_KEY) || 0;
+    if (Date.now() - last < 600000) return false;
+    lsSet(SILENT_KEY, Date.now());
+    login({ silent: true });
+    return true;
+  }
+
+  function saveTokens(j, prev) {
+    var claims = j.id_token ? jwtClaims(j.id_token) : {};
+    var acct = (prev && prev.acct) || {};
+    if (claims.oid) acct = { oid: claims.oid, tid: claims.tid, name: claims.name || claims.preferred_username || '', upn: (claims.preferred_username || '').toLowerCase() };
+    var a = { at: j.access_token, exp: Date.now() + (Number(j.expires_in) || 3600) * 1000, rt: j.refresh_token || (prev && prev.rt), acct: acct };
+    lsSet(AUTH_KEY, a);
+    lsSet(SILENT_KEY, null);
+    return a;
+  }
+
+  function tokenRequest(params) {
+    params.client_id = CFG.clientId;
+    params.scope = SCOPES;
+    return fetch(authority() + 'token', {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params).toString()
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok || !j.access_token) throw err(j.error || 'token_error', j.error_description || ('HTTP ' + r.status), r.status);
+        return j;
+      });
+    });
+  }
+
+  // Da chiamare all'avvio: completa il login se l'URL contiene ?code=… oppure ?error=…
+  // Restituisce { done:true } se ha completato un login, { error } se Microsoft ha restituito un errore, null altrimenti.
+  function handleRedirect() {
+    var q = new URLSearchParams(location.search);
+    if (!q.has('code') && !q.has('error')) return Promise.resolve(null);
+    var pk = lsGet(PKCE_KEY); lsSet(PKCE_KEY, null);
+    history.replaceState(null, '', redirectUri() + location.hash);
+    if (q.has('error')) {
+      var e = q.get('error');
+      return Promise.resolve({ error: e, description: q.get('error_description') || '', silent: !!(pk && pk.silent) });
+    }
+    if (!pk || pk.s !== q.get('state')) return Promise.resolve({ error: 'state_mismatch', description: 'Risposta di login non attesa: riprova.' });
+    return tokenRequest({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: redirectUri(), code_verifier: pk.v })
+      .then(function (j) {
+        var prev = auth();
+        var a = saveTokens(j, null);
+        // Account diverso da quello precedente: le cache legate all'utente non valgono più
+        if (prev && prev.acct && a.acct && prev.acct.oid !== a.acct.oid) { lsSet(ITEM_KEY, null); }
+        return { done: true, account: a.acct, switched: !!(prev && prev.acct && prev.acct.oid && prev.acct.oid !== a.acct.oid) };
+      })
+      .catch(function (e) { return { error: e.code || 'token_error', description: e.message }; });
+  }
+
+  var refreshing = null;
+  function getToken(force) {
+    var a = auth();
+    if (!a || !a.rt) return Promise.reject(err('signed_out', 'Accesso non effettuato'));
+    if (a.expired) return Promise.reject(err('expired', 'Sessione scaduta'));
+    if (!force && a.at && a.exp - 120000 > Date.now()) return Promise.resolve(a.at);
+    if (!refreshing) {
+      refreshing = tokenRequest({ grant_type: 'refresh_token', refresh_token: a.rt })
+        .then(function (j) { return saveTokens(j, a).at; })
+        .catch(function (e) {
+          // invalid_grant / interaction_required: refresh token scaduto (24 h per le SPA) o revocato
+          if (e.status === 400 || e.status === 401) { a.expired = true; lsSet(AUTH_KEY, a); throw err('expired', 'Sessione scaduta'); }
+          throw e.code ? e : err('offline', 'Rete non disponibile');
+        })
+        .then(function (t) { refreshing = null; return t; }, function (e) { refreshing = null; throw e; });
+    }
+    return refreshing;
+  }
+
+  function logout() { [AUTH_KEY, PKCE_KEY, ITEM_KEY, SILENT_KEY].forEach(function (k) { lsSet(k, null); }); }
+
+  // ── Microsoft Graph ──
+  // opts: { method, body (oggetto → JSON, stringa → testo), type, raw (restituisce Response), keepalive }
+  function graph(path, opts, _try) {
+    opts = opts || {}; _try = _try || 0;
+    return getToken(_try === 1).then(function (tok) {
+      var h = { Authorization: 'Bearer ' + tok };
+      var body = opts.body;
+      if (body !== undefined && typeof body !== 'string') { body = JSON.stringify(body); h['Content-Type'] = 'application/json'; }
+      else if (body !== undefined) h['Content-Type'] = opts.type || 'application/json';
+      return fetch(path.indexOf('https://') === 0 ? path : GRAPH + path, { method: opts.method || 'GET', headers: h, body: body, keepalive: !!opts.keepalive })
+        .catch(function () { throw err('offline', 'Rete non disponibile'); });
+    }).then(function (r) {
+      if (r.status === 401 && _try === 0) return graph(path, opts, 1);
+      if ((r.status === 429 || r.status === 503 || r.status === 504) && _try < 3) {
+        var wait = Math.min(30, Number(r.headers.get('Retry-After')) || (2 << _try)) * 1000;
+        return sleep(wait).then(function () { return graph(path, opts, _try + 2); });
+      }
+      if (opts.raw) return r;
+      if (!r.ok) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          var e = j.error || {}; throw err(e.code || 'http_' + r.status, (e.message || ('HTTP ' + r.status)) + ' [' + (opts.method || 'GET') + ' ' + path.split('?')[0] + ']', r.status);
+        });
+      }
+      if (r.status === 204) return null;
+      var ct = r.headers.get('Content-Type') || '';
+      return ct.indexOf('json') >= 0 ? r.json() : r.text();
+    });
+  }
+  function encPath(p) { return p.split('/').map(encodeURIComponent).join('/'); }
+
+  // Legge un file JSON di un drive ('/me/drive' o '/sites/{id}/drive'); null se non esiste.
+  function readJson(drive, path) {
+    return graph(drive + '/root:/' + encPath(path) + ':/content', { raw: true }).then(function (r) {
+      if (r.status === 404) return null;
+      if (!r.ok) throw err('http_' + r.status, 'Lettura di ' + path + ' non riuscita (HTTP ' + r.status + ')', r.status);
+      return r.text().then(function (t) { try { return JSON.parse(t); } catch (e) { throw err('bad_json', path + ' non è un JSON valido'); } });
+    });
+  }
+  // Crea le cartelle mancanti di un percorso (ignora quelle già esistenti).
+  function ensureFolders(drive, folderPath) {
+    var parts = folderPath.split('/').filter(Boolean), chain = Promise.resolve(), cur = '';
+    parts.forEach(function (name) {
+      var parent = cur; cur = cur ? cur + '/' + name : name;
+      chain = chain.then(function () {
+        var url = drive + (parent ? '/root:/' + encPath(parent) + ':/children' : '/root/children');
+        return graph(url, { method: 'POST', body: { name: name, folder: {}, '@microsoft.graph.conflictBehavior': 'fail' } })
+          .catch(function (e) { if (e.status !== 409) throw e; });
+      });
+    });
+    return chain;
+  }
+  // Scrive (o sostituisce) un file JSON; crea le cartelle se mancano.
+  function writeJson(drive, path, obj, opts) {
+    var url = drive + '/root:/' + encPath(path) + ':/content';
+    var body = JSON.stringify(obj);
+    var put = function () { return graph(url, { method: 'PUT', body: body, type: 'application/json', keepalive: opts && opts.keepalive && body.length < 60000 }); };
+    return put().catch(function (e) {
+      if (e.status !== 404 && e.status !== 409) throw e;
+      var dir = path.split('/').slice(0, -1).join('/');
+      return ensureFolders(drive, dir).then(put);
+    });
+  }
+
+  // ── OneDrive personale: progressi ──
+  function readProgress() { return readJson('/me/drive', CFG.progressFile); }
+  function writeProgress(obj, opts) { return writeJson('/me/drive', CFG.progressFile, obj, opts); }
+
+  // ── Sito SharePoint ──
+  function siteId() {
+    var key = CFG.spHost + CFG.spSitePath, c = lsGet(SITE_KEY);
+    if (c && c.key === key) return Promise.resolve(c.id);
+    var path = CFG.spSitePath.charAt(0) === '/' ? CFG.spSitePath : '/' + CFG.spSitePath;
+    return graph('/sites/' + CFG.spHost + ':' + encPath(path)).then(function (s) { lsSet(SITE_KEY, { key: key, id: s.id }); return s.id; });
+  }
+  function siteDrive() { return siteId().then(function (id) { return '/sites/' + id + '/drive'; }); }
+  function listBase() { return siteId().then(function (id) { return '/sites/' + id + '/lists/' + encodeURIComponent(CFG.usersList); }); }
+  function pageAll(url, acc) {
+    acc = acc || [];
+    return graph(url).then(function (j) {
+      acc = acc.concat(j.value || []);
+      return j['@odata.nextLink'] ? pageAll(j['@odata.nextLink'], acc) : acc;
+    });
+  }
+
+  // Riepilogo per l'admin: un elemento dell'elenco per utente (Title = indirizzo, Nome, Dati = JSON).
+  // L'elenco usa le autorizzazioni "solo elementi propri": ogni utente vede e modifica solo il suo.
+  function upsertSummary(summary) {
+    var acct = account(); if (!acct) return Promise.reject(err('signed_out'));
+    var fields = { Title: acct.upn, Nome: acct.name, Dati: JSON.stringify(summary) };
+    return listBase().then(function (base) {
+      var cached = lsGet(ITEM_KEY);
+      var findOrCreate = function () {
+        return pageAll(base + '/items?$expand=fields($select=Title)&$top=200').then(function (items) {
+          var mine = items.filter(function (it) { return it.fields && String(it.fields.Title || '').toLowerCase() === acct.upn; })[0];
+          if (mine) return mine.id;
+          return graph(base + '/items', { method: 'POST', body: { fields: fields } }).then(function (it) { return it.id; });
+        }).then(function (id) { lsSet(ITEM_KEY, { oid: acct.oid, id: id }); return id; });
+      };
+      var idP = cached && cached.oid === acct.oid ? Promise.resolve(cached.id) : findOrCreate();
+      return idP.then(function (id) {
+        return graph(base + '/items/' + id + '/fields', { method: 'PATCH', body: fields }).catch(function (e) {
+          if (e.status !== 404) throw e;
+          lsSet(ITEM_KEY, null);   // elemento cancellato dall'admin: lo si ricrea
+          return findOrCreate().then(function (id2) { return graph(base + '/items/' + id2 + '/fields', { method: 'PATCH', body: fields }); });
+        });
+      });
+    });
+  }
+  // Solo admin: tutti gli elementi dell'elenco.
+  function listSummaries() {
+    return listBase().then(function (base) {
+      return pageAll(base + '/items?$expand=fields($select=Title,Nome,Dati)&$top=500');
+    }).then(function (items) {
+      return items.map(function (it) {
+        var f = it.fields || {}, d = null;
+        try { d = JSON.parse(f.Dati || 'null'); } catch (e) {}
+        return { id: it.id, upn: String(f.Title || '').toLowerCase(), name: f.Nome || f.Title || '', data: d, modified: it.lastModifiedDateTime };
+      });
+    });
+  }
+
+  // ── Domande della community: un file per autore ──
+  function readCommunity() {
+    return siteDrive().then(function (drive) {
+      return graph(drive + '/root:/' + encPath(CFG.communityFolder) + ':/children?$select=id,name,lastModifiedDateTime&$top=500', { raw: true })
+        .then(function (r) {
+          if (r.status === 404) return [];
+          if (!r.ok) throw err('http_' + r.status, 'Lettura della cartella community non riuscita', r.status);
+          return r.json().then(function (j) { return (j.value || []).filter(function (f) { return /\.json$/i.test(f.name); }); });
+        })
+        .then(function (files) {
+          var out = [], i = 0;
+          var worker = function () {
+            if (i >= files.length) return Promise.resolve();
+            var f = files[i++];
+            return graph(drive + '/items/' + f.id + '/content', { raw: true })
+              .then(function (r) { return r.ok ? r.text() : null; })
+              .then(function (t) {
+                var j = null; try { j = JSON.parse(t); } catch (e) {}
+                if (j && Array.isArray(j.qs)) out.push({ owner: f.name.replace(/\.json$/i, ''), author: String(j.author || ''), qs: j.qs });
+              }, function () {})
+              .then(worker);
+          };
+          return Promise.all([worker(), worker(), worker(), worker()]).then(function () { return out; });
+        });
+    });
+  }
+  function writeMyCommunity(qs) {
+    var acct = account(); if (!acct) return Promise.reject(err('signed_out'));
+    return siteDrive().then(function (drive) {
+      return writeJson(drive, CFG.communityFolder + '/' + acct.oid + '.json', { v: 1, author: acct.name, upn: acct.upn, updated: new Date().toISOString(), qs: qs });
+    });
+  }
+  function readModeration() { return siteDrive().then(function (d) { return readJson(d, CFG.moderationFile); }).then(function (j) { return j && Array.isArray(j.hidden) ? j : { hidden: [] }; }); }
+  function writeModeration(obj) { return siteDrive().then(function (d) { return writeJson(d, CFG.moderationFile, obj); }); }
+
+  function isAdmin() {
+    var a = account();
+    return !!a && (CFG.admins || []).map(function (x) { return String(x).toLowerCase(); }).indexOf(a.upn) >= 0;
+  }
+
+  window.Cloud = {
+    cfg: CFG, configured: configured, spConfigured: spConfigured, redirectUri: redirectUri,
+    login: login, logout: logout, handleRedirect: handleRedirect, trySilentLogin: trySilentLogin,
+    signedIn: signedIn, expired: expired, account: account, isAdmin: isAdmin, getToken: getToken, graph: graph,
+    readProgress: readProgress, writeProgress: writeProgress,
+    upsertSummary: upsertSummary, listSummaries: listSummaries,
+    readCommunity: readCommunity, writeMyCommunity: writeMyCommunity, readModeration: readModeration, writeModeration: writeModeration,
+    hash: hash
+  };
+})();

@@ -9,6 +9,8 @@ PWA mobile-first per lo studio della certificazione **Appian Certified Associate
 - 🏆 **Simulatore d'esame** — 60 domande pesate per dominio, 60 minuti, soglia 73% (formato della pagina ufficiale), risultato per dominio
 - 👥 **Tab SHARE** — aggiungi domande che ricordi dall'esame reale
 - 🤖 **AI Tutor** — knowledge base locale offline + API Anthropic opzionale
+- ☁️ **Microsoft 365** (opzionale) — login aziendale, progressi sincronizzati su OneDrive tra più dispositivi, domande condivise tra colleghi su SharePoint
+- 🛠️ **AppianPath Admin** (`/admin/`) — app separata per l'amministratore: progressi, tempo di studio, errori frequenti, simulazioni, moderazione delle domande, export CSV
 - 📱 **Installabile** come PWA su Android/Desktop (e iOS da "Aggiungi a Home"), funziona offline, si aggiorna da sola
 
 ---
@@ -56,7 +58,7 @@ Poi apri: [http://localhost:3456/](http://localhost:3456/)
 npm test
 ```
 
-Esegue 47 check headless: tutti i tab dell'app, logica d'esame, migrazione dei progressi, build aggiornata, service worker, uso offline e avviso di nuova versione (richiede Playwright installato).
+Esegue 83 check headless: tutti i tab dell'app, logica d'esame, migrazione dei progressi, build aggiornata, service worker, uso offline, avviso di nuova versione e, con un Microsoft 365 simulato, login, sincronizzazione tra due dispositivi, scadenza della sessione e pannello admin (richiede Playwright installato).
 
 ---
 
@@ -68,13 +70,20 @@ content.js             # Dati e versione dell'app (GENERATO da tools/build_conte
 sw.js                  # Service worker (GENERATO da tools/sw.template.js)
 manifest.webmanifest   # Manifest PWA (nome, colori, icone)
 icons/                 # Icone 192/512, maskable e apple-touch (da tools/make_icons.js)
+config.js              # Configurazione Microsoft 365 (unico file da compilare per il vostro tenant)
+cloud.js               # Login Microsoft (PKCE) e Microsoft Graph: OneDrive, SharePoint
+admin/                 # AppianPath Admin, app separata per l'amministratore
 appian-cert-pwa.html   # Reindirizza a index.html (vecchio indirizzo)
 content-src/           # Fonte dei contenuti (capitoli, domande, traguardi)
-tools/                 # build_content.py, sw.template.js, icon.svg, make_icons.js
+tools/                 # build_content.py, sw.template.js, icon.svg, make_icons.js, mock-m365.js (solo test)
 verify.js              # Suite test Playwright
 screenshots/           # Screenshot generati dai test
 appian-cert-app.jsx    # Bozza React originale (riferimento)
 ```
+
+## Collegamento a Microsoft 365
+
+Finché `config.js` è vuoto l'app funziona solo in locale. Per attivare login, sincronizzazione e pannello admin servono una registrazione in Entra ID (piattaforma SPA, permessi delegati `Files.ReadWrite` e `Sites.ReadWrite.All` con consenso amministratore), un sito SharePoint con l'elenco `AppianPath_Utenti` (colonne `Nome` e `Dati`, permessi "solo elementi propri") e la cartella `AppianPath/community`. Poi si compila `config.js` e si pubblica.
 
 ## Pubblicare un aggiornamento
 

@@ -2,7 +2,8 @@
    Ogni rilascio cambia VERSION: il browser vede un sw.js diverso, installa la nuova versione
    e l'app mostra l'avviso "Nuova versione disponibile". */
 const VERSION = '__VERSION__';
-const CACHE = 'appianpath-' + VERSION;
+const PREFIX = '__PREFIX__';
+const CACHE = PREFIX + VERSION;
 const FONT_CACHE = 'appianpath-fonts';
 const ASSETS = __ASSETS__;
 
@@ -15,7 +16,11 @@ self.addEventListener('install', function (e) {
 
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k.indexOf('appianpath-') === 0 && k !== CACHE && k !== FONT_CACHE; })
+    // Ogni app (studio e admin) cancella solo le proprie cache vecchie
+    return Promise.all(keys.filter(function (k) {
+      if (k === CACHE || k === FONT_CACHE || k.indexOf(PREFIX) !== 0) return false;
+      return PREFIX !== 'appianpath-' || k.indexOf('appianpath-admin-') !== 0;
+    })
       .map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
@@ -44,7 +49,7 @@ self.addEventListener('fetch', function (e) {
   e.respondWith(caches.match(req, { ignoreSearch: req.mode === 'navigate' }).then(function (hit) {
     if (hit) return hit;
     return fetch(req).catch(function () {
-      if (req.mode === 'navigate') return caches.match('./index.html');
+      if (req.mode === 'navigate') return caches.match('./index.html');  // relativo alla cartella del service worker
       return Response.error();
     });
   }));
