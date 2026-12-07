@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#2A327C"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="KP Academy"/>
+<meta name="description" content="KP Academy: percorsi di studio per certificazioni Appian e onboarding sui progetti"/>
+<link rel="manifest" href="manifest.webmanifest"/>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png"/>
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
+<title>KP Academy</title>
+<link rel="stylesheet" href="theme.css"/>
+<script>/* tema: Automatico (segue il sistema) / Chiaro / Scuro, salvato in apc_theme */(function(){var m=matchMedia('(prefers-color-scheme: dark)');function t(){return localStorage.getItem('apc_theme')||'auto';}function a(){var v=t(),d=v==='dark'||(v==='auto'&&m.matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');var c=document.querySelector('meta[name=theme-color]');if(c)c.setAttribute('content',d?'#0D1030':'#2A327C');}a();if(m.addEventListener)m.addEventListener('change',a);window.themePref=t;window.setTheme=function(v){localStorage.setItem('apc_theme',v);a();};})();</script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.5;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font-family:inherit}
+#app{height:100%;display:flex;flex-direction:column;max-width:480px;margin:0 auto;overflow:hidden;background:var(--bg)}
+.screen{flex:1;overflow-y:auto;overflow-x:hidden;padding:16px 16px 104px;display:none;flex-direction:column;gap:16px;scroll-behavior:smooth}
+.screen.active{display:flex;animation:fu .22s var(--ease)}
+.screen::-webkit-scrollbar{width:4px}
+.screen::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+/* intestazione */
+.hdr{background:var(--hdr-bg);color:var(--hdr-text);padding:10px 16px;min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0;padding-top:max(10px,env(safe-area-inset-top))}
+.hdr-logo{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:var(--kp-mint);flex-shrink:0}
+.hdr-logo svg{width:24px;height:24px}
+.hdr-c{font-size:17px;font-weight:800;letter-spacing:-.01em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:13px;padding:6px 11px;border-radius:99px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
+.pill-xp{background:var(--kp-yellow);color:var(--kp-navy)}
+.pill-s{background:rgba(255,255,255,.14);color:#fff}
+/* barra di navigazione */
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--nav-bg);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:6px 4px max(8px,env(safe-area-inset-bottom));z-index:100;box-shadow:0 -4px 16px rgba(18,21,48,.06)}
+.nb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:none;cursor:pointer;min-width:52px;min-height:52px;padding:2px 2px;color:var(--muted);font-size:11px;font-weight:600;transition:color .2s;flex:1;border-radius:12px}
+.nb svg{width:52px;height:30px;padding:4px 14px;stroke-width:1.9;border-radius:99px;transition:background-color .2s var(--ease)}
+.nb.on{color:var(--accent);font-weight:700}
+.nb.on svg{background:var(--accent-soft)}
+/* card e bottoni */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:var(--shadow);transition:transform .15s var(--ease),border-color .2s,box-shadow .2s}
+.ca{border-color:var(--accent)!important}
+.cb{border-color:var(--blue)!important}
+.cg{border-color:var(--green)!important}
+.cp{border-color:var(--purple)!important}
+.tap{cursor:pointer}
+@media (hover:hover){.tap:hover{box-shadow:var(--shadow-lg);transform:translateY(-1px)}}
+.tap:active{transform:scale(.985)}
+.hero{background:var(--hero-bg)!important;border-color:transparent!important;color:#fff}
+.hero .cm,.hero .f12,.hero .f13{color:rgba(255,255,255,.82)!important}
+.hero .divx{background:rgba(255,255,255,.18)}
+.hero .prog{background:rgba(255,255,255,.18)}
+.hero .prog-f{background:var(--kp-mint)}
+.cta{background:color-mix(in srgb,var(--kp-mint) 16%,var(--bg2))!important;border-color:color-mix(in srgb,var(--kp-mint) 70%,var(--bg2))!important}
+.btn{font-size:15px;font-weight:700;letter-spacing:0;border:none;border-radius:12px;padding:12px 20px;min-height:48px;cursor:pointer;transition:transform .12s var(--ease),filter .15s,background-color .15s;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;line-height:1.25;text-align:center}
+.btn:active{transform:scale(.98)}
+@media (hover:hover){.btn:hover{filter:brightness(1.08)}}
+.btn[disabled]{opacity:.5;cursor:default}
+.bp{background:var(--accent);color:var(--on-accent)}
+.bo{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.bs{background:var(--bg3);color:var(--text);border:1px solid var(--border)}
+.bg{background:var(--green);color:var(--on-green)}
+.bb{background:var(--blue);color:var(--on-blue)}
+.bsm{padding:10px 16px;min-height:44px;font-size:14px;width:auto}
+.ib{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:44px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg2);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.ib.ok{background:color-mix(in srgb,var(--green) 12%,var(--bg2));border-color:var(--green);color:var(--green)}
+.ib.acc{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.ib.del{background:color-mix(in srgb,var(--red) 10%,var(--bg2));border-color:color-mix(in srgb,var(--red) 40%,var(--bg2));color:var(--red)}
+.prog{background:var(--bg4);border-radius:99px;height:8px;overflow:hidden}
+.prog-f{height:100%;border-radius:99px;background:var(--accent);transition:width .5s var(--ease)}
+.tag{white-space:nowrap;display:inline-flex;align-items:center;gap:4px;font-size:11px;letter-spacing:.4px;padding:4px 9px;border-radius:99px;text-transform:uppercase;font-weight:700;line-height:1.2}
+.to{background:var(--accent-soft);color:var(--accent)}
+.tb{background:color-mix(in srgb,var(--blue) 12%,var(--bg2));color:var(--blue)}
+.tg{background:color-mix(in srgb,var(--green) 12%,var(--bg2));color:var(--green)}
+.tm{background:var(--bg3);color:var(--muted)}
+.tp{background:color-mix(in srgb,var(--purple) 12%,var(--bg2));color:var(--purple)}
+/* quiz */
+.qopt{background:var(--bg2);border:1.5px solid var(--border2);border-radius:12px;padding:12px 14px;min-height:52px;cursor:pointer;margin-bottom:10px;font-size:15px;line-height:1.45;color:var(--text);transition:border-color .15s,background-color .15s,transform .12s var(--ease);text-align:left;width:100%;display:flex;align-items:center;gap:12px}
+@media (hover:hover){.qopt:not([disabled]):hover{border-color:var(--accent);background:var(--accent-soft)}}
+.qopt:active:not([disabled]){transform:scale(.99)}
+.qopt.correct{border-color:var(--green)!important;background:color-mix(in srgb,var(--green) 12%,var(--bg2))!important;color:var(--text)!important}
+.qopt.wrong{border-color:var(--red)!important;background:color-mix(in srgb,var(--red) 10%,var(--bg2))!important;color:var(--text)!important}
+.qopt.correct .qkey{background:var(--green);color:var(--on-green)}
+.qopt.wrong .qkey{background:var(--red);color:var(--on-red)}
+.qopt.sel{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.qopt.sel .qkey{background:var(--accent);color:var(--on-accent)}
+.qopt[disabled]{cursor:default}
+.qkey{font-size:13px;font-weight:700;color:var(--text2);background:var(--bg3);min-width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;transition:background-color .15s,color .15s}
+.qtext{font-size:16px;font-weight:700;margin-bottom:16px;line-height:1.5;color:var(--text)}
+/* avvisi */
+.alg,.alr,.alb,.alo{border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.55;color:var(--text);border:1px solid;border-left-width:4px}
+.alg{background:color-mix(in srgb,var(--green) 9%,var(--bg2));border-color:color-mix(in srgb,var(--green) 35%,var(--bg2));border-left-color:var(--green)}
+.alr{background:color-mix(in srgb,var(--red) 8%,var(--bg2));border-color:color-mix(in srgb,var(--red) 35%,var(--bg2));border-left-color:var(--red)}
+.alb{background:color-mix(in srgb,var(--blue) 8%,var(--bg2));border-color:color-mix(in srgb,var(--blue) 30%,var(--bg2));border-left-color:var(--blue)}
+.alo{background:color-mix(in srgb,var(--kp-yellow) 18%,var(--bg2));border-color:color-mix(in srgb,var(--amber) 35%,var(--bg2));border-left-color:var(--amber)}
+/* testo delle lezioni */
+.lb{font-size:16px;line-height:1.7;color:var(--text)}
+.lb h4{font-size:18px;color:var(--text);margin:22px 0 8px;font-weight:800;letter-spacing:-.01em}
+.lb p{margin-bottom:12px}
+.lb ul,.lb ol{padding-left:22px;margin-bottom:12px}
+.lb li{margin-bottom:6px}
+.lb a{color:var(--accent);text-underline-offset:2px}
+.lb code{font-family:var(--mono);font-size:13px;background:var(--accent-soft);padding:2px 6px;border-radius:6px;color:var(--accent)}
+.lb strong{color:var(--text);font-weight:700}
+.lb pre{font-family:var(--mono);font-size:13px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 14px;overflow-x:auto;white-space:pre;margin:8px 0 14px;color:var(--text);line-height:1.55}
+.lb pre code{background:none;padding:0;color:inherit}
+.lb .tip{background:color-mix(in srgb,var(--blue) 8%,var(--bg2));border-left:4px solid var(--blue);padding:12px 14px;border-radius:0 10px 10px 0;margin:12px 0;font-size:15px;color:var(--text)}
+.lb .warn{background:color-mix(in srgb,var(--kp-yellow) 18%,var(--bg2));border-left:4px solid var(--amber);padding:12px 14px;border-radius:0 10px 10px 0;margin:12px 0;font-size:15px;color:var(--text)}
+.upd{position:fixed;left:12px;right:12px;bottom:84px;max-width:456px;margin:0 auto;z-index:200;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg2);border:1px solid var(--accent);border-radius:14px;padding:10px 12px;font-size:14px;box-shadow:var(--shadow-lg);animation:fu .25s var(--ease)}
+.upd .btn{width:auto}
+/* roadmap */
+.rm-dot{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;border:2px solid var(--border2);background:var(--bg2);color:var(--text2);flex-shrink:0;font-variant-numeric:tabular-nums}
+.rm-dot.done{background:var(--green);border-color:var(--green);color:var(--on-green)}
+.rm-dot.active{background:var(--accent);border-color:var(--accent);color:var(--on-accent);box-shadow:0 0 0 5px var(--accent-soft)}
+.rmd{width:2px;background:var(--border);margin:4px 0;flex:1;border-radius:2px}
+.rmd.done{background:var(--green)}
+/* traguardi */
+.ach-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ach-item{background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:12px 8px;text-align:center}
+.ach-item.earned{border-color:var(--earned-border);background:var(--earned-bg)}
+.ach-icon{font-size:28px;margin-bottom:6px;filter:grayscale(1) opacity(.35)}
+.ach-item.earned .ach-icon{filter:none}
+.ach-name{font-size:11px;font-weight:600;color:var(--muted);line-height:1.3}
+.ach-item.earned .ach-name{color:var(--text)}
+/* tutor AI */
+.ai-b{background:var(--bg3);border:1px solid var(--border);border-radius:16px 16px 16px 4px;padding:12px 14px;font-size:15px;line-height:1.6;color:var(--text);max-width:92%;white-space:pre-wrap}
+.ai-u{background:var(--accent);border-color:var(--accent);color:var(--on-accent);border-radius:16px 16px 4px 16px;margin-left:auto;max-width:85%}
+.ai-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:tp .9s infinite;display:inline-block;margin:0 2px}
+.ai-dot:nth-child(2){animation-delay:.2s}
+.ai-dot:nth-child(3){animation-delay:.4s}
+@keyframes tp{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+.ai-inp{flex:1;background:var(--bg2);border:1.5px solid var(--border2);border-radius:24px;padding:10px 16px;min-height:48px;color:var(--text);font-size:16px;outline:none;min-width:0}
+.ai-inp:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.ai-send{background:var(--accent);border:none;border-radius:24px;min-width:48px;min-height:48px;padding:0 16px;color:var(--on-accent);cursor:pointer;font-weight:700;flex-shrink:0;font-size:18px}
+/* notifiche */
+#tc{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:999;display:flex;flex-direction:column;gap:8px;pointer-events:none;width:calc(100% - 32px);max-width:448px}
+.toast{background:var(--bg2);color:var(--text);border:1px solid var(--border);border-left-width:4px;border-radius:12px;padding:12px 16px;font-size:14px;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow-lg);animation:tsi .25s var(--ease)}
+.toast.hide{animation:tso .25s ease forwards}
+@keyframes tsi{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes tso{to{opacity:0;transform:translateY(-12px)}}
+/* finestra in basso */
+.mbg{position:fixed;inset:0;background:var(--scrim);z-index:200;display:none;align-items:flex-end;justify-content:center}
+.mbg.open{display:flex;animation:fi .2s ease}
+.modal{background:var(--bg2);color:var(--text);border-radius:24px 24px 0 0;padding:20px 20px max(24px,env(safe-area-inset-bottom));width:100%;max-width:480px;max-height:88vh;overflow-y:auto;animation:su .28s var(--ease);box-shadow:var(--shadow-lg)}
+.mh{width:40px;height:4px;background:var(--border2);opacity:.5;border-radius:2px;margin:0 auto 18px}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+@keyframes su{from{transform:translateY(40px);opacity:.4}to{transform:translateY(0);opacity:1}}
+/* statistiche */
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sb{background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:14px;text-align:center}
+.sn{font-size:28px;color:var(--accent);line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.sl{font-size:11px;color:var(--muted);margin-top:4px;letter-spacing:.5px;font-weight:600;text-transform:uppercase}
+.divx{height:1px;background:var(--border);margin:14px 0}
+.row{display:flex;align-items:center;gap:10px}
+.row-bet{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.stit{font-size:12px;color:var(--muted);letter-spacing:.8px;text-transform:uppercase;margin-bottom:2px;font-weight:700}
+.h1{font-size:26px;font-weight:800;line-height:1.15;letter-spacing:-.02em}
+.h2{font-size:20px;font-weight:800;line-height:1.25;letter-spacing:-.01em}
+.h3{font-size:17px;font-weight:700;line-height:1.3}
+.tc{text-align:center}
+.cm{color:var(--muted)}.f11{font-size:12px}.f12{font-size:13px}.f13{font-size:14px}.f14{font-size:15px}
+.mt4{margin-top:4px}.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}
+.mb4{margin-bottom:4px}.mb6{margin-bottom:6px}.mb8{margin-bottom:8px}.mb12{margin-bottom:12px}.mb16{margin-bottom:16px}
+.timer{font-size:26px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+.danger{color:var(--red)!important;animation:bl 1s infinite}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:.55}}
+.fade{animation:fu .25s var(--ease)}
+@keyframes fu{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.big-score{font-size:52px;font-weight:800;margin:14px 0;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.ci{background:var(--bg2);border:1.5px solid var(--border2);border-radius:12px;padding:12px 14px;min-height:48px;color:var(--text);font-size:16px;outline:none;width:100%;resize:vertical;display:block}
+.ci:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.ci::placeholder,.ai-inp::placeholder{color:var(--muted)}
+.ans-sel{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ans-btn{background:var(--bg2);border:1.5px solid var(--border2);border-radius:12px;min-height:48px;padding:10px 0;font-size:16px;font-weight:700;cursor:pointer;color:var(--text);transition:all .15s}
+.ans-btn.sel{border-color:var(--green)!important;background:color-mix(in srgb,var(--green) 12%,var(--bg2))!important;color:var(--green)!important}
+.ctag{display:inline-flex;align-items:center;gap:4px;font-size:11px;letter-spacing:.4px;padding:4px 9px;border-radius:99px;background:color-mix(in srgb,var(--purple) 12%,var(--bg2));color:var(--purple);font-weight:700}
+/* aspetto (tema) */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--bg3);border-radius:12px;padding:4px}
+.seg button{min-height:44px;border:none;border-radius:9px;background:none;color:var(--text2);font-size:14px;font-weight:600;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--bg2);color:var(--accent);font-weight:700;box-shadow:var(--shadow)}
+html[data-theme=dark] .seg button[aria-pressed=true]{background:var(--bg4)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hdr">
+    <span class="hdr-logo" role="img" aria-label="KP Academy"><svg viewBox="0 0 24 24" fill="none" stroke="#2A327C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17.5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><path d="M7.7 15.9l2.6-2.3M13.7 10.4l2.4-2"/><circle cx="18" cy="6.5" r="3" fill="#2A327C"/></svg></span>
+    <span class="hdr-c" id="hdr-t">KP Academy</span>
+    <div class="row" style="gap:6px">
+      <span class="pill pill-s" id="sp">&#128293;0</span>
+      <span class="pill pill-xp" id="xp">0 XP</span>
+    </div>
+  </div>
+  <div class="screen active" id="s-home"></div>
+  <div class="screen" id="s-road"></div>
+  <div class="screen" id="s-learn"></div>
+  <div class="screen" id="s-ai"></div>
+  <div class="screen" id="s-exam"></div>
+  <div class="screen" id="s-contrib"></div>
+  <nav class="nav">
+    <button class="nb on" data-t="home" onclick="go('home')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Home
+    </button>
+    <button class="nb" data-t="road" onclick="go('road')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>Percorso
+    </button>
+    <button class="nb" data-t="learn" onclick="go('learn')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>Studio
+    </button>
+    <button class="nb" data-t="ai" onclick="go('ai')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>Tutor
+    </button>
+    <button class="nb" data-t="exam" onclick="go('exam')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>Esame
+    </button>
+    <button class="nb" data-t="contrib" onclick="go('contrib')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>Condividi
+    </button>
+  </nav>
+</div>
+<div id="tc"></div>
+<div class="mbg" id="mbg" onclick="if(event.target===this)cM()">
+  <div class="modal"><div class="mh"></div><div id="mb"></div></div>
+</div>
+<script src="config.js"></script>
+<script src="cloud.js"></script>
+<script src="content.js"></script>
+<script>
+
+// PERCORSI — catalogo generato da tools/build_content.py (content-src/courses/<id>/) in content.js.
+// Ogni percorso (certificazione o onboarding) ha capitoli, quiz, traguardi e, se previsto, l'esame.
+// Il percorso attivo si sceglie dalla Home; cambiarlo ricarica l'app con i dati di quel percorso.
+const CATALOG = window._CATALOG;
+// Nome dell'app: config.js → appName
+const APP_NAME = (window.APPIANPATH_CONFIG || {}).appName || 'KP Academy';
+document.title = APP_NAME;
+const COURSE_IDS = Object.keys(CATALOG).sort(function(a,b){return (CATALOG[a].order||99)-(CATALOG[b].order||99)||a.localeCompare(b);});
+// Percorsi assegnati dall'admin (copia locale, aggiornata a ogni sincronizzazione)
+function myAssign(){try{return (JSON.parse(localStorage.getItem('apc_assign')||'[]')||[]).filter(function(a){return CATALOG[a.course];});}catch(e){return [];}}
+const CID=(function(){
+  const c=localStorage.getItem('apc_course');if(c&&CATALOG[c])return c;
+  const a=myAssign();return a.length?a[0].course:COURSE_IDS[0];
+})();
+const COURSE = CATALOG[CID];
+const _D = COURSE;
+const CONTENT = _D.CONTENT;
+const CH = _D.CHAPTERS;
+const EXAM = _D.EXAM;
+const ACHS_DEF = _D.ACHS;
+// Esame del percorso (null = percorso senza simulazione). Associate Developer: 60 domande, 60 minuti, soglia 73% (pagina ufficiale)
+const XC = COURSE.exam || null;
+const EXAM_N=XC?XC.n:0, EXAM_SEC=XC?XC.sec:0, PASS=XC?XC.pass:0;
+// Chiavi locali per percorso: Associate Developer ('acd') mantiene quelle storiche
+function ckey(base){return CID==='acd'?base:base+'_'+CID;}
+// Chiave delle statistiche per capitolo: dominio d'esame se il percorso ha l'esame, altrimenti numero del capitolo
+function statKey(ch){return XC?ch.dom:ch.id;}
+function setCourse(id){
+  if(!CATALOG[id]||id===CID){cM();return;}
+  if(typeof flushProgress==='function')flushProgress();
+  try{localStorage.setItem('apc_course',id);}catch(e){}
+  location.reload();
+}
+const EXCH = CH.filter(function(c){return !c.extra;});
+
+// STATE
+const SK=ckey('apc_v9');
+function newS(){return{xp:0,streak:0,lastActive:null,ls:[],ch:[],earned:[],pq:0,ea:0,ep:false,gd:null,gDone:false,notif:false,
+  lt:{},ct:{},tm:{},er:{},da:{},ex:[],uqDel:[]};}
+// Campi aggiunti per sincronizzazione e statistiche (vale anche per progressi salvati da versioni precedenti):
+// lt/ct = data di completamento di lezioni/capitoli; tm = secondi di studio per dispositivo e giorno;
+// er = errori per domanda (per dispositivo); da = [corrette, totali] per dominio (per dispositivo);
+// ex = storico simulazioni; uqDel = domande community proprie eliminate.
+function normS(o){const n=newS();Object.keys(n).forEach(function(k){if(o[k]===undefined||o[k]===null)o[k]=n[k];});return o;}
+const DEV=(function(){let d=localStorage.getItem('apc_dev');if(!d){d=Math.random().toString(36).slice(2,10);try{localStorage.setItem('apc_dev',d);}catch(e){}}return d;})();
+function dayKey(t){const d=t?new Date(t):new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function loadS(){
+  try{const d=localStorage.getItem(SK);if(d)return normS(JSON.parse(d));}catch(e){}
+  // Migrazione da apc_v8: i capitoli sono stati riorganizzati sui 7 domini ufficiali,
+  // quindi lezioni e capitoli ripartono; XP, streak e impostazioni restano.
+  try{const o=CID==='acd'?JSON.parse(localStorage.getItem('apc_v8')||'null'):null;
+    if(o){const n=newS();['xp','streak','lastActive','pq','notif'].forEach(function(k){if(o[k]!==undefined)n[k]=o[k];});
+      n.migrated=true;return n;}}catch(e){}
+  return newS();}
+let S=loadS();
+function saveS(){try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){}cloudDirty();}
+(function(){
+  const today=new Date().toDateString();
+  const yest=new Date(Date.now()-86400000).toDateString();
+  if(S.lastActive===today)return;
+  if(S.lastActive===yest)S.streak++;else S.streak=S.lastActive?0:1;
+  S.lastActive=today;S.gDone=(S.gd===today);saveS();
+})();
+// USER QUESTIONS (contributed from real exam)
+const UQ_KEY=ckey('apc_uq');
+let UQ=(function(){try{const d=localStorage.getItem(UQ_KEY);if(d)return JSON.parse(d);}catch(e){}return[];})();
+// Ogni domanda ha un id stabile (serve alla sincronizzazione tra dispositivi)
+UQ.forEach(function(q){if(!q.id)q.id='h'+Cloud.hash(q.q);});
+function saveUQ(){try{localStorage.setItem(UQ_KEY,JSON.stringify(UQ));}catch(e){}cloudDirty(true);}
+// Domande condivise dagli altri utenti (copia locale per l'uso offline)
+const CQX_KEY=ckey('apc_cqx');
+let CQX=(function(){try{const d=localStorage.getItem(CQX_KEY);if(d)return JSON.parse(d);}catch(e){}return[];})();
+function normQ(t){return String(t).toLowerCase().replace(/\s+/g,' ').trim();}
+
+// STATISTICHE DI STUDIO (visibili all'utente e, se collegato, all'admin)
+function recAns(kind,q,d,ok){
+  if(d){const a=(S.da[DEV]=S.da[DEV]||{});const v=a[d]||[0,0];v[1]++;if(ok)v[0]++;a[d]=v;}
+  if(!ok){const k=kind+Cloud.hash(q.q);const e=(S.er[DEV]=S.er[DEV]||{});e[k]=(e[k]||0)+1;}
+}
+function sumDev(m){const out={};Object.keys(m||{}).forEach(function(dev){const x=m[dev];Object.keys(x).forEach(function(k){
+  const v=x[k];if(Array.isArray(v)){const o=out[k]||[0,0];o[0]+=v[0];o[1]+=v[1];out[k]=o;}else out[k]=(out[k]||0)+v;});});return out;}
+function studySec(days){
+  const t=sumDev(S.tm);if(!days)return Object.keys(t).reduce(function(a,k){return a+t[k];},0);
+  let s=0;for(let i=0;i<days;i++)s+=t[dayKey(Date.now()-i*86400000)]||0;return s;}
+function fmtDur(sec){const m=Math.round(sec/60);if(m<60)return m+' min';return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min';}
+let LAST_ACT=Date.now();
+['pointerdown','keydown','scroll','touchstart'].forEach(function(ev){window.addEventListener(ev,function(){LAST_ACT=Date.now();},{passive:true,capture:true});});
+// Tempo di studio: conta solo con l'app in primo piano e un'interazione negli ultimi 2 minuti
+setInterval(function(){
+  if(document.visibilityState!=='visible'||Date.now()-LAST_ACT>120000)return;
+  const m=(S.tm[DEV]=S.tm[DEV]||{});const k=dayKey();m[k]=(m[k]||0)+15;
+  try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){}
+},15000);
+
+function addXP(n){S.xp+=n;upP();saveS();}
+function upP(){
+  document.getElementById('xp').textContent=S.xp+' XP';
+  document.getElementById('sp').textContent='🔥'+S.streak;
+}
+upP();
+function totL(){return EXCH.reduce(function(a,c){return a+c.lessons.length;},0);}
+function exDone(){return EXCH.reduce(function(a,c){return a+c.lessons.filter(function(l){return S.ls.includes(l.id);}).length;},0);}
+function prg(){return Math.round(exDone()/totL()*100);}
+// I capitoli d'esame si sbloccano in sequenza; gli approfondimenti sono sempre aperti.
+function chU(i){
+  const c=CH[i];if(c.extra)return true;
+  const k=EXCH.indexOf(c);if(k===0)return true;
+  return EXCH[k-1].lessons.every(function(l){return S.ls.includes(l.id);});
+}
+function lU(ch,i){if(i===0)return true;return S.ls.includes(ch.lessons[i-1].id);}
+
+// TOAST
+function toast(icon,msg,col){
+  const c=document.getElementById('tc');
+  const t=document.createElement('div');
+  t.className='toast';t.style.borderColor=col||'var(--accent)';
+  t.innerHTML='<span style="font-size:19px">'+icon+'</span><span style="color:var(--text2);font-size:12px">'+msg+'</span>';
+  c.prepend(t);
+  setTimeout(()=>{t.classList.add('hide');setTimeout(()=>t.remove(),300);},3200);
+}
+
+// ACHIEVEMENTS
+function chkACH(){
+  ACHS_DEF.forEach(function(a){
+    if(!S.earned.includes(a.id)&&evalFn(a.fn)){
+      S.earned.push(a.id);saveS();
+      setTimeout(function(){toast(a.icon,'Traguardo: '+a.name,'var(--accent)');},400);
+    }
+  });
+}
+function evalFn(fn){
+  try{return Function('s','return '+fn)(S);}catch(e){return false;}
+}
+
+// NOTIFICATIONS
+async function reqNotif(){
+  if(!('Notification'in window)){toast('❌','Non supportate');return;}
+  const p=await Notification.requestPermission();
+  if(p==='granted'){S.notif=true;saveS();toast('🔔','Reminder attivo alle 20:00','var(--green)');schedN();}
+  else toast('❌','Permesso negato');
+}
+function schedN(){
+  if(!S.notif)return;
+  const now=new Date(),t=new Date(now);
+  t.setHours(20,0,0,0);if(now>t)t.setDate(t.getDate()+1);
+  setTimeout(function(){
+    if(Notification.permission==='granted')
+      new Notification('⚡ '+APP_NAME,{body:'Studia oggi! Il tuo streak ti aspetta 🔥'});
+    schedN();
+  },t-now);
+}
+if(S.notif)schedN();
+
+// NAV
+const TT={home:COURSE.short||APP_NAME,road:'Roadmap',learn:'Capitoli',ai:'AI Tutor',exam:'Simulazione',contrib:'Domande Reali'};
+function go(tab){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');s.style.cssText='';});
+  document.querySelectorAll('.nb').forEach(function(b){b.classList.remove('on');});
+  document.getElementById('s-'+tab).classList.add('active');
+  const btn=document.querySelector('[data-t="'+tab+'"]');
+  if(btn)btn.classList.add('on');
+  document.getElementById('hdr-t').textContent=TT[tab]||tab;
+  const fn={home:rHome,road:rRoad,learn:rLearn,ai:rAI,exam:rExam,contrib:rContrib}[tab];
+  if(fn)fn();
+}
+
+// MODAL
+function oM(html){document.getElementById('mb').innerHTML=html;document.getElementById('mbg').classList.add('open');}
+function cM(){document.getElementById('mbg').classList.remove('open');}
+
+// HTML HELPER - safe element creation
+function el(tag,attrs,children){
+  const e=document.createElement(tag);
+  if(attrs)Object.keys(attrs).forEach(function(k){
+    if(k==='cls')e.className=attrs[k];
+    else if(k==='html')e.innerHTML=attrs[k];
+    else if(k==='text')e.textContent=attrs[k];
+    else if(k.startsWith('on'))e.addEventListener(k.slice(2),attrs[k]);
+    else e.setAttribute(k,attrs[k]);
+  });
+  if(children)children.forEach(function(c){if(c)e.appendChild(c);});
+  return e;
+}
+function div(cls,html){const d=document.createElement('div');d.className=cls||'';if(html)d.innerHTML=html;return d;}
+function btn(cls,text,onClick){const b=document.createElement('button');b.className='btn '+cls;b.textContent=text;b.onclick=onClick;return b;}
+
+// QUIZ ENGINE
+const QS={};
+// kind: 'L' lezione, 'C' test di capitolo (per le statistiche); d: dominio d'esame (0 = fuori esame)
+function startQuiz(qs,cid,onDone,title,kind,d){
+  QS[cid]={qs:qs.map(shQ),idx:0,sel:null,ok:false,score:0,onDone:onDone,title:title,done:false,kind:kind||'L',d:d||0};
+  renderQ(cid);
+}
+function renderQ(cid){
+  const s=QS[cid];
+  if(!s)return;
+  const el=document.getElementById(cid);
+  if(!el)return;
+  if(s.done){renderQResult(cid);return;}
+  const q=s.qs[s.idx];
+  const K=['A','B','C','D'];
+  const pct=Math.round(s.idx/s.qs.length*100);
+  let optsHTML='';
+  q.opts.forEach(function(o,i){
+    let cls='qopt';
+    if(s.ok){if(i===q.ans)cls+=' correct';else if(i===s.sel)cls+=' wrong';}
+    else if(s.sel===i)cls+=' sel';
+    const dis=s.ok?' disabled':'';
+    optsHTML+='<button class="'+cls+'"'+dis+' onclick="qPick(\''+cid+'\','+i+')">'+'<span class="qkey">'+K[i]+'</span>'+o+'</button>';
+  });
+  el.innerHTML='<div class="fade">'
+    +'<div class="row-bet mb12"><span class="tag to">'+s.title+'</span>'
+    +'<span style="font-family:var(--sans);font-size:11px;color:var(--muted)">'+(s.idx+1)+'/'+s.qs.length+'</span></div>'
+    +'<div class="prog mb16"><div class="prog-f" style="width:'+pct+'%"></div></div>'
+    +'<p class="qtext">'+q.q+'</p>'
+    +optsHTML
+    +'<div id="'+cid+'_fb"></div></div>';
+}
+function qPick(cid,i){
+  const s=QS[cid];
+  if(!s||s.ok)return;
+  s.sel=i;s.ok=true;
+  if(i===s.qs[s.idx].ans)s.score++;
+  recAns(s.kind,s.qs[s.idx],s.d,i===s.qs[s.idx].ans);
+  renderQ(cid);
+  const fb=document.getElementById(cid+'_fb');
+  if(fb){
+    const ok=i===s.qs[s.idx].ans;
+    fb.innerHTML='<div class="'+(ok?'alg':'alr')+' mt8 mb8">'
+      +(ok?'✅ Corretto!':'❌ Risposta: <strong>'+s.qs[s.idx].opts[s.qs[s.idx].ans]+'</strong>')+'</div>'
+      +'<button class="btn bp" onclick="qNext(\''+cid+'\')">'
+      +(s.idx<s.qs.length-1?'AVANTI →':'FINE QUIZ ✓')+'</button>';
+  }
+}
+function qNext(cid){
+  const s=QS[cid];
+  if(!s)return;
+  if(s.idx<s.qs.length-1){s.idx++;s.sel=null;s.ok=false;renderQ(cid);}
+  else{
+    s.done=true;
+    if(s.score===s.qs.length)S.pq++;
+    saveS();chkACH();renderQResult(cid);
+    if(s.onDone)s.onDone(s.score,s.qs.length);
+  }
+}
+function renderQResult(cid){
+  const s=QS[cid];
+  const el=document.getElementById(cid);
+  if(!el||!s)return;
+  const pct=Math.round(s.score/s.qs.length*100);
+  const pass=pct>=67;
+  el.innerHTML='<div class="fade tc">'
+    +'<div style="font-size:50px;margin-bottom:10px">'+(pass?'🎉':'💪')+'</div>'
+    +'<div class="h2 mb8">'+(pass?'Ottimo!':'Riprova!')+'</div>'
+    +'<div class="big-score" style="color:'+(pass?'var(--green)':'var(--red)')+'">'+pct+'%</div>'
+    +'<div class="cm f13 mb16">'+s.score+'/'+s.qs.length+' corrette · soglia 67%</div>'
+    +'<div class="'+(pass?'alg':'alr')+' mb16">'
+    +(pass?'✅ Superato!':'❌ Rileggi il contenuto e riprova.')+'</div>'
+    +'<button class="btn bs" onclick="startQuiz(QS[\''+cid+'\'].qs,\''+cid+'\',QS[\''+cid+'\'].onDone,QS[\''+cid+'\'].title,QS[\''+cid+'\'].kind,QS[\''+cid+'\'].d)">🔄 RIPROVA</button></div>';
+}
+
+// DOWNLOAD
+function dlMap(chId){
+  const ch=CH.find(function(c){return c.id===chId;});
+  const lines=['=== APPIAN DEV CERT — MAPPA CONCETTUALE ===','',
+    'CAPITOLO '+ch.id+': '+ch.title,'='.repeat(40),'',
+    'CONCETTO CENTRALE: '+ch.map.c,'','NODI COLLEGATI:'];
+  ch.map.n.forEach(function(n,i){lines.push('  '+(i+1)+'. '+n);});
+  lines.push('','RIASSUNTO:','  '+ch.summary,'','DOCS: '+ch.docs,'',
+    '--- '+APP_NAME+' · '+COURSE.title+' · '+new Date().toLocaleDateString('it-IT')+' ---');
+  dlFile(lines.join('\n'),'mappa_cap'+ch.id+'.txt');
+  toast('⬇️','Mappa scaricata!','var(--blue)');
+}
+function dlSum(chId){
+  const ch=CH.find(function(c){return c.id===chId;});
+  const lines=['=== APPIAN DEV CERT — RIASSUNTO ===','',
+    ch.emoji+' CAPITOLO '+ch.id+': '+ch.title,'='.repeat(40),'',
+    'RIASSUNTO:','  '+ch.summary,'','LEZIONI:'];
+  ch.lessons.forEach(function(l,i){lines.push('  '+(i+1)+'. ['+l.dur+'] '+l.title);});
+  lines.push('','MAPPA: '+ch.map.c);
+  ch.map.n.forEach(function(n){lines.push('  -> '+n);});
+  lines.push('','DOCS: '+ch.docs,'',
+    '--- '+APP_NAME+' · '+COURSE.title+' · '+new Date().toLocaleDateString('it-IT')+' ---');
+  dlFile(lines.join('\n'),'riassunto_cap'+ch.id+'.txt');
+  toast('⬇️','Riassunto scaricato!','var(--green)');
+}
+function dlFile(content,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));
+  a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);
+}
+
+// HOME
+function rHome(){
+  const sc=document.getElementById('s-home');
+  const today=new Date().toDateString();
+  if(S.gd!==today)S.gDone=false;
+  const nch=EXCH.find(function(c){return chU(CH.indexOf(c))&&!S.ch.includes(c.id);});
+  let h='<div class="fade">';
+  if(S.migrated){h+='<div class="alo mb12 f12">🔄 Il percorso è stato riorganizzato sui 7 domini ufficiali dell\'esame: XP e streak sono stati mantenuti, le lezioni ripartono da capo.</div>';S.migrated=false;saveS();}
+
+  // Hero card
+  h+='<div class="card hero">'
+    +'<div class="row-bet mb8"><div><div class="h2 mb4">Ciao, Developer! 👋</div>'
+    +'<p class="f13 cm">'+escH(COURSE.title)+'</p></div>'
+    +'<span style="font-size:34px">'+(COURSE.icon||'⚡')+'</span></div>'
+    +'<div class="divx"></div>'
+    +'<div class="prog mb6"><div class="prog-f" style="width:'+prg()+'%"></div></div>'
+    +'<div class="row-bet"><span class="f12 cm">'+prg()+'% completato</span>'
+    +'<span class="tag to">'+exDone()+'/'+totL()+' lezioni</span></div></div>';
+
+  // Stats
+  h+='<div class="sg">'
+    +'<div class="sb"><div class="sn" style="color:var(--red)">🔥'+S.streak+'</div><div class="sl">STREAK</div></div>'
+    +'<div class="sb"><div class="sn">'+S.xp+'</div><div class="sl">XP TOTALI</div></div>'
+    +'<div class="sb"><div class="sn" style="color:var(--green)">'+EXCH.filter(function(c){return S.ch.includes(c.id);}).length+'/'+EXCH.length+'</div><div class="sl">CAPITOLI</div></div>'
+    +'<div class="sb"><div class="sn" style="color:var(--purple)">'+S.earned.length+'</div><div class="sl">TRAGUARDI</div></div></div>';
+
+  h+=courseCard();
+  h+='<p class="f12 cm tc mb12">⏱ Studio oggi: <strong>'+fmtDur(studySec(1))+'</strong> · ultimi 7 giorni: <strong>'+fmtDur(studySec(7))+'</strong></p>';
+  h+=cloudCard();
+
+  // Daily goal
+  const goalDone=S.gDone;
+  h+='<div class="card '+(goalDone?'cg':'ca')+' tap" onclick="if(!'+goalDone+')go(\'learn\')">'
+    +'<div class="row-bet"><div>'
+    +'<div class="stit" style="color:'+(goalDone?'var(--green)':'var(--accent)')+'">'+( goalDone?'✅ OBIETTIVO RAGGIUNTO':'🎯 OBIETTIVO GIORNALIERO')+'</div>'
+    +'<div class="f14 mt4">'+(goalDone?'Ottimo! Torna domani 🎉':'Completa 1 lezione oggi')+'</div>'
+    +'<p class="f12 cm mt4">'+(goalDone?'Streak mantenuto!':'Mantieni il tuo streak!')+'</p></div>'
+    +'<div style="font-size:30px">'+(goalDone?'🏅':'📖')+'</div></div></div>';
+
+  // Continue
+  if(nch){
+    const ld=nch.lessons.filter(function(l){return S.ls.includes(l.id);}).length;
+    h+='<div class="stit">CONTINUA DA QUI</div>'
+      +'<div class="card ca tap" onclick="go(\'learn\');setTimeout(function(){oCh('+nch.id+');},60)">'
+      +'<div class="row mb10"><div style="font-size:32px">'+nch.emoji+'</div>'
+      +'<div style="flex:1"><div style="font-weight:600;font-size:15px">'+nch.title+'</div>'
+      +'<span class="tag to" style="margin-top:4px">'+nch.tag+'</span></div>'
+      +'<span style="color:var(--accent);font-size:22px">→</span></div>'
+      +'<div class="prog"><div class="prog-f" style="width:'+Math.round(ld/nch.lessons.length*100)+'%"></div></div>'
+      +'<div class="f12 cm mt4">'+ld+'/'+nch.lessons.length+' lezioni · +'+nch.xp+' XP</div></div>';
+  } else {
+    h+='<div class="alg">🎓 Tutti i capitoli d\'esame completati! Fai la simulazione d\'esame.</div>';
+  }
+
+  // Achievements
+  h+='<div class="stit">TRAGUARDI</div>'
+    +'<div class="card tap" onclick="oM(achM())">'
+    +'<div class="row-bet mb12"><span class="h3">Obiettivi</span><span class="tag tp">'+S.earned.length+'/'+ACHS_DEF.length+'</span></div>'
+    +'<div class="ach-grid">'
+    +ACHS_DEF.slice(0,6).map(function(a){
+      return '<div class="ach-item '+(S.earned.includes(a.id)?'earned':'')+'">'
+        +'<div class="ach-icon">'+a.icon+'</div>'
+        +'<div class="ach-name">'+a.name+'</div></div>';
+    }).join('')+'</div>'
+    +'<div class="cm f12 tc mt12">Tocca per vedere tutti →</div></div>';
+
+  // Reminder
+  h+='<div class="card cb"><div class="row-bet">'
+    +'<div><div class="h3 mb4">🔔 Reminder</div>'
+    +'<p class="f12 cm">'+(S.notif?'✅ Attivo alle 20:00':'Attiva per non perdere il streak')+'</p></div>'
+    +'<button class="btn '+(S.notif?'bs':'bb')+' bsm" onclick="reqNotif()">'+(S.notif?'ON ✓':'ATTIVA')+'</button>'
+    +'</div></div>';
+
+  // Installazione
+  if(INSTALL_EVT&&!isStandalone()){
+    h+='<div class="card cb"><div class="row-bet"><div><div class="h3 mb4">📲 Installa '+APP_NAME+'</div>'
+      +'<p class="f12 cm">Aprila come un\'app dal desktop o dalla Home, anche offline.</p></div>'
+      +'<button class="btn bb bsm" onclick="doInstall()">INSTALLA</button></div></div>';
+  }
+
+  // Exam CTA
+  if(XC)h+='<div class="card tap cta" style="text-align:center" onclick="go(\'exam\')">'
+    +'<div style="font-size:38px;margin-bottom:8px">🎯</div>'
+    +'<div class="h3 mb4">Simulazione d\'esame</div>'
+    +'<p class="f12 cm mb12">'+EXAM_N+' domande · '+(EXAM_SEC/60)+' min · soglia '+PASS+'%</p>'
+    +'<span class="tag to">INIZIA ORA</span></div>';
+
+  h+='<div class="card"><div class="stit mb8" id="theme-l">Aspetto</div><div class="seg" role="group" aria-labelledby="theme-l">'
+    +[['auto','Automatico'],['light','Chiaro'],['dark','Scuro']].map(function(o){return '<button aria-pressed="'+(themePref()===o[0])+'" onclick="setTheme(\''+o[0]+'\');rHome()">'+o[1]+'</button>';}).join('')+'</div></div>';
+  h+='<p class="f11 cm tc mt12">'+APP_NAME+' · versione '+APP_VERSION+'</p>';
+  h+='</div>';
+  sc.innerHTML=h;
+}
+
+function achM(){
+  return '<div class="h2 mb4">🏆 Traguardi</div><p class="f13 cm mb16">'+S.earned.length+'/'+ACHS_DEF.length+' sbloccati</p>'
+    +'<div class="ach-grid">'
+    +ACHS_DEF.map(function(a){
+      return '<div class="ach-item '+(S.earned.includes(a.id)?'earned':'')+'">'
+        +'<div class="ach-icon">'+a.icon+'</div>'
+        +'<div class="ach-name">'+a.name+'</div>'
+        +'<div style="font-size:12px;color:var(--muted);margin-top:3px">'+a.desc+'</div></div>';
+    }).join('')+'</div>'
+    +'<button class="btn bs" style="margin-top:16px" onclick="cM()">CHIUDI</button>';
+}
+
+// ROADMAP
+function rRoad(){
+  const sc=document.getElementById('s-road');
+  let h='<div class="fade"><div class="h1 mb4">Roadmap</div><p class="cm f13 mb20">'+escH(COURSE.roadmapIntro||COURSE.desc)+'</p>';
+  EXCH.forEach(function(ch,k){
+    const i=CH.indexOf(ch);
+    const done=S.ch.includes(ch.id);
+    const un=chU(i);
+    const active=un&&!done;
+    const ld=ch.lessons.filter(function(l){return S.ls.includes(l.id);}).length;
+    const dotCls='rm-dot '+(done?'done':active?'active':'locked');
+    h+='<div class="row" style="align-items:stretch;gap:14px;margin-bottom:4px">'
+      +'<div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0">'
+      +'<div class="'+dotCls+'">'+(done?'✓':ch.id)+'</div>'
+      +(k<EXCH.length-1?'<div class="rmd '+(done?'done':'')+'" style="flex:1;min-height:50px"></div>':'')
+      +'</div>'
+      +'<div class="card '+(done?'cg':active?'ca':'')+' tap" style="flex:1;opacity:'+(un?1:.72)+';margin-bottom:4px"'
+      +' onclick="if('+un+'){go(\'learn\');setTimeout(function(){oCh('+ch.id+');},60)}">'
+      +'<div class="row-bet mb8"><span style="font-size:22px">'+ch.emoji+'</span>'
+      +'<span class="tag '+(done?'tg':active?'to':'tm')+'">'+(done?'PASS':active?'IN CORSO':'BLOCCATO')+'</span></div>'
+      +'<div style="font-weight:600;margin-bottom:4px">'+ch.title+'</div>'
+      +'<div class="f12 cm mb8">'+ch.lessons.length+' lezioni · +'+ch.xp+' XP</div>'
+      +'<div class="prog"><div class="prog-f" style="width:'+Math.round(ld/ch.lessons.length*100)+'%"></div></div>'
+      +'<div class="f12 cm mt4">'+ld+'/'+ch.lessons.length+'</div>'
+      +'</div></div>';
+  });
+  if(XC)h+='<div class="row" style="gap:14px">'
+    +'<div class="rm-dot active" style="font-size:16px">🎯</div>'
+    +'<div class="card ca tap" style="flex:1" onclick="go(\'exam\')">'
+    +'<div class="h3 mb4">Simulazione d\'esame</div>'
+    +'<p class="f12 cm">'+EXAM_N+' domande · '+(EXAM_SEC/60)+' min · soglia '+PASS+'%</p></div></div>';
+  CH.filter(function(c){return c.extra;}).forEach(function(ch){
+    const ld=ch.lessons.filter(function(l){return S.ls.includes(l.id);}).length;
+    h+='<div class="stit mt16">'+(XC?'APPROFONDIMENTI (FUORI ESAME)':'APPROFONDIMENTI (FACOLTATIVI)')+'</div>'
+      +'<div class="card tap" onclick="go(\'learn\');setTimeout(function(){oCh('+ch.id+');},60)">'
+      +'<div class="row-bet mb8"><span style="font-size:22px">'+ch.emoji+'</span><span class="tag tb">EXTRA</span></div>'
+      +'<div style="font-weight:600;margin-bottom:4px">'+ch.title+'</div>'
+      +'<div class="f12 cm">'+ld+'/'+ch.lessons.length+' lezioni · non conta per il completamento</div></div>';
+  });
+  h+='</div>';
+  sc.innerHTML=h;
+}
+
+// LEARN
+function rLearn(){
+  const sc=document.getElementById('s-learn');
+  let h='<div class="fade"><div class="h1 mb4">Capitoli</div><p class="cm f13 mb16">'+EXCH.length+' capitoli d\'esame · '+totL()+' lezioni · + approfondimenti</p>';
+  CH.forEach(function(ch,i){
+    const done=S.ch.includes(ch.id);
+    const un=chU(i);
+    const ld=ch.lessons.filter(function(l){return S.ls.includes(l.id);}).length;
+    h+='<div class="card '+(done?'cg':un?'ca':'')+' tap" style="opacity:'+(un?1:.72)+';margin-bottom:4px"'
+      +' onclick="if('+un+')oCh('+ch.id+')">'
+      +'<div class="row mb8"><div style="font-size:34px">'+ch.emoji+'</div>'
+      +'<div style="flex:1">'
+      +'<div style="font-weight:600;font-size:15px;margin-bottom:4px">'+ch.title+'</div>'
+      +'<div class="row" style="gap:6px">'
+      +'<span class="tag '+(done?'tg':un?'to':'tm')+'">'+(done?'✓ PASS':un?ch.tag:'🔒')+'</span>'
+      +'<span class="tag tb">+'+ch.xp+' XP</span></div></div></div>'
+      +'<div class="prog mb4"><div class="prog-f" style="width:'+Math.round(ld/ch.lessons.length*100)+'%"></div></div>'
+      +'<div class="f12 cm">'+ld+'/'+ch.lessons.length+' lezioni</div></div>';
+  });
+  sc.innerHTML=h+'</div>';
+}
+
+// CHAPTER
+function oCh(chId){
+  const ch=CH.find(function(c){return c.id===chId;});
+  const allDone=ch.lessons.every(function(l){return S.ls.includes(l.id);});
+  const ld=ch.lessons.filter(function(l){return S.ls.includes(l.id);}).length;
+  let h='<div class="fade">'
+    +'<button class="btn bs bsm" style="margin-bottom:16px" onclick="rLearn()">← Capitoli</button>'
+    +'<div class="card ca tc">'
+    +'<div style="font-size:46px;margin-bottom:8px">'+ch.emoji+'</div>'
+    +'<div class="h2 mb4">'+ch.title+'</div>'
+    +'<span class="tag to">'+ch.tag+'</span>'
+    +'<div class="prog" style="margin-top:12px;margin-bottom:4px"><div class="prog-f" style="width:'+Math.round(ld/ch.lessons.length*100)+'%"></div></div>'
+    +'<div class="f12 cm">'+ld+'/'+ch.lessons.length+' lezioni · '+ch.xp+' XP</div></div>'
+    +'<div class="row" style="gap:8px;flex-wrap:wrap">'
+    +'<button class="btn bo" style="font-size:12px;flex:1;min-width:60px" onclick="oMapM('+chId+')">🗺️ Mappa</button>'
+    +'<button class="btn bs" style="font-size:12px;flex:1;min-width:60px" onclick="oFlash('+chId+')">⚡ Flash</button>'
+    +(ch.cQuiz.length?'<button class="btn '+(allDone?'bg':'bs')+'" style="font-size:12px;flex:1;min-width:60px" onclick="'+(allDone?'oChQ('+chId+')':'toast(\'🔒\',\'Completa prima tutte le lezioni\')') +'">'+( allDone?'📝 Test':'🔒 Test')+'</button>':'')
+    +'<a href="'+ch.docs+'" target="_blank" class="btn bb" style="font-size:12px;flex:1;min-width:60px">📖 Docs</a></div>'
+    +'<div class="stit">LEZIONI</div>';
+
+  ch.lessons.forEach(function(ls,i){
+    const done=S.ls.includes(ls.id);
+    const un=lU(ch,i);
+    h+='<div class="card '+(done?'cg':'')+' tap" style="opacity:'+(un?1:.72)+'" onclick="if('+un+')oLs('+chId+',\''+ls.id+'\')"><div class="row-bet">'
+      +'<div><div class="f12 cm mb4" style="font-family:var(--sans)">'+ls.id+'</div>'
+      +'<div style="font-weight:600;font-size:14px;margin-bottom:4px">'+ls.title+'</div>'
+      +'<div class="row" style="gap:8px"><span class="tag tm">'+ls.dur+'</span>'+(done?'<span class="tag tg">✓</span>':'')+'</div></div>'
+      +'<div style="font-size:20px;color:'+(done?'var(--green)':un?'var(--accent)':'var(--muted)')+'">'+(done?'✓':un?'→':'🔒')+'</div>'
+      +'</div></div>';
+  });
+
+  h+='<div class="card cb">'
+    +'<div class="stit mb8" style="color:var(--blue)">📄 RIASSUNTO</div>'
+    +'<p class="f13" style="color:var(--text2);line-height:1.7">'+ch.summary+'</p>'
+    +'<div class="row" style="gap:8px;margin-top:12px">'
+    +'<button class="btn bo" style="font-size:12px" onclick="dlSum('+chId+')">⬇️ Riassunto</button>'
+    +'<button class="btn bs" style="font-size:12px" onclick="dlMap('+chId+')">⬇️ Mappa</button>'
+    +'</div></div></div>';
+
+  document.getElementById('s-learn').innerHTML=h;
+}
+
+function oMapM(chId){
+  const ch=CH.find(function(c){return c.id===chId;});
+  const cols=[['var(--accent)','color-mix(in srgb,var(--accent) 12%,var(--bg2))'],['var(--blue)','color-mix(in srgb,var(--blue) 12%,var(--bg2))'],
+              ['var(--green)','color-mix(in srgb,var(--green) 12%,var(--bg2))'],['var(--purple)','color-mix(in srgb,var(--purple) 12%,var(--bg2))']];
+  const nodesHTML=ch.map.n.map(function(n,i){
+    const col=cols[i%4];
+    return '<div style="border-radius:8px;padding:9px;font-family:var(--sans);font-size:12px;text-align:center;border:1px solid '+col[0]+';color:'+col[0]+';background:'+col[1]+'">'+n+'</div>';
+  }).join('');
+  oM('<div class="h2 mb4">🗺️ Mappa: '+ch.title+'</div>'
+    +'<div style="background:var(--accent);color:var(--on-accent);font-size:15px;font-weight:700;border-radius:14px;padding:14px;text-align:center;margin-bottom:14px">'+ch.map.c+'</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px">'+nodesHTML+'</div>'
+    +'<div class="alb mb12">'+ch.summary.substring(0,200)+'...</div>'
+    +'<div class="row mb12">'
+    +'<button class="btn bo" onclick="dlMap('+chId+');cM()">⬇️ Scarica Mappa</button>'
+    +'<button class="btn bg" onclick="dlSum('+chId+');cM()">⬇️ Scarica Riassunto</button></div>'
+    +'<a href="'+ch.docs+'" target="_blank" style="display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;text-decoration:none;color:var(--text);margin-bottom:10px">'
+    +'<span style="font-size:18px">📘</span>'
+    +'<div><div class="f12" style="font-weight:600">Appian Docs</div><div class="f12 cm">docs.appian.com</div></div>'
+    +'<span style="color:var(--blue);margin-left:auto">↗</span></a>'
+    +'<button class="btn bs mt12" onclick="cM()">CHIUDI</button>');
+}
+
+function oChQ(chId){
+  const ch=CH.find(function(c){return c.id===chId;});
+  document.getElementById('s-learn').innerHTML='<div class="fade">'
+    +'<button class="btn bs bsm" style="margin-bottom:16px" onclick="oCh('+chId+')">← '+ch.emoji+' '+ch.title+'</button>'
+    +'<div class="h2 mb4">Test Capitolo</div>'
+    +'<p class="cm f13 mb16">Soglia 70% · '+ch.cQuiz.length+' domande</p>'
+    +'<div id="cq'+chId+'"></div></div>';
+  startQuiz(ch.cQuiz,'cq'+chId,function(score,total){
+    if(score/total>=0.7&&!S.ch.includes(chId)){
+      S.ch.push(chId);S.ct[chId]=Date.now();addXP(ch.xp);
+      toast('🏆','Capitolo superato! +'+ch.xp+' XP','var(--green)');chkACH();
+    }
+  },'Test Capitolo','C',statKey(ch));
+}
+
+// LESSON
+function oLs(chId,lsId){
+  const ch=CH.find(function(c){return c.id===chId;});
+  const ls=ch.lessons.find(function(l){return l.id===lsId;});
+  const qid='lq'+lsId.replace('.','');
+  const content=CONTENT[lsId]||'<p>Contenuto non disponibile.</p>';
+  document.getElementById('s-learn').innerHTML='<div class="fade">'
+    +'<div class="row-bet mb16">'
+    +'<button class="btn bs bsm" onclick="oCh('+chId+')">← '+ch.emoji+'</button>'
+    +'<span class="tag tm" style="font-family:var(--sans)">'+ls.id+'</span>'
+    +'<span class="tag to">+30 XP</span></div>'
+    +'<div class="row mb12"><span class="tag to">'+ch.tag+'</span><span class="tag tm">'+ls.dur+'</span></div>'
+    +'<div class="h2 mb16">'+ls.title+'</div>'
+    +'<div class="lb mb16">'+content+'</div>'
+    +'<a href="'+ls.docs+'" target="_blank" style="display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;text-decoration:none;color:var(--text);margin-bottom:10px;transition:border-color .2s">'
+    +'<span style="font-size:18px">📘</span>'
+    +'<div><div class="f12" style="font-weight:600">Approfondisci su Appian Docs</div><div class="f12 cm">docs.appian.com</div></div>'
+    +'<span style="color:var(--blue);margin-left:auto">↗</span></a>'
+    +'<div class="card cp tap mb16" onclick="go(\'ai\')">'
+    +'<div class="row"><span style="font-size:24px">🤖</span>'
+    +'<div><div class="f13" style="font-weight:600">Chiedi all\'AI Tutor</div>'
+    +'<div class="f12 cm">Dubbi su questo argomento?</div></div>'
+    +'<span style="color:var(--purple);margin-left:auto">→</span></div></div>'
+    +'<div class="h3 mb12">📝 Quiz ('+ls.quiz.length+' domande)</div>'
+    +'<div id="'+qid+'"></div></div>';
+
+  startQuiz(ls.quiz,qid,function(score,total){
+    if(score/total>=0.67&&!S.ls.includes(ls.id)){
+      S.ls.push(ls.id);S.lt[ls.id]=Date.now();addXP(30);
+      const today=new Date().toDateString();
+      if(!S.gDone){S.gDone=true;S.gd=today;}
+      saveS();chkACH();
+      toast('⭐','Lezione completata! +30 XP','var(--accent)');
+      const ni=ch.lessons.findIndex(function(l){return l.id===ls.id;})+1;
+      if(ni<ch.lessons.length)setTimeout(function(){toast('➡️','Prossima lezione sbloccata!','var(--blue)');},1600);
+      else setTimeout(function(){toast('🏅','Tutte le lezioni del capitolo!','var(--green)');},1600);
+    }
+  },'Lezione '+ls.id,'L',statKey(ch));
+}
+
+// AI TUTOR — Knowledge Base locale + opzionale Anthropic API
+let aiMs=[];
+let AI_KEY=localStorage.getItem('apc_aikey')||'';
+const AI_MODEL='claude-haiku-5-5';
+// Ultimi 10 messaggi, sempre a partire da una domanda dell'utente (l'API vuole il primo messaggio 'user')
+function aiHistory(){const h=aiMs.slice(-10);while(h.length&&h[0].role!=='user')h.shift();return h;}
+
+// Knowledge Base indicizzata sul CONTENT esistente
+// Parole chiave → lezioni, per le risposte offline (dal blocco ai.kb del percorso)
+const KB_IDX=(COURSE.ai&&COURSE.ai.kb)||[];
+
+function kbTextOf(ids){
+  return ids.map(function(id){return (CONTENT[id]||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();}).join(' ');
+}
+
+function localAIReply(question){
+  const q=question.toLowerCase();
+  let best=null,bestScore=0;
+  KB_IDX.forEach(function(t){
+    let score=0;
+    t.keys.forEach(function(k){if(q.includes(k.toLowerCase()))score+=k.length;});
+    if(score>bestScore){bestScore=score;best=t;}
+  });
+  if(!best||bestScore<2){
+    // Nessuna parola chiave: si cerca la lezione che contiene più parole della domanda
+    const words=q.split(/[^a-z0-9àèéìòù!._]+/i).filter(function(w){return w.length>3;});
+    let bl=null,bs=0;
+    Object.keys(CONTENT).forEach(function(id){const t=kbTextOf([id]).toLowerCase();let sc=0;words.forEach(function(w){if(t.includes(w))sc++;});if(sc>bs){bs=sc;bl=id;}});
+    if(bl&&bs>=2&&bs>=Math.ceil(words.length/2))best={ids:[bl]};
+    else return '💡 Non ho trovato una corrispondenza specifica.'+(COURSE.ai&&COURSE.ai.hint?' Prova a chiedere di:\n\n'+COURSE.ai.hint:' Prova a riformulare la domanda con i termini usati nelle lezioni.');
+  }
+  const text=kbTextOf(best.ids);
+  const snippet=text.length>600?text.substring(0,600)+'...':text;
+  const chNums=[...new Set(best.ids.map(function(id){return parseInt(id.split('.')[0]);}))];
+  const chLabels=chNums.map(function(n){const c=CH.find(function(x){return x.id===n;});return c?c.emoji+' '+c.title:'';}).filter(Boolean).join(' · ');
+  return '📚 **'+chLabels+'**\n\n'+snippet+'\n\n💡 Approfondisci in: Lezioni '+best.ids.join(', ')+' → scheda LEARN';
+}
+
+function rAI(){
+  const sc=document.getElementById('s-ai');
+  sc.style.cssText='flex:1;overflow:hidden;display:flex;flex-direction:column;padding:0;gap:0;padding-bottom:60px';
+  const keyBtn=AI_KEY
+    ?'<button class="ib ok" onclick="clearAIKey()">✓ AI LIVE</button>'
+    :'<button class="ib acc" onclick="setAIKey()">+ API KEY</button>';
+  sc.innerHTML='<div style="background:var(--bg3);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;gap:8px;flex-shrink:0">'
+    +'<button class="ib" aria-label="Torna alla Home" onclick="go(\'home\')">←</button>'
+    +'<span style="font-family:var(--sans);font-size:14px;font-weight:700;flex:1">🤖 AI Tutor</span>'
+    +keyBtn
+    +'<button class="ib" aria-label="Nuova conversazione" onclick="aiMs=[];renderAIC()">↺</button></div>'
+    +'<div id="aic" style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px"></div>'
+    +'<div style="background:var(--bg2);border-top:1px solid var(--border);padding:10px 14px;display:flex;gap:8px;flex-shrink:0">'
+    +'<input class="ai-inp" id="ai-inp" placeholder="Chiedimi qualcosa sul percorso..."/>'
+    +'<button class="ai-send" onclick="sAI()">➤</button></div>';
+  document.getElementById('ai-inp').addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sAI();}
+  });
+  renderAIC();
+}
+
+function setAIKey(){
+  const k=prompt('Incolla la tua Anthropic API Key (sk-ant-...):\n\nSenza chiave l\'AI Tutor usa la knowledge base locale.');
+  if(k&&k.trim().startsWith('sk-ant-')){
+    AI_KEY=k.trim();localStorage.setItem('apc_aikey',AI_KEY);
+    toast('🤖','AI Live attivata! Risposte potenziate.','var(--purple)');rAI();
+  } else if(k){
+    toast('❌','Chiave non valida. Usa la KB locale.','var(--red)');
+  }
+}
+function clearAIKey(){
+  AI_KEY='';localStorage.removeItem('apc_aikey');
+  toast('📚','Tornato a Knowledge Base locale','var(--blue)');rAI();
+}
+
+function renderAIC(){
+  const el=document.getElementById('aic');
+  if(!el)return;
+  if(aiMs.length===0){
+    const qs=(COURSE.ai&&COURSE.ai.suggestions)||[];
+    el.innerHTML='<div class="tc" style="padding:24px 16px;color:var(--muted)">'
+      +'<div style="font-size:42px;margin-bottom:10px">🤖</div>'
+      +'<div class="h3 mb4" style="color:var(--text)">AI Tutor</div>'
+      +'<p class="f12 mb4" style="color:var(--muted)">'+(AI_KEY?'✅ AI Live (Anthropic API)':'📚 Knowledge Base locale · <span style="color:var(--accent);cursor:pointer" onclick="setAIKey()">+ Aggiungi API key</span>')+'</p>'
+      +'<p class="f13 mb16">Chiedimi qualsiasi cosa su '+escH(COURSE.short||COURSE.title)+'!</p>'
+      +'<div style="text-align:left">'
+      +qs.map(function(q){
+        return '<button class="btn bs" style="margin-bottom:7px;justify-content:flex-start;font-family:var(--sans);font-size:12px;text-align:left;padding:10px 14px" data-q="'+escH(q)+'">💬 '+escH(q)+'</button>';
+      }).join('')+'</div></div>';
+    el.querySelectorAll('[data-q]').forEach(function(b){
+      b.onclick=function(){document.getElementById('ai-inp').value=b.getAttribute('data-q');sAI();};
+    });
+    return;
+  }
+  el.innerHTML=aiMs.map(function(m){
+    const isUser=m.role==='user';
+    const txt=m.content.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+    return '<div style="display:flex;gap:8px;align-items:flex-start;'+(isUser?'flex-direction:row-reverse':'')+'">'
+      +'<div style="font-size:18px;flex-shrink:0">'+(isUser?'👤':'🤖')+'</div>'
+      +'<div class="ai-b '+(isUser?'ai-u':'')+'">'+txt+'</div></div>';
+  }).join('');
+  el.scrollTop=el.scrollHeight;
+}
+
+async function sAI(){
+  const inp=document.getElementById('ai-inp');
+  if(!inp)return;
+  const msg=inp.value.trim();
+  if(!msg)return;
+  inp.value='';
+  aiMs.push({role:'user',content:msg});renderAIC();
+  const el=document.getElementById('aic');
+  if(!el)return;
+  const tid='t'+Date.now();
+  const td=document.createElement('div');
+  td.id=tid;td.style.cssText='display:flex;gap:8px;align-items:flex-start';
+  td.innerHTML='<div style="font-size:18px">🤖</div><div class="ai-b"><span class="ai-dot"></span><span class="ai-dot"></span><span class="ai-dot"></span></div>';
+  el.appendChild(td);el.scrollTop=el.scrollHeight;
+
+  if(!AI_KEY){
+    // Modalità Knowledge Base locale — istantanea, offline
+    setTimeout(function(){
+      document.getElementById(tid)&&document.getElementById(tid).remove();
+      aiMs.push({role:'assistant',content:localAIReply(msg)});
+      renderAIC();
+    },600);
+    return;
+  }
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':AI_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({
+        // Claude Haiku 5.5: ragiona in automatico (il ragionamento conta in max_tokens), effort basso per
+        // risposte rapide ed economiche; niente temperature/top_p (su questo modello darebbero errore 400).
+        model:AI_MODEL,max_tokens:2000,output_config:{effort:'low'},
+        system:(COURSE.ai&&COURSE.ai.system)||('Sei un tutor per il percorso "'+COURSE.title+'". Rispondi in italiano, in modo conciso, basandoti sui contenuti del percorso. Se non sei sicuro, dillo.'),
+        messages:aiHistory()
+      })
+    });
+    const data=await res.json();
+    document.getElementById(tid)&&document.getElementById(tid).remove();
+    if(data.error){
+      aiMs.push({role:'assistant',content:'⚠️ Errore API: '+data.error.message+'\n\nPassa alla Knowledge Base locale → tocca "✓ AI LIVE" per rimuovere la chiave.'});
+    } else {
+      const reply=data.content&&data.content.find(function(b){return b.type==='text'&&b.text;});
+      aiMs.push({role:'assistant',content:reply?reply.text:(data.stop_reason==='refusal'?'Su questa domanda non posso rispondere. Prova a riformularla.':'Risposta non disponibile, riprova.')});
+    }
+  }catch(e){
+    document.getElementById(tid)&&document.getElementById(tid).remove();
+    const fallback=localAIReply(msg);
+    aiMs.push({role:'assistant',content:'⚠️ API non raggiungibile. Risposta dalla KB locale:\n\n'+fallback});
+  }
+  renderAIC();
+}
+
+// EXAM
+let EX={ph:'intro',qs:[],ans:{},cur:0,left:EXAM_SEC,tmr:null};
+function rExam(){renderEX();}
+// Quote per dominio con il metodo dei resti più alti sui pesi ufficiali (somma = EXAM_N).
+function examQuotas(){
+  const tot=EXCH.reduce(function(a,c){return a+c.w;},0);
+  const q=EXCH.map(function(c){const x=EXAM_N*c.w/tot;return {d:c.dom,n:Math.floor(x),r:x-Math.floor(x)};});
+  let left=EXAM_N-q.reduce(function(a,x){return a+x.n;},0);
+  q.slice().sort(function(a,b){return b.r-a.r;}).forEach(function(x){if(left>0){x.n++;left--;}});
+  return q;
+}
+function drawExam(){
+  // Banco ufficiale + domande proprie + domande condivise dagli altri (senza doppioni)
+  const seen=new Set(EXAM.map(function(q){return normQ(q.q);}));
+  const extra=UQ.concat(CQX).filter(function(q){const k=normQ(q.q);if(!q.d||seen.has(k))return false;seen.add(k);return true;});
+  const pool=EXAM.concat(extra.map(function(q){return Object.assign({},q,{_src:'community'});}));
+  const used=new Set();let out=[];
+  examQuotas().forEach(function(x){
+    shuf(pool.filter(function(q){return q.d===x.d;})).slice(0,x.n).forEach(function(q){used.add(q);out.push(q);});
+  });
+  // Se un dominio non ha abbastanza domande, si completa con le altre.
+  if(out.length<EXAM_N)out=out.concat(shuf(pool.filter(function(q){return !used.has(q);})).slice(0,EXAM_N-out.length));
+  return shuf(out).map(shQ);
+}
+function stEX(){
+  EX.qs=drawExam();EX.ans={};EX.cur=0;EX.left=EXAM_SEC;EX.ph='exam';
+  S.ea++;saveS();chkACH();
+  clearInterval(EX.tmr);
+  EX.tmr=setInterval(function(){
+    EX.left--;
+    const el=document.getElementById('ex-t');
+    if(el){el.textContent=fmt(EX.left);el.className='timer'+(EX.left<300?' danger':'');}
+    if(EX.left<=0){clearInterval(EX.tmr);subEX();}
+  },1000);
+  renderEX();
+}
+function subEX(){
+  clearInterval(EX.tmr);EX.ph='result';
+  const c=EX.qs.filter(function(q,i){return EX.ans[i]===q.ans;}).length;
+  const p=Math.round(c/EX.qs.length*100);
+  const dm={};
+  EX.qs.forEach(function(q,i){const ok=EX.ans[i]===q.ans;recAns(q._src==='community'?'X':'E',q,q.d,ok);
+    const v=dm[q.d]||[0,0];v[1]++;if(ok)v[0]++;dm[q.d]=v;});
+  S.ex.push({t:Date.now(),p:p,ok:c,n:EX.qs.length,dm:dm,dur:EXAM_SEC-EX.left});
+  if(S.ex.length>100)S.ex=S.ex.slice(-100);
+  if(p>=PASS){S.ep=true;toast('🏆','Esame superato! '+p+'%','var(--green)');}
+  saveS();chkACH();renderEX();
+}
+function renderEX(){
+  const sc=document.getElementById('s-exam');
+  if(!XC){sc.innerHTML='<div class="card tc"><div class="h3 mb8">Questo percorso non prevede un esame</div><p class="f13 cm">Completa le lezioni e i test di capitolo.</p></div>';return;}
+  if(EX.ph==='intro'){
+    sc.innerHTML='<div class="fade"><div class="tc mb20">'
+      +'<div style="font-size:50px;margin-bottom:8px">🎯</div>'
+      +'<div class="h1 mb4">Simulazione d\'esame</div>'
+      +'<p class="cm f13">'+escH(COURSE.title)+'</p></div>'
+      +'<div class="sg mb16">'
+      +[[String(EXAM_N),'DOMANDE'],[(EXAM_SEC/60)+' min','DURATA'],[PASS+'%','SOGLIA'],['Pesata','PER DOMINIO']].map(function(v){
+        return '<div class="sb"><div class="sn">'+v[0]+'</div><div class="sl">'+v[1]+'</div></div>';
+      }).join('')+'</div>'
+      +'<div class="alb mb16">📋 '+escH(XC.note||(EXAM_N+' domande, '+(EXAM_SEC/60)+' minuti, soglia '+PASS+'%.'))+'</div>'
+      +(UQ.length+CQX.length>0?'<div class="card mb12" style="border-color:color-mix(in srgb,var(--purple) 30%,var(--bg2));background:color-mix(in srgb,var(--purple) 6%,var(--bg2))"><div class="row-bet"><div class="row" style="gap:8px"><span style="font-size:22px">👥</span><div><div class="f13" style="font-weight:600">'+(UQ.length+CQX.length)+' domande dalla community</div><div class="f12 cm">Incluse nella simulazione</div></div></div><button class="btn bs bsm" style="font-size:12px" onclick="go(\'contrib\')">+ AGGIUNGI</button></div></div>':'')
+      +'<button class="btn bp mb8" onclick="stEX()">🚀 INIZIA SIMULAZIONE</button>'
+      +(UQ.length+CQX.length===0?'<div class="alo mb8" style="font-size:12px">👥 Hai sostenuto il vero esame? <span style="color:var(--accent);cursor:pointer;text-decoration:underline" onclick="go(\'contrib\')">Condividi le domande →</span></div>':'')
+      +'<div class="card cb mt12"><div class="stit mb8" style="color:var(--blue)">DOMINI DELL\'ESAME</div>'
+      +(function(){const qs=examQuotas();return EXCH.map(function(c){
+        const n=(qs.find(function(x){return x.d===c.dom;})||{n:0}).n;
+        return '<div class="row-bet mb6"><span class="f13">'+c.emoji+' '+c.title+'</span><span class="tag tb">'+c.w+'% · '+n+' dom.</span></div>';
+      }).join('');})()+'</div>'
+      +(S.ea>0?'<div class="alo mt12">📊 Tentativi: '+S.ea+' · '+(S.ep?'✅ Superato!':'❌ Non ancora')+'</div>':'')
+      +'</div>';
+  } else if(EX.ph==='exam'){
+    const q=EX.qs[EX.cur];
+    const K=['A','B','C','D'];
+    const isCom=q._src==='community';
+    let opts='';
+    q.opts.forEach(function(o,i){
+      const oTxt=isCom?escH(o):o;
+      opts+='<button class="qopt '+(EX.ans[EX.cur]===i?'sel':'')+'" onclick="exP('+i+')">'
+        +'<span class="qkey">'+K[i]+'</span>'+oTxt+'</button>';
+    });
+    const qTxt=isCom?escH(q.q):q.q;
+    sc.innerHTML='<div class="fade">'
+      +'<div class="row-bet mb12"><span class="tag to">ESAME LIVE</span>'
+      +'<span id="ex-t" class="timer '+(EX.left<300?'danger':'')+'">'+fmt(EX.left)+'</span></div>'
+      +'<div class="prog mb16"><div class="prog-f" style="width:'+(EX.cur/EX.qs.length*100)+'%"></div></div>'
+      +'<div class="row-bet mb12"><span class="f12 cm">Dom. '+(EX.cur+1)+'/'+EX.qs.length+'</span>'
+      +'<span class="f12 cm">Risposte: '+Object.keys(EX.ans).length+'/'+EX.qs.length+'</span></div>'
+      +(isCom?'<div class="row mb8" style="gap:6px"><span class="ctag">👥 COMMUNITY</span><span class="f11 cm">Proposta dalla community</span></div>':'')
+      +'<p class="qtext">'+qTxt+'</p>'+opts
+      +'<div class="row" style="margin-top:16px;gap:8px">'
+      +(EX.cur>0?'<button class="btn bs" onclick="exN(-1)">← Prec</button>':'')
+      +(EX.cur<EX.qs.length-1
+        ?'<button class="btn bp" onclick="exN(1)">Succ →</button>'
+        :'<button class="btn bg" onclick="subEX()">✓ CONSEGNA</button>')
+      +'</div></div>';
+  } else {
+    const c=EX.qs.filter(function(q,i){return EX.ans[i]===q.ans;}).length;
+    const p=Math.round(c/EX.qs.length*100);
+    const pass=p>=PASS;
+    const byDom=EXCH.map(function(ch){
+      const idx=EX.qs.map(function(q,i){return i;}).filter(function(i){return EX.qs[i].d===ch.dom;});
+      const ok=idx.filter(function(i){return EX.ans[i]===EX.qs[i].ans;}).length;
+      return {ch:ch,n:idx.length,ok:ok,p:idx.length?Math.round(ok/idx.length*100):null};
+    }).filter(function(x){return x.n>0;});
+    const domHTML='<div class="card mb12" style="text-align:left"><div class="stit mb10">📊 RISULTATO PER DOMINIO</div>'
+      +byDom.map(function(x){
+        const col=x.p>=PASS?'var(--green)':'var(--red)';
+        return '<div class="mb8"><div class="row-bet f12 mb4"><span>'+x.ch.emoji+' '+x.ch.title+'</span><span style="color:'+col+'">'+x.ok+'/'+x.n+' · '+x.p+'%</span></div>'
+          +'<div class="prog"><div class="prog-f" style="width:'+x.p+'%;background:'+col+'"></div></div></div>';
+      }).join('')+'</div>';
+    const wrong=EX.qs.map(function(q,i){return {q:q,i:i,ok:EX.ans[i]===q.ans};}).filter(function(x){return !x.ok;});
+    const comInExam=EX.qs.filter(function(q){return q._src==='community';}).length;
+    const wrongHTML=wrong.length===0
+      ?'<div class="alg">🎉 Perfetto! Nessun errore!</div>'
+      :'<div class="card mb12" style="text-align:left"><div class="stit mb10" style="color:var(--red)">❌ RISPOSTE SBAGLIATE ('+wrong.length+')</div>'
+        +wrong.map(function(x){
+          const isCom=x.q._src==='community';
+          const qText=isCom?escH(x.q.q):x.q.q;
+          const corText=isCom?escH(x.q.opts[x.q.ans]):x.q.opts[x.q.ans];
+          const rawUserAns=EX.ans[x.i]!==undefined?x.q.opts[EX.ans[x.i]]:'Non risposta';
+          const userAns=isCom?escH(rawUserAns):rawUserAns;
+          return '<div style="background:color-mix(in srgb,var(--red) 6%,var(--bg2));border:1px solid color-mix(in srgb,var(--red) 15%,var(--bg2));border-radius:8px;padding:10px;margin-bottom:8px">'
+            +(isCom?'<span class="ctag" style="margin-bottom:6px;display:inline-flex">👥 COMMUNITY</span><br>':'')
+            +'<div class="f12" style="color:var(--text);margin-bottom:6px;line-height:1.4">'+qText+'</div>'
+            +'<div class="f11" style="color:var(--green);margin-bottom:2px">✓ Corretta: <strong>'+corText+'</strong></div>'
+            +'<div class="f11" style="color:var(--red)">✗ Tu: '+userAns+'</div>'
+            +'</div>';
+        }).join('')+'</div>';
+    const unanswered=EX.qs.length-Object.keys(EX.ans).length;
+    sc.innerHTML='<div class="fade">'
+      +'<div class="tc mb16">'
+      +'<div style="font-size:52px;margin-bottom:8px">'+(pass?'🏆':'📚')+'</div>'
+      +'<div class="h1 mb4">'+(pass?'SUPERATO!':'Non ancora...')+'</div>'
+      +'<div class="big-score" style="color:'+(pass?'var(--green)':'var(--red)')+'">'+p+'%</div>'
+      +'<div class="'+(pass?'alg':'alr')+' mb8">'
+      +(pass?'✅ '+c+'/'+EX.qs.length+' corrette. Sei pronto per l\'esame vero!':'❌ '+c+'/'+EX.qs.length+' corrette · soglia '+PASS+'%'+(unanswered>0?' · '+unanswered+' non risposte':'')+'. Ripassate le aree con errori.')+'</div>'
+      +'<div class="sg mb12">'
+      +'<div class="sb"><div class="sn" style="color:var(--green)">'+c+'</div><div class="sl">CORRETTE</div></div>'
+      +'<div class="sb"><div class="sn" style="color:var(--red)">'+wrong.length+'</div><div class="sl">SBAGLIATE</div></div>'
+      +'<div class="sb"><div class="sn" style="color:var(--accent)">'+p+'%</div><div class="sl">PUNTEGGIO</div></div>'
+      +'<div class="sb"><div class="sn" style="color:var(--muted)">'+S.ea+'</div><div class="sl">TENTATIVI</div></div>'
+      +'</div></div>'
+      +domHTML
+      +wrongHTML
+      +(wrong.length>0?'<div class="alo mb12" style="font-size:12px">💡 Ripassate gli argomenti sbagliati su LEARN o chiedi all\'AI Tutor!</div>':'')
+      +(comInExam>0?'<div class="card mb12" style="border-color:color-mix(in srgb,var(--purple) 30%,var(--bg2));background:color-mix(in srgb,var(--purple) 6%,var(--bg2))"><div class="row" style="gap:8px"><span style="font-size:18px">👥</span><div><div class="f13" style="font-weight:600;margin-bottom:2px">'+comInExam+' domande dalla community</div><div class="f12 cm">Aggiungi anche tu le domande che ricordi dal vero esame!</div></div></div>'
+        +'<button class="btn bs bsm" style="margin-top:10px;font-size:12px" onclick="go(\'contrib\')">✏️ SHARE</button></div>':'')
+      +'<button class="btn bp mb8" onclick="EX.ph=\'intro\';renderEX()">🔄 NUOVO TENTATIVO</button>'
+      +'<button class="btn bb" onclick="go(\'ai\')">🤖 CHIEDI ALL\'AI TUTOR</button>'
+      +'</div>';
+  }
+}
+function exP(i){EX.ans[EX.cur]=i;renderEX();}
+function exN(d){EX.cur=Math.max(0,Math.min(EX.qs.length-1,EX.cur+d));renderEX();}
+
+// FLASHCARD MODE
+let FC={cards:[],idx:0,flipped:false,chId:null};
+function oFlash(chId){
+  const ch=CH.find(function(c){return c.id===chId;});
+  FC.chId=chId;
+  // Raccogli tutte le domande quiz del capitolo (lezioni + capitolo)
+  const all=[];
+  ch.lessons.forEach(function(ls){ls.quiz.forEach(function(q){all.push(q);});});
+  ch.cQuiz.forEach(function(q){all.push(q);});
+  FC.cards=shuf(all).map(shQ);FC.idx=0;FC.flipped=false;
+  document.getElementById('s-learn').innerHTML='<div class="fade">'
+    +'<div class="row-bet mb16">'
+    +'<button class="btn bs bsm" onclick="oCh('+chId+')">← '+ch.emoji+' '+ch.title+'</button>'
+    +'<span class="tag tp">⚡ FLASHCARD</span>'
+    +'<span class="tag tm" id="fc-cnt">1/'+FC.cards.length+'</span></div>'
+    +'<div id="fc-wrap"></div></div>';
+  renderFlash();
+}
+function renderFlash(){
+  const w=document.getElementById('fc-wrap');
+  if(!w)return;
+  const card=FC.cards[FC.idx];
+  document.getElementById('fc-cnt').textContent=(FC.idx+1)+'/'+FC.cards.length;
+  if(!FC.flipped){
+    w.innerHTML='<div class="fade">'
+      +'<div class="card ca tap" onclick="FC.flipped=true;renderFlash()" style="min-height:180px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:var(--accent-soft)">'
+      +'<div style="font-size:34px;margin-bottom:12px">❓</div>'
+      +'<div class="f14" style="font-weight:600;line-height:1.5;padding:0 8px">'+card.q+'</div>'
+      +'<div class="f11 cm mt12">Tocca per vedere la risposta</div></div>'
+      +'<div class="row" style="gap:8px;margin-top:12px">'
+      +(FC.idx>0?'<button class="btn bs" style="flex:1" onclick="FC.idx--;FC.flipped=false;renderFlash()">← Prec</button>':'')
+      +'<button class="btn bs" style="flex:1" onclick="FC.flipped=true;renderFlash()">👁️ Mostra</button>'
+      +(FC.idx<FC.cards.length-1?'<button class="btn bp" style="flex:1" onclick="FC.idx++;FC.flipped=false;renderFlash()">Prossima →</button>':'')
+      +'</div></div>';
+  } else {
+    const K=['A','B','C','D'];
+    const optsHTML=card.opts.map(function(o,i){
+      const isAns=i===card.ans;
+      return '<div style="background:'+(isAns?'color-mix(in srgb,var(--green) 12%,var(--bg2))':'var(--bg3)')+';border:1px solid '+(isAns?'var(--green)':'var(--border)')+';border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;gap:8px;align-items:center">'
+        +'<span style="font-family:var(--sans);font-size:12px;color:'+(isAns?'var(--green)':'var(--muted)')+'">'+K[i]+'</span>'
+        +'<span class="f13" style="color:'+(isAns?'var(--green)':'var(--text2)')+'">'+o+'</span>'
+        +(isAns?'<span style="margin-left:auto;color:var(--green)">✓</span>':'')
+        +'</div>';
+    }).join('');
+    w.innerHTML='<div class="fade">'
+      +'<div class="card" style="border-color:var(--green);background:color-mix(in srgb,var(--green) 6%,var(--bg2))">'
+      +'<div class="f14" style="font-weight:600;line-height:1.5;margin-bottom:12px;color:var(--text)">'+card.q+'</div>'
+      +optsHTML
+      +'<div class="alg mt8 f12">✓ Risposta corretta: <strong>'+card.opts[card.ans]+'</strong></div>'
+      +'</div>'
+      +'<div class="row" style="gap:8px;margin-top:12px">'
+      +(FC.idx>0?'<button class="btn bs" style="flex:1" onclick="FC.idx--;FC.flipped=false;renderFlash()">← Prec</button>':'')
+      +(FC.idx<FC.cards.length-1
+        ?'<button class="btn bp" style="flex:1" onclick="FC.idx++;FC.flipped=false;renderFlash()">Prossima →</button>'
+        :'<button class="btn bg" style="flex:1" onclick="toast(\'🎉\',\'Flashcard completate! Vai al Test Capitolo.\',\'var(--green)\');oCh(FC.chId)">✓ FINE! Vai al Test</button>')
+      +'</div></div>';
+  }
+}
+
+// CONTRIBUTE — domande dal vero esame
+let CQ={q:'',opts:['','','',''],ans:-1,d:0};
+let CQView='form';
+
+function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function rContrib(){
+  const sc=document.getElementById('s-contrib');
+  const totalBank=EXAM.length+UQ.length+CQX.length;
+  let h='<div class="fade">'
+    +'<div class="h1 mb4">Domande Reali</div>'
+    +'<p class="cm f13 mb16">Hai sostenuto l\'esame? Condividi gli argomenti che ricordi sotto forma di domanda: verranno aggiunti alle simulazioni per aiutare chi si prepara.</p>'
+    +'<div class="sg mb16">'
+    +'<div class="sb"><div class="sn" style="color:var(--purple)">'+UQ.length+'</div><div class="sl">LE TUE</div></div>'
+    +(CQX.length?'<div class="sb"><div class="sn" style="color:var(--green)">'+CQX.length+'</div><div class="sl">DAI COLLEGHI</div></div>':'')
+    +'<div class="sb"><div class="sn" style="color:var(--blue)">'+totalBank+'</div><div class="sl">IN BANCA</div></div>'
+    +'</div>'
+    +'<div class="row" style="gap:8px;margin-bottom:16px">'
+    +'<button class="btn '+(CQView==='form'?'bp':'bs')+'" style="flex:1;font-size:11px" onclick="CQView=\'form\';rContrib()">✏️ AGGIUNGI</button>'
+    +'<button class="btn '+(CQView==='list'?'bp':'bs')+'" style="flex:1;font-size:11px" onclick="CQView=\'list\';rContrib()">📋 ELENCO ('+(UQ.length+CQX.length)+')</button>'
+    +'</div>';
+  h+=CQView==='form'?_contribForm():_contribList();
+  h+='</div>';
+  sc.innerHTML=h;
+}
+
+function _contribForm(){
+  const K=['A','B','C','D'];
+  let h='<div class="card ca">'
+    +'<div class="h3 mb12">📝 Aggiungi una domanda</div>'
+    +'<div class="stit mb6">TESTO DELLA DOMANDA</div>'
+    +'<textarea class="ci" id="cq-q" rows="3" placeholder="Inserisci il testo della domanda esattamente come ricordi...">'+escH(CQ.q)+'</textarea>';
+  K.forEach(function(k,i){
+    h+='<div class="stit mt12 mb6">OPZIONE '+k+(CQ.ans===i?' <span style="color:var(--green)">✓ CORRETTA</span>':'')+'</div>'
+      +'<input class="ci" id="cq-o'+i+'" type="text" placeholder="Testo opzione '+k+'" value="'+escH(CQ.opts[i])+'">';
+  });
+  h+='<div class="stit mt16 mb6">DOMINIO</div>'
+    +'<select class="ci" id="cq-d">'
+    +'<option value="0"'+(CQ.d?'':' selected')+'>Scegli il dominio…</option>'
+    +EXCH.map(function(c){return '<option value="'+c.dom+'"'+(CQ.d===c.dom?' selected':'')+'>'+escH(c.title)+'</option>';}).join('')
+    +'</select>';
+  h+='<div class="stit mt16 mb8">RISPOSTA CORRETTA</div>'
+    +'<div class="ans-sel mb16">';
+  K.forEach(function(k,i){
+    h+='<button class="ans-btn'+(CQ.ans===i?' sel':'')+'" onclick="cqAns('+i+')">'+k+'</button>';
+  });
+  h+='</div>'
+    +'<button class="btn bp" onclick="submitCQ()">➕ AGGIUNGI DOMANDA</button>'
+    +'</div>'
+    +'<div class="alb mt12 f12">💡 Le domande inserite vengono mescolate al banco ufficiale ('+EXAM.length+' dom.) durante le simulazioni. Grazie per il contributo! 🙏</div>';
+  return h;
+}
+
+function _contribOthers(){
+  if(!CQX.length)return '';
+  const K=['A','B','C','D'];
+  return '<div class="stit mt16 mb8">👥 DAI COLLEGHI ('+CQX.length+')</div>'
+    +CQX.map(function(q){
+      return '<div class="card">'
+        +'<div class="row mb8" style="gap:6px"><span class="ctag">👥 '+escH(q.author||'Collega')+'</span></div>'
+        +'<div class="f13" style="font-weight:600;line-height:1.4;margin-bottom:8px">'+escH(q.q)+'</div>'
+        +q.opts.map(function(o,j){return '<div class="f12" style="padding:5px 8px;color:'+(j===q.ans?'var(--green)':'var(--text2)')+'"><span style="font-family:var(--sans);font-size:12px;margin-right:6px">'+K[j]+'</span>'+escH(o)+(j===q.ans?' <strong>✓</strong>':'')+'</div>';}).join('')
+        +'</div>';
+    }).join('');
+}
+function _contribList(){
+  if(UQ.length===0&&CQX.length>0)return '<div class="alb f12">Non hai ancora aggiunto domande.</div>'+_contribOthers();
+  if(UQ.length===0){
+    return '<div class="card tc">'
+      +'<div style="font-size:42px;margin-bottom:10px">📭</div>'
+      +'<div class="h3 mb8">Nessuna domanda ancora</div>'
+      +'<p class="cm f13 mb16">Sii il primo a condividere una domanda!</p>'
+      +'<button class="btn bp" onclick="CQView=\'form\';rContrib()">✏️ AGGIUNGI ORA</button></div>';
+  }
+  const K=['A','B','C','D'];
+  let h='';
+  UQ.forEach(function(q,i){
+    h+='<div class="card cb">'
+      +'<div class="row-bet mb10">'
+      +'<div class="row" style="gap:6px"><span class="ctag">👥 COMMUNITY</span>'
+      +(q.date?'<span class="f11 cm">'+escH(q.date)+'</span>':'')+'</div>'
+      +'<button class="ib del" aria-label="Elimina domanda" onclick="delCQ('+i+')">🗑️</button>'
+      +'</div>'
+      +'<div class="f13" style="font-weight:600;line-height:1.4;margin-bottom:10px">'+escH(q.q)+'</div>';
+    q.opts.forEach(function(o,j){
+      const isAns=j===q.ans;
+      h+='<div style="font-size:12px;padding:7px 10px;border-radius:8px;margin-bottom:4px;'
+        +(isAns?'background:color-mix(in srgb,var(--green) 10%,var(--bg2));border:1px solid color-mix(in srgb,var(--green) 25%,var(--bg2));color:var(--green);':'background:var(--bg3);border:1px solid var(--border);color:var(--text2);')
+        +'"><span style="font-family:var(--sans);font-size:12px;margin-right:6px">'+K[j]+'</span>'
+        +escH(o)+(isAns?' <strong>✓</strong>':'')+'</div>';
+    });
+    h+='</div>';
+  });
+  return h+_contribOthers();
+}
+
+function cqAns(i){
+  const qEl=document.getElementById('cq-q');
+  [0,1,2,3].forEach(function(j){const el=document.getElementById('cq-o'+j);if(el)CQ.opts[j]=el.value;});
+  if(qEl)CQ.q=qEl.value;
+  const dEl=document.getElementById('cq-d');if(dEl)CQ.d=parseInt(dEl.value,10)||0;
+  CQ.ans=i;
+  rContrib();
+}
+
+function submitCQ(){
+  const qEl=document.getElementById('cq-q');
+  const opts=[0,1,2,3].map(function(i){const el=document.getElementById('cq-o'+i);return el?el.value.trim():'';});
+  const q=qEl?qEl.value.trim():'';
+  if(!q){toast('❌','Inserisci il testo della domanda','var(--red)');return;}
+  if(opts.some(function(o){return !o;})){toast('❌','Compila tutte e 4 le opzioni','var(--red)');return;}
+  if(CQ.ans<0){toast('❌','Seleziona la risposta corretta (A/B/C/D)','var(--red)');return;}
+  const dEl=document.getElementById('cq-d');const d=dEl?parseInt(dEl.value,10)||0:CQ.d;
+  if(!d){toast('❌','Scegli il dominio della domanda','var(--red)');return;}
+  if(new Set(opts).size<4){toast('❌','Le 4 opzioni devono essere diverse','var(--red)');return;}
+  if(EXAM.concat(UQ,CQX).some(function(x){return normQ(x.q)===normQ(q);})){toast('ℹ️','Questa domanda è già presente','var(--blue)');return;}
+  UQ.push({id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),q:q,opts:opts,ans:CQ.ans,d:d,date:new Date().toLocaleDateString('it-IT')});
+  saveUQ();
+  CQ={q:'',opts:['','','',''],ans:-1,d:0};
+  toast('✅','Domanda aggiunta alla banca! Grazie 🙏','var(--green)');
+  CQView='list';
+  rContrib();
+}
+
+function delCQ(i){
+  if(!confirm('Eliminare questa domanda?'))return;
+  const del=UQ.splice(i,1)[0];
+  if(del&&del.id&&!S.uqDel.includes(del.id)){S.uqDel.push(del.id);saveS();}
+  saveUQ();
+  toast('🗑️','Domanda eliminata','var(--muted)');
+  rContrib();
+}
+
+// UTILS
+// Fisher-Yates: mescolamento uniforme
+function shuf(a){const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=b[i];b[i]=b[j];b[j]=t;}return b;}
+// Mescola le opzioni di una domanda e ricalcola l'indice della risposta corretta
+function shQ(q){const idx=shuf([0,1,2,3].slice(0,q.opts.length));return Object.assign({},q,{opts:idx.map(function(i){return q.opts[i];}),ans:idx.indexOf(q.ans)});}
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+
+// PWA — service worker, aggiornamento automatico, installazione
+const APP_VERSION = window.APP_VERSION || 'dev';
+let SW_REG = null, INSTALL_EVT = null;
+function showUpdateBanner(){
+  if(document.getElementById('upd'))return;
+  const b=document.createElement('div');b.id='upd';b.className='upd';
+  b.innerHTML='<span>🔄 Nuova versione disponibile</span><button class="btn bp bsm" id="upd-go">AGGIORNA</button>';
+  document.body.appendChild(b);
+  document.getElementById('upd-go').onclick=function(){
+    // Il nuovo service worker prende il controllo; al cambio di controller la pagina si ricarica.
+    if(SW_REG&&SW_REG.waiting)SW_REG.waiting.postMessage({type:'SKIP_WAITING'});
+    else location.reload();
+  };
+}
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+  let reloading=false;
+  navigator.serviceWorker.addEventListener('controllerchange',function(){if(!reloading){reloading=true;location.reload();}});
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('sw.js').then(function(reg){
+      SW_REG=reg;
+      if(reg.waiting&&navigator.serviceWorker.controller)showUpdateBanner();
+      reg.addEventListener('updatefound',function(){
+        const nw=reg.installing;if(!nw)return;
+        nw.addEventListener('statechange',function(){
+          // Solo se c'era già una versione attiva: al primo avvio non serve avvisare.
+          if(nw.state==='installed'&&navigator.serviceWorker.controller)showUpdateBanner();
+        });
+      });
+      // Controllo periodico per chi tiene l'app aperta a lungo
+      setInterval(function(){reg.update().catch(function(){});},60*60*1000);
+    }).catch(function(e){console.warn('Service worker non registrato',e);});
+  });
+}
+window.addEventListener('beforeinstallprompt',function(e){
+  e.preventDefault();INSTALL_EVT=e;
+  if(document.getElementById('s-home').classList.contains('active'))rHome();
+});
+window.addEventListener('appinstalled',function(){INSTALL_EVT=null;toast('📲','App installata!','var(--green)');rHome();});
+function doInstall(){
+  if(!INSTALL_EVT)return;
+  INSTALL_EVT.prompt();
+  INSTALL_EVT.userChoice.finally(function(){INSTALL_EVT=null;rHome();});
+}
+function isStandalone(){return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}
+
+// PERCORSI — scheda in Home e scelta del percorso
+function fmtDue(d){if(!d)return '';const p=d.split('-');return p[2]+'/'+p[1]+'/'+p[0];}
+function coursePct(id){
+  // avanzamento di un percorso letto dai suoi progressi locali (senza caricarlo)
+  const c=CATALOG[id];if(!c)return 0;
+  let st=null;try{st=JSON.parse(localStorage.getItem(id==='acd'?'apc_v9':'apc_v9_'+id)||'null');}catch(e){}
+  const req=c.CHAPTERS.filter(function(x){return !x.extra;});
+  const tot=req.reduce(function(a,x){return a+x.lessons.length;},0);
+  if(!st||!tot)return 0;
+  const done=req.reduce(function(a,x){return a+x.lessons.filter(function(l){return (st.ls||[]).includes(l.id);}).length;},0);
+  return Math.round(done/tot*100);
+}
+function courseCard(){
+  const asg=myAssign(),mine=asg.find(function(a){return a.course===CID;});
+  const other=asg.filter(function(a){return a.course!==CID;});
+  let h='';
+  if(mine&&mine.due){
+    const late=mine.due<dayKey()&&prg()<100;
+    h+='<div class="'+(late?'alr':'alo')+' mb12 f12">📌 Percorso assegnato: da completare entro il <strong>'+fmtDue(mine.due)+'</strong>'+(late?' (scaduto)':'')+'</div>';
+  }
+  other.forEach(function(a){
+    const c=CATALOG[a.course];
+    h+='<div class="card cb tap" onclick="setCourse(\''+a.course+'\')"><div class="row-bet"><div><div class="stit" style="color:var(--blue)">📌 TI È STATO ASSEGNATO</div>'
+      +'<div class="f14 mt4">'+(c.icon||'📘')+' '+escH(c.title)+'</div>'
+      +(a.due?'<p class="f12 cm mt4">Entro il '+fmtDue(a.due)+'</p>':'')+'</div><span class="btn bb bsm">APRI</span></div></div>';
+  });
+  if(COURSE_IDS.length>1)
+    h+='<div class="row-bet mb12"><span class="f12 cm">Percorso: <strong style="color:var(--text)">'+escH(COURSE.short||COURSE.title)+'</strong></span>'
+      +'<button class="btn bs bsm" id="course-btn" onclick="oM(coursesM())">📚 PERCORSI ('+COURSE_IDS.length+')</button></div>';
+  return h;
+}
+function coursesM(){
+  const asg=myAssign();
+  return '<div class="h2 mb4">Percorsi</div><p class="f12 cm mb12">Ogni percorso ha i suoi progressi.</p>'
+    +COURSE_IDS.map(function(id){
+      const c=CATALOG[id],a=asg.find(function(x){return x.course===id;}),pc=coursePct(id);
+      return '<div class="card tap '+(id===CID?'ca':'')+'" data-course="'+id+'" onclick="setCourse(\''+id+'\')">'
+        +'<div class="row-bet mb4"><span style="font-weight:600">'+(c.icon||'📘')+' '+escH(c.title)+'</span>'
+        +'<span class="tag '+(c.kind==='cert'?'to':'tb')+'">'+(c.kind==='cert'?'CERTIFICAZIONE':'ONBOARDING')+'</span></div>'
+        +'<p class="f12 cm mb8">'+escH(c.desc)+'</p>'
+        +'<div class="prog"><div class="prog-f" style="width:'+pc+'%"></div></div>'
+        +'<div class="row-bet f12 cm mt4"><span>'+pc+'%</span><span>'+(id===CID?'IN USO':a?('📌 ASSEGNATO'+(a.due?' · entro il '+fmtDue(a.due):'')):'')+'</span></div></div>';
+    }).join('')
+    +'<button class="btn bs mt12" onclick="cM()">CHIUDI</button>';
+}
+
+// MICROSOFT 365 — login, sincronizzazione OneDrive, riepilogo per l'admin, domande della community
+// Tutto è inattivo finché config.js non contiene clientId e tenantId: l'app resta solo locale.
+var CLOUD=null;
+function cloudDirty(uq){
+  if(!CLOUD)return;
+  if(uq)CLOUD.uqDirty=true;
+  CLOUD.dirty=true;
+  if(!Cloud.signedIn()||Cloud.expired())return;
+  clearTimeout(CLOUD.timer);
+  CLOUD.timer=setTimeout(function(){cloudSync();},15000);
+}
+function unionArr(a,b){const o=(a||[]).slice();(b||[]).forEach(function(x){if(!o.includes(x))o.push(x);});return o;}
+// Unione dei progressi di due dispositivi: non perde mai lezioni, capitoli, traguardi, tempo di studio o errori.
+// I contatori per dispositivo (tm, er, da) si uniscono con il massimo per dispositivo, così non si sommano due volte.
+function mergeS(a,b){
+  a=normS(Object.assign({},a));b=normS(Object.assign({},b));
+  const o=Object.assign({},a);
+  ['xp','pq','ea'].forEach(function(k){o[k]=Math.max(a[k]||0,b[k]||0);});
+  o.ep=!!(a.ep||b.ep);
+  const la=Date.parse(a.lastActive)||0,lb=Date.parse(b.lastActive)||0;
+  if(lb>la){o.lastActive=b.lastActive;o.streak=b.streak;}else if(lb===la)o.streak=Math.max(a.streak||0,b.streak||0);
+  if((Date.parse(b.gd)||0)>(Date.parse(a.gd)||0))o.gd=b.gd;
+  o.gDone=(o.gd===new Date().toDateString());
+  ['ls','ch','earned','uqDel'].forEach(function(k){o[k]=unionArr(a[k],b[k]);});
+  ['lt','ct'].forEach(function(k){const m=Object.assign({},b[k]);Object.keys(a[k]).forEach(function(x){m[x]=m[x]?Math.min(m[x],a[k][x]):a[k][x];});o[k]=m;});
+  ['tm','er','da'].forEach(function(k){
+    const m={};
+    [a[k],b[k]].forEach(function(src){Object.keys(src).forEach(function(dev){
+      const t=(m[dev]=m[dev]||{});Object.keys(src[dev]).forEach(function(x){
+        const v=src[dev][x];
+        if(Array.isArray(v)){const c=t[x]||[0,0];t[x]=[Math.max(c[0],v[0]),Math.max(c[1],v[1])];}
+        else t[x]=Math.max(t[x]||0,v);
+      });});});
+    o[k]=m;
+  });
+  const ex={};a.ex.concat(b.ex).forEach(function(e){if(e&&e.t)ex[e.t]=e;});
+  o.ex=Object.keys(ex).map(function(t){return ex[t];}).sort(function(x,y){return x.t-y.t;}).slice(-100);
+  return o;
+}
+function mergeUQ(list){
+  const del=new Set(S.uqDel),have=new Set(UQ.map(function(q){return q.id;}));
+  let changed=false;
+  (list||[]).forEach(function(q){if(validQ(q)&&q.id&&!have.has(q.id)&&!del.has(q.id)){UQ.push(q);have.add(q.id);changed=true;}});
+  const before=UQ.length;UQ=UQ.filter(function(q){return !del.has(q.id);});
+  if(changed||UQ.length!==before){try{localStorage.setItem(UQ_KEY,JSON.stringify(UQ));}catch(e){}CLOUD.uqDirty=true;}
+}
+function validQ(q){
+  return q&&typeof q.q==='string'&&q.q.trim()&&q.q.length<=2000&&Array.isArray(q.opts)&&q.opts.length===4
+    &&q.opts.every(function(o){return typeof o==='string'&&o.length<=500;})&&Number.isInteger(q.ans)&&q.ans>=0&&q.ans<4
+    &&Number.isInteger(q.d)&&q.d>=1&&q.d<=7;
+}
+function cleanQ(q){return {id:q.id,q:q.q,opts:q.opts,ans:q.ans,d:q.d,date:q.date||''};}
+function stripLocal(st){const o=Object.assign({},st);delete o.notif;delete o.migrated;delete o.gDone;return o;}
+function progressDoc(){return {v:1,course:CID,app:APP_VERSION,updated:new Date().toISOString(),dev:DEV,s:stripLocal(S),uq:UQ.map(cleanQ)};}
+// Riepilogo letto da KP Academy Admin (niente contenuti personali oltre a nome, indirizzo e attività di studio)
+function buildSummary(){
+  const a=Cloud.account()||{};
+  const tm=sumDev(S.tm),days={};Object.keys(tm).sort().slice(-90).forEach(function(k){days[k]=tm[k];});
+  const er=sumDev(S.er),top={};Object.keys(er).sort(function(x,y){return er[y]-er[x];}).slice(0,60).forEach(function(k){top[k]=er[k];});
+  return {v:1,course:CID,app:APP_VERSION,upd:new Date().toISOString(),name:a.name||'',upn:a.upn||'',
+    xp:S.xp,streak:S.streak,last:S.lastActive?dayKey(Date.parse(S.lastActive)):null,
+    prg:prg(),ls:S.ls.slice(),tot:totL(),lt:S.lt,ch:S.ch.slice(),ct:S.ct,earned:S.earned.length,
+    ea:S.ea,ep:S.ep,ex:S.ex.slice(-30),tm:days,tmTot:studySec(0),da:sumDev(S.da),er:top,uq:UQ.length};
+}
+async function pullCommunity(){
+  const res=await Promise.all([Cloud.readCommunity(CID),Cloud.readModeration(CID).catch(function(){return {hidden:[]};})]);
+  const me=(Cloud.account()||{}).oid,hidden=new Set(res[1].hidden||[]);
+  const seen=new Set(EXAM.concat(UQ).map(function(q){return normQ(q.q);})),out=[];
+  res[0].forEach(function(f){
+    if(f.owner===me)return;
+    f.qs.forEach(function(q){
+      if(!validQ(q))return;
+      const id=f.owner+':'+q.id,k=normQ(q.q);
+      if(hidden.has(id)||seen.has(k))return;
+      seen.add(k);
+      out.push({id:id,q:q.q,opts:q.opts.slice(),ans:q.ans,d:q.d,author:f.author.slice(0,80)});
+    });
+  });
+  CQX=out;
+  try{localStorage.setItem(CQX_KEY,JSON.stringify(CQX));localStorage.setItem(ckey('apc_cqsync'),String(Date.now()));}catch(e){}
+}
+// Percorsi assegnati dall'admin a questo utente (direttamente, tramite gruppo o a tutti)
+async function pullAssignments(){
+  const doc=await Cloud.readAssignments().catch(function(){return null;});
+  if(!doc)return;
+  const mine=Cloud.assignmentsFor(doc,(Cloud.account()||{}).upn).filter(function(a){return CATALOG[a.course];});
+  try{localStorage.setItem('apc_assign',JSON.stringify(mine));}catch(e){}
+}
+async function cloudSync(force){
+  if(!CLOUD||!Cloud.signedIn()||Cloud.expired()||CLOUD.busy)return;
+  if(!navigator.onLine){CLOUD.err='offline';rCloudCard();return;}
+  clearTimeout(CLOUD.timer);
+  CLOUD.busy=true;CLOUD.dirty=false;rCloudCard();
+  try{
+    const acct=Cloud.account();
+    // I progressi sul dispositivo appartengono a un altro account: si riparte da quelli del nuovo account.
+    if(S.owner&&acct&&S.owner!==acct.oid){S=newS();S.lastActive=new Date().toDateString();S.streak=1;UQ=[];CQX=[];try{localStorage.setItem(UQ_KEY,'[]');localStorage.setItem(CQX_KEY,'[]');localStorage.removeItem(ckey('apc_cqsync'));}catch(e){}}
+    if(acct)S.owner=acct.oid;
+    const remote=await Cloud.readProgress(CID);
+    if(remote&&remote.s){S=normS(mergeS(S,remote.s));S.owner=acct.oid;mergeUQ(remote.uq);}
+    try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){}
+    await Cloud.writeProgress(CID,progressDoc());
+    if(Cloud.spConfigured()){
+      const sum=buildSummary(),sig=JSON.stringify(Object.assign({},sum,{upd:0}));
+      if(sig!==CLOUD.lastSum){await Cloud.upsertSummary(CID,sum);CLOUD.lastSum=sig;}
+      if(CLOUD.uqDirty||!localStorage.getItem(ckey('apc_cqmine'))){await Cloud.writeMyCommunity(CID,UQ.map(cleanQ));CLOUD.uqDirty=false;try{localStorage.setItem(ckey('apc_cqmine'),'1');}catch(e){}}
+      if(force||Date.now()-(+localStorage.getItem(ckey('apc_cqsync'))||0)>1800000){if(XC)await pullCommunity();await pullAssignments();}
+    }
+    CLOUD.last=Date.now();CLOUD.err='';
+    try{localStorage.setItem(ckey('apc_lastsync'),String(CLOUD.last));}catch(e){}
+    upP();chkACH();
+    const act=document.querySelector('.screen.active');
+    if(act&&act.id==='s-home')rHome();
+    if(act&&act.id==='s-contrib')rContrib();
+  }catch(e){
+    console.warn('Sincronizzazione non riuscita',e);
+    CLOUD.err=e.code==='expired'?'expired':e.code==='offline'?'offline':(e.message||String(e));
+    if(e.code==='expired')Cloud.trySilentLogin();
+  }finally{CLOUD.busy=false;rCloudCard();}
+}
+// Quando l'app va in background si salvano subito i progressi (senza attendere la sincronizzazione completa)
+function flushProgress(){
+  if(!CLOUD||!CLOUD.dirty||!Cloud.signedIn()||Cloud.expired()||!navigator.onLine)return;
+  CLOUD.dirty=false;
+  Cloud.writeProgress(CID,progressDoc(),{keepalive:true}).catch(function(){CLOUD.dirty=true;});
+}
+function cloudCard(){
+  if(!window.Cloud||!Cloud.configured())return '';
+  return '<div id="cloud-card">'+cloudCardInner()+'</div>';
+}
+function rCloudCard(){const el=document.getElementById('cloud-card');if(el)el.innerHTML=cloudCardInner();}
+function cloudCardInner(){
+  if(!Cloud.signedIn())
+    return '<div class="card cb"><div class="h3 mb4">☁️ Salva i progressi su OneDrive</div>'
+      +'<p class="f12 cm mb12">Accedi con l\'account aziendale Microsoft 365: ritrovi i progressi su tutti i dispositivi e vedi le domande condivise dai colleghi.</p>'
+      +'<button class="btn bb" id="ms-login" onclick="cloudLogin()">ACCEDI CON MICROSOFT</button></div>';
+  const a=Cloud.account()||{};
+  if(Cloud.expired()||(CLOUD&&CLOUD.err==='expired'))
+    return '<div class="card ca"><div class="h3 mb4">☁️ Sessione Microsoft scaduta</div>'
+      +'<p class="f12 cm mb12">I progressi restano sul dispositivo. Riconnettiti per sincronizzarli.</p>'
+      +'<button class="btn bp" id="ms-login" onclick="cloudLogin()">RICONNETTI</button></div>';
+  let st;
+  if(CLOUD&&CLOUD.busy)st='🔄 Sincronizzazione in corso…';
+  else if(CLOUD&&CLOUD.err==='offline')st='📴 Offline: i progressi restano sul dispositivo e si sincronizzano appena torna la rete';
+  else if(CLOUD&&CLOUD.err)st='⚠️ Sincronizzazione non riuscita: '+escH(CLOUD.err).slice(0,160);
+  else if(CLOUD&&CLOUD.last)st='✅ Sincronizzato alle '+new Date(CLOUD.last).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+  else st='In attesa di sincronizzazione';
+  return '<div class="card cb"><div class="row-bet mb8"><div><div class="h3">☁️ '+escH(a.name||a.upn||'Account Microsoft')+'</div>'
+    +'<div class="f11 cm">'+escH(a.upn||'')+'</div></div>'
+    +'<button class="btn bs bsm" onclick="cloudLogout()">ESCI</button></div>'
+    +'<p class="f12 mb8" id="sync-st">'+st+'</p>'
+    +'<button class="btn bb bsm" id="sync-now" onclick="cloudSync(true)">SINCRONIZZA ORA</button>'
+    +'<p class="f11 cm mt8">Progressi, tempo di studio ed errori sono visibili all\'amministratore del percorso.</p></div>';
+}
+function cloudLogin(){
+  if(!navigator.onLine){toast('📴','Serve la connessione per accedere','var(--red)');return;}
+  Cloud.login().catch(function(e){toast('❌','Accesso non disponibile: '+escH(e.message||String(e)),'var(--red)');});
+}
+function cloudLogout(){
+  if(!confirm('Uscire dall\'account Microsoft? I progressi già sincronizzati restano su OneDrive.'))return;
+  flushProgress();Cloud.logout();CLOUD.last=0;CLOUD.err='';CLOUD.lastSum='';
+  try{localStorage.removeItem(ckey('apc_lastsync'));localStorage.removeItem('apc_assign');}catch(e){}
+  rHome();
+}
+async function cloudInit(){
+  if(!window.Cloud||!Cloud.configured())return;
+  CLOUD={busy:false,dirty:false,uqDirty:false,timer:null,lastSum:'',err:'',last:+localStorage.getItem(ckey('apc_lastsync'))||0};
+  const r=await Cloud.handleRedirect();
+  if(r&&r.done)toast('✅','Accesso effettuato: '+escH(r.account.name||r.account.upn),'var(--green)');
+  else if(r&&r.error&&!r.silent)toast('❌','Accesso non riuscito: '+escH(r.description||r.error).slice(0,160),'var(--red)');
+  if(Cloud.expired()){if(!(r&&r.error))Cloud.trySilentLogin();rCloudCard();}
+  else if(Cloud.signedIn())cloudSync(!!(r&&r.done));
+  rCloudCard();
+  setInterval(function(){if(document.visibilityState==='visible')cloudSync();},5*60*1000);
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')flushProgress();else if(Date.now()-CLOUD.last>60000)cloudSync();});
+  window.addEventListener('online',function(){cloudSync();});
+}
+
+// INIT
+window.addEventListener('DOMContentLoaded', function(){
+  if(!XC)['exam','contrib'].forEach(function(t){const b=document.querySelector('[data-t="'+t+'"]');if(b)b.style.display='none';});
+  rHome();chkACH();cloudInit();
+  if(S.ls.length>0)setTimeout(function(){toast('👋','Bentornato! Streak: '+S.streak+' 🔥','var(--accent)');},600);
+});
+
+</script>
+</body>
+</html>

@@ -1,0 +1,860 @@
+[
+{
+"q": "Appian e' classificata come:",
+"opts": [
+"No-code",
+"Low-code",
+"Full-code",
+"ERP"
+],
+"ans": 1,
+"d": 1
+},
+{
+"q": "Prefisso variabili di processo:",
+"opts": [
+"var!",
+"local!",
+"pv!",
+"ac!"
+],
+"ans": 2,
+"d": 4
+},
+{
+"q": "SAIL significa:",
+"opts": [
+"System App Interface",
+"Self-Assembling Interface Layer",
+"Scalable AI",
+"Simple Appian Interface"
+],
+"ans": 1,
+"d": 5
+},
+{
+"q": "XOR Gateway percorre:",
+"opts": [
+"Tutti i rami",
+"Un solo ramo",
+"Nessun ramo",
+"Rami casuali"
+],
+"ans": 1,
+"d": 4
+},
+{
+"q": "Permessi Appian assegnati a:",
+"opts": [
+"Singoli utenti",
+"Gruppi",
+"Ruoli sistema",
+"Tutti"
+],
+"ans": 1,
+"d": 2
+},
+{
+"q": "Rule Inputs prefisso:",
+"opts": [
+"pv!",
+"local!",
+"ri!",
+"ac!"
+],
+"ans": 2,
+"d": 7
+},
+{
+"q": "a!queryRecordType() serve a:",
+"opts": [
+"Creare record",
+"Interrogare record con relazioni",
+"Eliminare record",
+"Aggiornare processi"
+],
+"ans": 1,
+"d": 3
+},
+{
+"q": "Un componente ha showWhen: false. Cosa succede?",
+"opts": [
+"Viene mostrato disabilitato",
+"Non viene mostrato e gli altri suoi parametri non vengono valutati",
+"Viene mostrato in grigio",
+"Genera un errore di validazione"
+],
+"ans": 1,
+"d": 5
+},
+{
+"q": "Package serve per:",
+"opts": [
+"Backup DB",
+"Deployment tra ambienti",
+"Sicurezza",
+"Monitoraggio"
+],
+"ans": 1,
+"d": 2
+},
+{
+"q": "Quale layout è tipico di uno start form o di un task con bottoni di invio?",
+"opts": [
+"a!columnsLayout()",
+"a!formLayout()",
+"a!sideBySideLayout()",
+"a!boxLayout()"
+],
+"ans": 1,
+"d": 5
+},
+{
+"q": "Record Type da API esterne:",
+"opts": [
+"DB Table",
+"Process Model",
+"Web Service",
+"File System"
+],
+"ans": 2,
+"d": 6
+},
+{
+"q": "Expression Rules sono:",
+"opts": [
+"Processi BPMN",
+"Funzioni riutilizzabili",
+"Interfacce SAIL",
+"Connettori DB"
+],
+"ans": 1,
+"d": 7
+},
+{
+"q": "Permesso Initiator permette:",
+"opts": [
+"Solo leggere",
+"Modificare oggetti",
+"Avviare process models",
+"Amministrare"
+],
+"ans": 2,
+"d": 2
+},
+{
+"q": "Appian Designer e':",
+"opts": [
+"Desktop app",
+"IDE locale",
+"Web browser-based",
+"Solo API"
+],
+"ans": 2,
+"d": 1
+},
+{
+"q": "a!gridField() supporta:",
+"opts": [
+"Solo display",
+"Paginazione ordinamento selezione",
+"Solo paginazione",
+"Solo selezione"
+],
+"ans": 1,
+"d": 5
+},
+{
+"q": "Un task non completato entro 3 giorni deve essere riassegnato al responsabile. Cosa configuri sul nodo?",
+"opts": [
+"Un timer di escalation sul task",
+"Un gateway AND",
+"Una constant",
+"Un sottoprocesso asincrono"
+],
+"ans": 0,
+"d": 4
+},
+{
+"q": "a!refreshVariable() refreshOnVarChange:",
+"opts": [
+"Ad ogni click",
+"Quando variabile specificata cambia",
+"Ogni 5s",
+"Al submit"
+],
+"ans": 1,
+"d": 5
+},
+{
+"q": "Deploy Appian segue:",
+"opts": [
+"PROD a DEV",
+"TEST a DEV a PROD",
+"DEV a TEST a PROD",
+"DEV a PROD"
+],
+"ans": 2,
+"d": 2
+},
+{
+"q": "Con le relazioni tra record type, come si leggono i dati correlati?",
+"opts": [
+"Con join SQL scritte a mano",
+"Con dot notation sulla relazione, senza join manuali",
+"Con una stored procedure",
+"Non si possono leggere"
+],
+"ans": 1,
+"d": 6
+},
+{
+"q": "Script Task esegue:",
+"opts": [
+"Form utente",
+"Expression rule in background",
+"Chiamata API",
+"Robot RPA"
+],
+"ans": 1,
+"d": 4
+},
+{
+"q": "Come si configura quali righe di un record type vede ogni utente?",
+"opts": [
+"Con a!recordFilterList()",
+"Con la sicurezza a livello di record (security rules o espressione) nel record type",
+"Con showWhen sulla record list",
+"Con la role map del data store"
+],
+"ans": 1,
+"d": 6
+},
+{
+"q": "Constant in Appian e':",
+"opts": [
+"Variabile processo",
+"Valore fisso per ambiente",
+"Tipo record",
+"Gateway"
+],
+"ans": 1,
+"d": 2
+},
+{
+"q": "a!queryAggregation() calcola:",
+"opts": [
+"JOIN tabelle",
+"COUNT SUM AVG MAX MIN aggregati",
+"Validazioni",
+"Routing processo"
+],
+"ans": 1,
+"d": 3
+},
+{
+"q": "Default flow su XOR evita:",
+"opts": [
+"Errori validazione",
+"Processi bloccati",
+"Lentezza query",
+"Log eccessivi"
+],
+"ans": 1,
+"d": 4
+},
+{
+"q": "loggedInUser() restituisce:",
+"opts": [
+"Nome applicazione",
+"Server hostname",
+"Username utente loggato",
+"Gruppo admin"
+],
+"ans": 2,
+"d": 7
+},
+{
+"q": "AND Gateway esegue:",
+"opts": [
+"Un solo ramo",
+"Tutti i rami contemporaneamente",
+"Nessun ramo",
+"Solo default"
+],
+"ans": 1,
+"d": 4
+},
+{
+"q": "a!recordLink() apre:",
+"opts": [
+"Link esterno",
+"Summary View del record",
+"Modal",
+"Altro processo"
+],
+"ans": 1,
+"d": 6
+},
+{
+"q": "Permesso Deny:",
+"opts": [
+"Implicito default",
+"Esplicito sovrascrive tutto",
+"Non esiste",
+"Equivale a Viewer"
+],
+"ans": 1,
+"d": 2
+},
+{
+"q": "CDT sta per:",
+"opts": [
+"Custom Design Tool",
+"Custom Data Type",
+"Certified Data Template",
+"Common Data Type"
+],
+"ans": 1,
+"d": 3
+},
+{
+"q": "a!isPageWidth() serve a:",
+"opts": [
+"Performance",
+"Layout responsive mobile desktop",
+"Validare larghezza",
+"Settare pagina"
+],
+"ans": 1,
+"d": 5
+},
+{
+"q": "Sites Appian sono:",
+"opts": [
+"Portali web multi-pagina custom",
+"Tipo di processo",
+"Report automatici",
+"Tipo record"
+],
+"ans": 0,
+"d": 2
+},
+{
+"q": "Portals Appian:",
+"opts": [
+"Solo utenti Appian",
+"Solo admin",
+"Pubblicamente senza login",
+"Solo API"
+],
+"ans": 2,
+"d": 2
+},
+{
+"q": "Compare and Deploy mostra:",
+"opts": [
+"Performance",
+"Differenze oggetti tra ambienti",
+"Confronto utenti",
+"Log errori"
+],
+"ans": 1,
+"d": 2
+},
+{
+"q": "Il gruppo ABC Supervisors è annidato in ABC Users, che ha Viewer su una cartella. I membri di ABC Supervisors sulla cartella:",
+"opts": [
+"Non hanno accesso",
+"Hanno Viewer",
+"Hanno Administrator",
+"Hanno Deny"
+],
+"ans": 1,
+"d": 2
+},
+{
+"q": "Best practice colori UI Appian:",
+"opts": [
+"Molti colori",
+"Shades stesso colore",
+"Palette piccola e coerente",
+"Colori casuali"
+],
+"ans": 2,
+"d": 5
+},
+{
+"q": "ac! in un task si riferisce a:",
+"opts": [
+"Variabili processo",
+"Input task corrente",
+"Variabili UI",
+"Costanti"
+],
+"ans": 1,
+"d": 4
+},
+{
+"q": "Tempo in Appian e':",
+"opts": [
+"Portale custom",
+"Interfaccia standard Appian",
+"Report avanzato",
+"Tipo deployment"
+],
+"ans": 1,
+"d": 2
+},
+{
+"q": "Process Mining analizza:",
+"opts": [
+"Codice sorgente",
+"Log processi per ottimizzazione",
+"Struttura DB",
+"Interface SAIL"
+],
+"ans": 1,
+"d": 1
+},
+{
+"q": "Expression Rule si chiama con:",
+"opts": [
+"call!ruleName()",
+"rule!ruleName()",
+"invoke!ruleName()",
+"run!ruleName()"
+],
+"ans": 1,
+"d": 7
+},
+{
+"q": "In a!queryFilter(), quale operatore cerca un testo contenuto nel campo?",
+"opts": [
+"=",
+"includes",
+"in",
+"between"
+],
+"ans": 1,
+"d": 3
+},
+{
+"q": "Record Actions sono:",
+"opts": [
+"Filtri sulla lista",
+"Azioni contestuali sul record",
+"Tipi relazione",
+"Tipi view"
+],
+"ans": 1,
+"d": 6
+},
+{
+"q": "Permesso solo lettura:",
+"opts": [
+"Administrator",
+"Editor",
+"Initiator",
+"Viewer"
+],
+"ans": 3,
+"d": 2
+},
+{
+"q": "a!queryLogicalExpression() combina filtri con:",
+"opts": [
+"Solo AND",
+"Solo OR",
+"AND oppure OR",
+"XOR"
+],
+"ans": 2,
+"d": 3
+},
+{
+"q": "CDT auto-generato da:",
+"opts": [
+"Process model",
+"DB table",
+"Site",
+"Expression rule"
+],
+"ans": 1,
+"d": 3
+},
+{
+"q": "Related Actions di un Record Type si collegano a:",
+"opts": [
+"Solo Expression Rules",
+"Process Models",
+"Interface statiche",
+"CDT"
+],
+"ans": 1,
+"d": 6
+},
+{
+"q": "In un'interfaccia usata come form di un task, i rule input:",
+"opts": [
+"Sono in sola lettura",
+"Si possono aggiornare con saveInto e riportano i valori al processo",
+"Sono identici alle variabili locali",
+"Non sono disponibili"
+],
+"ans": 1,
+"d": 5
+},
+{
+"q": "Un Sub-Process in un Process Model è:",
+"opts": [
+"Un tipo di gateway",
+"Un processo figlio annidato",
+"Una variabile processo",
+"Un Boundary Event"
+],
+"ans": 1,
+"d": 4
+},
+{
+"q": "a!refreshVariable() con refreshInterval: 5 aggiorna la variabile:",
+"opts": [
+"Ogni 5 secondi",
+"Ogni 5 minuti",
+"Dopo 5 click",
+"Solo al caricamento"
+],
+"ans": 1,
+"d": 5
+},
+{
+"q": "User Filters 'Expression-based' permettono:",
+"opts": [
+"Solo valori fissi predefiniti",
+"Logica dinamica con Constant e loggedInUser()",
+"Solo filtri numerici",
+"Solo filtri su date"
+],
+"ans": 1,
+"d": 6
+},
+{
+"q": "In a!queryFilter(), quale operatore restituisce le righe con il campo vuoto?",
+"opts": [
+"=",
+"is null",
+"includes",
+"in"
+],
+"ans": 1,
+"d": 3
+},
+{
+"q": "a!dynamicLink() esegue:",
+"opts": [
+"Apertura URL esterno in nuova tab",
+"Azione custom (aggiorna variabile, apre modal)",
+"Solo navigazione record",
+"Solo apertura email"
+],
+"ans": 1,
+"d": 5
+},
+{
+"q": "I permessi in Appian si assegnano preferibilmente a:",
+"opts": [
+"Singoli utenti",
+"Folder dell'applicazione",
+"Singoli oggetti",
+"Database tables"
+],
+"ans": 1,
+"d": 2
+},
+{
+"q": "a!sectionLayout() permette di creare:",
+"opts": [
+"Visualizzazioni grafici",
+"Sezioni collassabili nei form",
+"Gestione upload file",
+"Relazioni tra record"
+],
+"ans": 1,
+"d": 5
+},
+{
+"q": "Quale layout organizza i contenuti in colonne affiancate con larghezza configurabile?",
+"opts": [
+"a!sectionLayout()",
+"a!columnsLayout() con a!columnLayout()",
+"a!cardLayout()",
+"a!wizardLayout()"
+],
+"ans": 1,
+"d": 5
+},
+{
+"q": "Il permesso 'Editor' in Appian permette di:",
+"opts": [
+"Solo avviare processi",
+"Visualizzare e modificare oggetti",
+"Solo leggere i dati",
+"Amministrare l'applicazione"
+],
+"ans": 1,
+"d": 2
+},
+{
+"q": "In Appian, le Application sono:",
+"opts": [
+"Singoli process model",
+"Contenitori logici di oggetti correlati",
+"Database separati",
+"Tipi di record"
+],
+"ans": 1,
+"d": 1
+},
+{
+"q": "a!isPageWidth(\"PHONE\") restituisce true quando:",
+"opts": [
+"La pagina è larga come un desktop",
+"La pagina è stretta come uno smartphone",
+"L'utente usa l'app Appian Mobile",
+"Sempre"
+],
+"ans": 1,
+"d": 5
+},
+{
+"q": "Appian Designer sezione 'Monitor' mostra:",
+"opts": [
+"Oggetti in sviluppo",
+"Processi in esecuzione e debug",
+"Configurazione deploy",
+"Gestione utenti"
+],
+"ans": 1,
+"d": 4
+},
+{
+"q": "a!pagingInfo() configura:",
+"opts": [
+"Sicurezza accesso",
+"Paginazione e ordinamento risultati",
+"Validazione form",
+"Connessione DB"
+],
+"ans": 1,
+"d": 3
+},
+{
+"q": "Come si limita l'accesso di un gruppo utenti a Tempo?",
+"opts": [
+"Rimuoverli da tutti i gruppi applicazione",
+"Aggiornare il Tempo Users Group",
+"Disabilitare Tempo nell'Admin Console",
+"Impostare Deny nell'oggetto Site"
+],
+"ans": 1,
+"d": 2
+},
+{
+"q": "Quale NON è un tipo di pagina valido in un Site Appian?",
+"opts": [
+"Report",
+"Data Store",
+"Record Type",
+"Process Model con start form"
+],
+"ans": 1,
+"d": 2
+},
+{
+"q": "Più flussi in entrata arrivano a un gateway XOR. Cosa succede?",
+"opts": [
+"Passano tutti",
+"Il primo passa; i successivi attendono l'arrivo di tutti i flussi in ingresso",
+"I successivi generano un errore",
+"I successivi vengono scartati"
+],
+"ans": 1,
+"d": 4
+},
+{
+"q": "In a!queryEntity(), quale batchSize in a!pagingInfo() restituisce TUTTI gli elementi?",
+"opts": [
+"0",
+"1000",
+"-1",
+"null"
+],
+"ans": 2,
+"d": 3
+},
+{
+"q": "Per interrogare dati con più di un filtro in a!queryEntity(), quale parametro usare?",
+"opts": [
+"filters",
+"logicalExpression",
+"multiFilter",
+"condition"
+],
+"ans": 1,
+"d": 3
+},
+{
+"q": "Quale best practice descrive il TDD (Test-Driven Development) in Appian?",
+"opts": [
+"Scrivere test che passano sempre",
+"Scrivere test PRIMA dell'expression rule",
+"Testare le expression rule dopo il deploy",
+"Usare la suite Appian per integration test"
+],
+"ans": 1,
+"d": 7
+},
+{
+"q": "In a!localVariables(), quando si aggiorna di default una variabile locale?",
+"opts": [
+"Al submit del form",
+"A ogni interazione utente",
+"Quando le variabili referenziate cambiano",
+"Solo al caricamento iniziale"
+],
+"ans": 2,
+"d": 5
+},
+{
+"q": "Struttura gerarchica gruppi ABC: ordine corretto da padre a figlio?",
+"opts": [
+"ABC Supervisors → ABC Employees → ABC Users",
+"ABC Users → ABC Employees → ABC Supervisors",
+"ABC Employees → ABC Users → ABC Supervisors",
+"ABC Users → ABC Supervisors → ABC Employees"
+],
+"ans": 1,
+"d": 1
+},
+{
+"q": "Quali tre fattori decidono se un utente vede una related action?",
+"opts": [
+"Sicurezza a livello di record, sicurezza del process model e condizioni di visibilità dell'azione",
+"Solo la sicurezza del record type",
+"Solo i permessi sul process model",
+"Sicurezza del data store, del CDT e del site"
+],
+"ans": 0,
+"d": 6
+},
+{
+"q": "Funzione per avviare un processo in background dall'interfaccia, rimanendo nella stessa pagina?",
+"opts": [
+"a!startProcessLink()",
+"a!processTaskLink()",
+"a!startProcess()",
+"a!dynamicLink()"
+],
+"ans": 2,
+"d": 4
+},
+{
+"q": "Assegnare un User Input Task alla persona che ha avviato il processo. Quale opzione usare?",
+"opts": [
+"pv!assignee",
+"pv!initiator",
+"pp!initiator",
+"ri!initiator"
+],
+"ans": 2,
+"d": 4
+},
+{
+"q": "Relazione DB: più dipendenti assegnati a più sedi. Che tipo di relazione è?",
+"opts": [
+"One-to-One",
+"One-to-Many",
+"Many-to-One",
+"Many-to-Many"
+],
+"ans": 3,
+"d": 3
+},
+{
+"q": "Ogni processo aziendale, dentro o fuori Appian, richiede necessariamente:",
+"opts": [
+"Automazione",
+"Interazione umana",
+"Passi definiti",
+"Report"
+],
+"ans": 2,
+"d": 1
+},
+{
+"q": "User Input Task assegnato a un gruppo: cosa può fare un membro del gruppo?",
+"opts": [
+"Tutti devono completarlo insieme",
+"Un membro può accettare il task per sé e completarlo",
+"Il task viene assegnato casualmente",
+"Solo l'admin può assegnare il task"
+],
+"ans": 1,
+"d": 4
+},
+{
+"q": "Variabile locale in Appian: quale scope ha?",
+"opts": [
+"Accessibile da tutto il processo",
+"Accessibile solo nell'espressione che la definisce",
+"Accessibile da tutte le interface",
+"Equivalente a una process variable"
+],
+"ans": 1,
+"d": 5
+},
+{
+"q": "Interfaccia con due campi validati con AND(): phone e email. Cosa deve compilare l'utente?",
+"opts": [
+"Solo email",
+"Solo telefono",
+"Uno a scelta tra i due",
+"Entrambi i campi obbligatoriamente"
+],
+"ans": 3,
+"d": 5
+},
+{
+"q": "Dove si trovano le release notes più recenti di Appian?",
+"opts": [
+"Appian Academy",
+"Documentazione Appian",
+"Appian Developer Playbook",
+"App Market"
+],
+"ans": 1,
+"d": 1
+},
+{
+"q": "CDT con naming convention diversa dal DB: come aggiornare correttamente il CDT?",
+"opts": [
+"Rinomina direttamente in Designer",
+"Esporta XSD, modifica, re-importa e pubblica il data store",
+"Appian aggiorna automaticamente dal DB",
+"Elimina e ricrea il CDT da zero"
+],
+"ans": 1,
+"d": 3
+},
+{
+"q": "Permesso minimo per avviare un process model e completare i propri task assegnati?",
+"opts": [
+"Viewer",
+"Editor",
+"Initiator",
+"Manager"
+],
+"ans": 2,
+"d": 2
+}
+]

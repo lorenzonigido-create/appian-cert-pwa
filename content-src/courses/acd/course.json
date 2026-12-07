@@ -1,0 +1,453 @@
+{
+ "id": "acd",
+ "order": 1,
+ "kind": "cert",
+ "icon": "⚡",
+ "title": "Appian Certified Associate Developer",
+ "short": "Associate Developer",
+ "desc": "Preparazione alla certificazione Appian Associate Developer: 7 capitoli, uno per dominio d'esame, con quiz, test di capitolo e simulazioni nel formato ufficiale.",
+ "roadmapIntro": "Percorso per la certificazione Appian Associate Developer: un capitolo per dominio d'esame, con il suo peso.",
+ "exam": {
+  "n": 60,
+  "sec": 3600,
+  "pass": 73,
+  "source": "https://community.appian.com/learn/certifications/p/associate-developer",
+  "note": "Formato ufficiale Appian Associate Developer: 60 domande, 60 minuti, soglia 73%. Le domande sono estratte in proporzione al peso di ogni dominio del blueprint."
+ },
+ "ai": {
+  "system": "Sei un tutor esperto per la certificazione Appian Certified Associate Developer. Domini d'esame: introduzione alla piattaforma, principi generali, persistenza dei dati, process model, interface design, record, expression rule. Rispondi SEMPRE in italiano, in modo conciso (max 200 parole), con esempi pratici (pv!, ri!, local!, a!formLayout(), a!queryRecordType()). Se non sei sicuro di un dettaglio, dillo e rimanda alla documentazione Appian. Usa elenchi puntati e metti in grassetto (**testo**) i termini tecnici chiave.",
+  "suggestions": [
+   "Differenza tra pv!, ac! e pp!",
+   "Come funziona il gateway XOR?",
+   "Come si avvia un processo da un'interfaccia?",
+   "Come funziona a!refreshVariable?",
+   "Record list action o related action?",
+   "Come scrivo un test case con test!output?",
+   "Cosa fa il permesso Deny?",
+   "Come si aggiorna un CDT?"
+  ],
+  "hint": "• **Variabili**: pv!, ac!, pp!, ri!, local!\n• **Process model**: avvio, gateway, sottoprocessi, debug\n• **Interfacce**: layout, a!refreshVariable(), validazioni, grid\n• **Dati**: CDT, a!queryEntity, a!queryRecordType, aggregazioni\n• **Record**: viste, azioni, relazioni, sicurezza\n• **Expression rule**: a!forEach, index, test case\n• **Sicurezza**: gruppi, role map, Deny, Initiator\n• **Deploy**: ambienti, package, Compare and Deploy",
+  "kb": [
+   {
+    "keys": [
+     "low-code",
+     "casi d'uso",
+     "caso d'uso",
+     "process mining",
+     "process hq",
+     "data fabric",
+     "capacità"
+    ],
+    "ids": [
+     "1.1"
+    ]
+   },
+   {
+    "keys": [
+     "documentazione",
+     "release notes",
+     "community",
+     "academy",
+     "app market",
+     "appian max",
+     "risorse",
+     "knowledge base"
+    ],
+    "ids": [
+     "1.2"
+    ]
+   },
+   {
+    "keys": [
+     "applicazione",
+     "application",
+     "prefisso",
+     "prefix",
+     "cartell",
+     "folder",
+     "gruppi generati",
+     "gerarchia gruppi"
+    ],
+    "ids": [
+     "1.3"
+    ]
+   },
+   {
+    "keys": [
+     "oggetti",
+     "design object",
+     "constant",
+     "decision",
+     "data store",
+     "site",
+     "portal",
+     "tempo"
+    ],
+    "ids": [
+     "2.1",
+     "8.2"
+    ]
+   },
+   {
+    "keys": [
+     "security",
+     "sicurezza",
+     "permess",
+     "role map",
+     "deny",
+     "initiator",
+     "viewer",
+     "editor",
+     "administrator",
+     "manager",
+     "nested",
+     "annidat"
+    ],
+    "ids": [
+     "2.2"
+    ]
+   },
+   {
+    "keys": [
+     "deploy",
+     "ambient",
+     "package",
+     "compare and deploy",
+     "dev test prod",
+     "icf",
+     "import customization"
+    ],
+    "ids": [
+     "2.3"
+    ]
+   },
+   {
+    "keys": [
+     "database",
+     "tabella",
+     "chiave primaria",
+     "chiave esterna",
+     "foreign key",
+     "primary key",
+     "many-to-many",
+     "one-to-many",
+     "normalizz"
+    ],
+    "ids": [
+     "3.1"
+    ]
+   },
+   {
+    "keys": [
+     "cdt",
+     "custom data type",
+     "data store",
+     "a!queryentity",
+     "a!queryfilter",
+     "a!querylogicalexpression",
+     "a!paginginfo",
+     "batchsize",
+     "write to data store"
+    ],
+    "ids": [
+     "3.2"
+    ]
+   },
+   {
+    "keys": [
+     "a!queryrecordtype",
+     "aggregaz",
+     "a!aggregationfields",
+     "a!measure",
+     "write records",
+     "a!writerecords",
+     "synced",
+     "optimized data access"
+    ],
+    "ids": [
+     "3.3"
+    ]
+   },
+   {
+    "keys": [
+     "data model",
+     "ddl",
+     "xsd",
+     "aggiornare il cdt",
+     "sync completo",
+     "codeless"
+    ],
+    "ids": [
+     "3.4",
+     "6.1"
+    ]
+   },
+   {
+    "keys": [
+     "avviare un processo",
+     "start event",
+     "timer",
+     "receive message",
+     "a!startprocess",
+     "start process",
+     "parametr"
+    ],
+    "ids": [
+     "4.1"
+    ]
+   },
+   {
+    "keys": [
+     "publish",
+     "pubblic",
+     "versione",
+     "debug",
+     "monitor",
+     "start process for debugging",
+     "alert"
+    ],
+    "ids": [
+     "4.2"
+    ]
+   },
+   {
+    "keys": [
+     "gateway",
+     "xor",
+     "and gateway",
+     "or gateway",
+     "script task",
+     "user input task",
+     "sottoprocess",
+     "subprocess",
+     "smart service",
+     "escalation",
+     "terminate"
+    ],
+    "ids": [
+     "4.3"
+    ]
+   },
+   {
+    "keys": [
+     "pv!",
+     "ac!",
+     "pp!",
+     "pm!",
+     "process variable",
+     "flusso dei dati",
+     "pp!initiator",
+     "input e output"
+    ],
+    "ids": [
+     "4.4"
+    ]
+   },
+   {
+    "keys": [
+     "layout",
+     "a!formlayout",
+     "a!columnslayout",
+     "a!sidebysidelayout",
+     "a!sectionlayout",
+     "a!cardlayout",
+     "a!wizardlayout",
+     "design mode",
+     "expression mode"
+    ],
+    "ids": [
+     "5.1"
+    ]
+   },
+   {
+    "keys": [
+     "local!",
+     "ri!",
+     "rule input",
+     "variabile locale",
+     "a!localvariables",
+     "a!refreshvariable",
+     "refresh",
+     "saveinto",
+     "a!save"
+    ],
+    "ids": [
+     "5.2"
+    ]
+   },
+   {
+    "keys": [
+     "dropdown",
+     "grid",
+     "a!gridfield",
+     "a!gridlayout",
+     "bottone",
+     "button",
+     "validaz",
+     "validationgroup",
+     "showwhen",
+     "required"
+    ],
+    "ids": [
+     "5.3"
+    ]
+   },
+   {
+    "keys": [
+     "best practice interfacc",
+     "colori",
+     "responsive",
+     "a!ispagewidth",
+     "accessibilit",
+     "sail design system"
+    ],
+    "ids": [
+     "5.4"
+    ]
+   },
+   {
+    "keys": [
+     "test interfacc",
+     "performance",
+     "default test values",
+     "errore interfaccia",
+     "design guidance"
+    ],
+    "ids": [
+     "5.5"
+    ]
+   },
+   {
+    "keys": [
+     "record type",
+     "codeless data modeling",
+     "sync",
+     "sicurezza a livello di record",
+     "record-level security",
+     "security rules"
+    ],
+    "ids": [
+     "6.1"
+    ]
+   },
+   {
+    "keys": [
+     "record list",
+     "record view",
+     "summary",
+     "rv!record",
+     "filtri utente",
+     "user filter",
+     "feed"
+    ],
+    "ids": [
+     "6.2"
+    ]
+   },
+   {
+    "keys": [
+     "record action",
+     "related action",
+     "list action",
+     "azioni record",
+     "record action security"
+    ],
+    "ids": [
+     "6.3"
+    ]
+   },
+   {
+    "keys": [
+     "relazion",
+     "relationship",
+     "dot notation",
+     "record correlati"
+    ],
+    "ids": [
+     "6.4"
+    ]
+   },
+   {
+    "keys": [
+     "a!foreach",
+     "fv!item",
+     "fv!index",
+     "index(",
+     "wherecontains",
+     "a!match",
+     "if(",
+     "espressione",
+     "interpretare"
+    ],
+    "ids": [
+     "7.1"
+    ]
+   },
+   {
+    "keys": [
+     "expression rule",
+     "rule!",
+     "keyword",
+     "a!isnullorempty",
+     "creare una regola"
+    ],
+    "ids": [
+     "7.2"
+    ]
+   },
+   {
+    "keys": [
+     "test case",
+     "test!output",
+     "asserzion",
+     "manage test cases",
+     "start rule tests",
+     "tdd"
+    ],
+    "ids": [
+     "7.3"
+    ]
+   },
+   {
+    "keys": [
+     "best practice regol",
+     "memoria",
+     "cicli",
+     "hard-coded",
+     "hardcoded",
+     "valori letterali"
+    ],
+    "ids": [
+     "7.4"
+    ]
+   },
+   {
+    "keys": [
+     "integration",
+     "integrazione",
+     "connected system",
+     "api",
+     "rest",
+     "openapi",
+     "oauth"
+    ],
+    "ids": [
+     "8.1"
+    ]
+   },
+   {
+    "keys": [
+     "ai skill",
+     "ai agent",
+     "rpa",
+     "robot",
+     "robotic task",
+     "human-in-the-loop"
+    ],
+    "ids": [
+     "8.3"
+    ]
+   }
+  ]
+ }
+}

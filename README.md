@@ -1,26 +1,30 @@
-# Appian Cert PWA
+# KP Academy (ex AppianPath)
 
-PWA mobile-first per lo studio della certificazione **Appian ACD100 (Certified Associate Developer)**.
+PWA mobile-first con percorsi di studio: oggi la certificazione **Appian Certified Associate Developer**, domani altre certificazioni e l'onboarding sui progetti.
 
 ## Caratteristiche
 
-- 📚 **8 capitoli** con lezioni, quiz e flashcard per ogni argomento ACD100
-- 🎯 **112 domande** nel banco esame (incluse domande reali condivise dai candidati)
-- 🏆 **Simulatore d'esame** — 60 domande casuali, 60 minuti, soglia 62% (formato ufficiale ACD100)
+- 🗂️ **Più percorsi** — certificazioni e onboarding, ognuno con capitoli, quiz, progressi e (se serve) esame propri; l'admin li assegna a persone o gruppi con scadenza
+
+- 📚 **7 capitoli, uno per dominio ufficiale dell'esame** (con il suo peso) + 1 capitolo di approfondimento fuori esame: 30 lezioni con quiz, test di capitolo e flashcard
+- 🎯 **149 domande d'esame** classificate per dominio, verificate sulla documentazione Appian 26.10
+- 🏆 **Simulatore d'esame** — 60 domande pesate per dominio, 60 minuti, soglia 73% (formato della pagina ufficiale), risultato per dominio
 - 👥 **Tab SHARE** — aggiungi domande che ricordi dall'esame reale
 - 🤖 **AI Tutor** — knowledge base locale offline + API Anthropic opzionale
-- 📱 **Installabile** come PWA su iOS/Android/Desktop
+- ☁️ **Microsoft 365** (opzionale) — login aziendale, progressi sincronizzati su OneDrive tra più dispositivi, domande condivise tra colleghi su SharePoint
+- 🛠️ **KP Academy Admin** (`/admin/`) — app separata per l'amministratore: progressi, tempo di studio, errori frequenti, simulazioni, moderazione delle domande, export CSV
+- 📱 **Installabile** come PWA su Android/Desktop (e iOS da "Aggiungi a Home"), funziona offline, si aggiorna da sola
 
 ---
 
 ## Avvio in locale
 
-### Opzione 1 — Apertura diretta (più semplice)
+### Opzione 1 — Apertura diretta (solo anteprima)
 
-Scarica `appian-cert-pwa.html` e aprilo nel browser con doppio click.  
-Funziona completamente offline, nessun server necessario.
+Apri `index.html` nel browser con doppio click. L'app funziona, ma senza installazione,
+uso offline e aggiornamenti automatici: il service worker richiede un server (http://localhost o HTTPS).
 
-### Opzione 2 — Server locale con Node.js (consigliato per PWA)
+### Opzione 2 — Server locale con Node.js (consigliato)
 
 ```bash
 git clone https://github.com/lorenzonigido-create/appian-cert-pwa.git
@@ -28,7 +32,7 @@ cd appian-cert-pwa
 npm start
 ```
 
-Poi apri: [http://localhost:3456/appian-cert-pwa.html](http://localhost:3456/appian-cert-pwa.html)
+Poi apri: [http://localhost:3456/](http://localhost:3456/)
 
 > `npm start` usa `npx serve` — nessun `npm install` necessario.
 
@@ -46,7 +50,7 @@ Apre automaticamente il browser e ricarica ad ogni salvataggio.
 python -m http.server 3456
 ```
 
-Poi apri: [http://localhost:3456/appian-cert-pwa.html](http://localhost:3456/appian-cert-pwa.html)
+Poi apri: [http://localhost:3456/](http://localhost:3456/)
 
 ---
 
@@ -56,25 +60,45 @@ Poi apri: [http://localhost:3456/appian-cert-pwa.html](http://localhost:3456/app
 npm test
 ```
 
-Esegue 29 check headless su tutti i tab dell'app (richiede Playwright installato).
+Esegue 93 check headless: tutti i tab dell'app, logica d'esame, migrazione dei progressi, build aggiornata, service worker, uso offline, avviso di nuova versione e, con un Microsoft 365 simulato, login, sincronizzazione tra due dispositivi, scadenza della sessione e pannello admin, gruppi, assegnazioni e cambio di percorso (richiede Playwright installato).
 
 ---
 
 ## Struttura
 
 ```
-appian-cert-pwa.html   # App completa (single-file PWA)
-package.json           # Script npm start / dev / test
-verify.js              # Suite test Playwright (29 check)
+index.html             # App (HTML, CSS e JS inline)
+content.js             # Dati e versione dell'app (GENERATO da tools/build_content.py)
+sw.js                  # Service worker (GENERATO da tools/sw.template.js)
+manifest.webmanifest   # Manifest PWA (nome, colori, icone)
+icons/                 # Icone 192/512, maskable e apple-touch (da tools/make_icons.js)
+config.js              # Configurazione Microsoft 365 (unico file da compilare per il vostro tenant)
+cloud.js               # Login Microsoft (PKCE) e Microsoft Graph: OneDrive, SharePoint
+admin/                 # KP Academy Admin, app separata per l'amministratore
+appian-cert-pwa.html   # Reindirizza a index.html (vecchio indirizzo)
+content-src/courses/   # Un percorso per cartella (capitoli, domande, traguardi); _modello-onboarding = modello
+tools/                 # build_content.py, sw.template.js, icon.svg, make_icons.js, mock-m365.js (solo test)
+verify.js              # Suite test Playwright
 screenshots/           # Screenshot generati dai test
 appian-cert-app.jsx    # Bozza React originale (riferimento)
 ```
 
+## Collegamento a Microsoft 365
+
+Finché `config.js` è vuoto l'app funziona solo in locale. Per attivare login, sincronizzazione e pannello admin servono una registrazione in Entra ID (piattaforma SPA, permessi delegati `Files.ReadWrite` e `Sites.ReadWrite.All` con consenso amministratore), un sito SharePoint con l'elenco `KPAcademy_Utenti` (colonne `Percorso`, `Nome` e `Dati`, permessi "solo elementi propri") e la cartella `KPAcademy/community`. Poi si compila `config.js` e si pubblica.
+
+## Pubblicare un aggiornamento
+
+1. Modifica `content-src/courses/<percorso>/*.json` o `index.html`. Per un nuovo percorso copia `content-src/courses/_modello-onboarding/` (istruzioni nel suo README).
+2. `python3 -I tools/build_content.py` — rigenera `content.js` e `sw.js` con una nuova versione (data + hash dei file).
+3. `npm test` — deve essere tutto verde (il test fallisce se hai dimenticato il passo 2).
+4. Commit e push: chi ha l'app aperta vede "Nuova versione disponibile" e aggiorna con un tocco.
+
 ---
 
-## Certificazione ACD100
+## Certificazione Appian Certified Associate Developer
 
-- **60 domande** a risposta multipla
-- **60 minuti** di tempo
-- **Soglia di superamento**: 62%
-- Argomenti: Process Modeling, Expression Rules, Interfaces, Data, Sites, Reports, Integrations, AI/RPA
+Dalla [pagina ufficiale](https://community.appian.com/learn/certifications/p/associate-developer) (blueprint aggiornato il 2 ottobre 2023):
+
+- **60 domande**, **60 minuti**, **soglia 73%**
+- Domini: Introduzione alla piattaforma 14% · Principi generali 9% · Persistenza dei dati 13% · Process model 17% · Interface design 19% · Record 13% · Expression rule 15%

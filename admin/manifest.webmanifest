@@ -1,0 +1,32 @@
+{
+  "id": "./",
+  "name": "KP Academy Admin",
+  "short_name": "KP Admin",
+  "description": "Pannello amministratore di KP Academy: progressi, tempo di studio ed errori delle persone, percorsi e assegnazioni.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2A327C",
+  "theme_color": "#2A327C",
+  "lang": "it",
+  "icons": [
+    {
+      "src": "../icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
