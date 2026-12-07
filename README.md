@@ -1,4 +1,4 @@
-# Appian Cert PWA
+# KP Academy (ex AppianPath)
 
 PWA mobile-first con percorsi di studio: oggi la certificazione **Appian Certified Associate Developer**, domani altre certificazioni e l'onboarding sui progetti.
 
