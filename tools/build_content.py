@@ -99,7 +99,7 @@ CONTENT_JS = os.path.join(ROOT, 'content.js')
 # Versione = data + impronta dei file dell'app: cambia solo se cambia qualcosa.
 ASSETS = ['./', './index.html', './content.js', './config.js', './cloud.js', './theme.css', './fonts/plus-jakarta-sans-latin.woff2', './manifest.webmanifest',
           './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png']
-# AppianPath Admin: app separata in admin/, con il suo service worker (percorsi relativi a admin/)
+# KP Academy Admin: app separata in admin/, con il suo service worker (percorsi relativi a admin/)
 ADMIN_ASSETS = ['./', './index.html', './manifest.webmanifest', '../content.js', '../config.js', '../cloud.js', '../theme.css', '../fonts/plus-jakarta-sans-latin.woff2',
                 '../icons/icon-192.png', '../icons/icon-512.png', '../icons/maskable-512.png', '../icons/apple-touch-icon.png']
 h = hashlib.sha256(data.encode('utf-8'))

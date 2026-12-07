@@ -88,7 +88,7 @@ function createMock(opts) {
 
     // sito per percorso
     let mm = p.match(/^\/sites\/([^/:]+):(\/.+)$/);
-    if (mm) return mm[1] === 'contoso.sharepoint.com' && mm[2] === '/sites/AppianPath' ? json(route, 200, { id: st.siteId, name: 'AppianPath' }) : gErr(route, 404, 'itemNotFound');
+    if (mm) return mm[1] === 'contoso.sharepoint.com' && mm[2] === '/sites/KPAcademy' ? json(route, 200, { id: st.siteId, name: 'KPAcademy' }) : gErr(route, 404, 'itemNotFound');
 
     // drive: /me/drive o /sites/{id}/drive
     let dkey = null, rest = null;
@@ -130,8 +130,8 @@ function createMock(opts) {
       return gErr(route, 400, 'invalidRequest', 'mock: ' + m + ' ' + p);
     }
 
-    // elenco AppianPath_Utenti con permessi a livello di elemento
-    const base = '/sites/' + st.siteId + '/lists/AppianPath_Utenti';
+    // elenco KPAcademy_Utenti con permessi a livello di elemento
+    const base = '/sites/' + st.siteId + '/lists/KPAcademy_Utenti';
     if (p.indexOf('/sites/' + st.siteId + '/lists/') === 0 && p.indexOf(base) !== 0) return gErr(route, 404, 'itemNotFound', 'list not found');
     if (p === base + '/items') {
       if (m === 'GET') {
@@ -145,7 +145,7 @@ function createMock(opts) {
         return json(route, 201, { id: it.id, fields: it.fields });
       }
     }
-    if ((mm = p.match(/^\/sites\/[^/]+\/lists\/AppianPath_Utenti\/items\/([^/]+)\/fields$/)) && m === 'PATCH') {
+    if ((mm = p.match(/^\/sites\/[^/]+\/lists\/KPAcademy_Utenti\/items\/([^/]+)\/fields$/)) && m === 'PATCH') {
       const it = st.items.find(x => x.id === mm[1]);
       if (!it) return gErr(route, 404, 'itemNotFound');
       if (it.createdBy !== u.oid && !st.admins.has(u.oid)) return gErr(route, 403, 'accessDenied');

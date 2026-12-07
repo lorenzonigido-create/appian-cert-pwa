@@ -280,6 +280,8 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
 
   // ── 7b. Tema (colori Keypartner, chiaro/scuro) e font locale ──
   {
+    const nm = await page.evaluate(() => [document.title, APP_NAME]);
+    if (nm[0] === 'KP Academy' && nm[1] === 'KP Academy') ok('NOME: "KP Academy" letto da config.js'); else ko('NOME: nome app errato', nm.join(' / '));
     const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
     if (!/fonts\.googleapis|fonts\.gstatic/.test(html) && fs.existsSync(path.join(__dirname, 'fonts', 'plus-jakarta-sans-latin.woff2'))) ok('TEMA: font servito dall\'app, nessuna richiesta a Google Fonts');
     else ko('TEMA: l\'app carica ancora font esterni');
@@ -442,13 +444,13 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     if (cacheName.length === 1 && cacheName[0] === 'appianpath-test-update') ok('AGGIORNAMENTO: nuova versione attiva, cache vecchia rimossa');
     else ko('AGGIORNAMENTO: cache', JSON.stringify(cacheName));
   }
-  // AppianPath Admin: service worker suo, cache separata, non cancella quella dell'app (e viceversa)
+  // KP Academy Admin: service worker suo, cache separata, non cancella quella dell'app (e viceversa)
   await pp.goto(BASE + 'admin/', { waitUntil: 'networkidle' });
   const adm = await pp.evaluate(async () => { const r = await navigator.serviceWorker.ready; return { scope: r.scope, keys: await caches.keys() }; });
   if (/\/admin\/$/.test(adm.scope) && adm.keys.some(k => k.startsWith('appianpath-admin-')) && adm.keys.includes('appianpath-test-update')) ok('ADMIN: app installabile separata (service worker e cache propri)');
   else ko('ADMIN: service worker', JSON.stringify(adm));
   const amf = await pp.evaluate(async () => (await (await fetch('manifest.webmanifest')).json()));
-  if (amf.name === 'AppianPath Admin' && amf.scope === './' && amf.display === 'standalone') ok('ADMIN: manifest "AppianPath Admin"'); else ko('ADMIN: manifest', JSON.stringify(amf));
+  if (amf.name === 'KP Academy Admin' && amf.scope === './' && amf.display === 'standalone') ok('ADMIN: manifest "KP Academy Admin"'); else ko('ADMIN: manifest', JSON.stringify(amf));
   await pctx.setOffline(true);
   await pp.reload({ waitUntil: 'domcontentloaded' });
   await pp.waitForTimeout(500);
@@ -479,7 +481,7 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     }
     cfgOverride = fs.readFileSync(path.join(__dirname, 'config.js'), 'utf8')
       .replace("clientId: ''", "clientId: '" + CID + "'").replace("tenantId: ''", "tenantId: 'contoso.onmicrosoft.com'")
-      .replace("spHost: ''", "spHost: 'contoso.sharepoint.com'").replace("spSitePath: ''", "spSitePath: '/sites/AppianPath'")
+      .replace("spHost: ''", "spHost: 'contoso.sharepoint.com'").replace("spSitePath: ''", "spSitePath: '/sites/KPAcademy'")
       .replace("admins: []", "admins: ['admin@contoso.com']");
     // Catalogo con un secondo percorso (onboarding, senza esame) costruito dal modello: nessuna modifica al codice
     {
@@ -529,16 +531,16 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     t(/offline_access/.test(az.scope) && /Files\.ReadWrite/.test(az.scope) && /Sites\.ReadWrite\.All/.test(az.scope), 'scope richiesti: offline_access, Files.ReadWrite, Sites.ReadWrite.All');
     t(!/code=|state=/.test(d1.p.url()), 'codice di autorizzazione rimosso dall\'indirizzo');
     t((await html(d1.p, '#cloud-card')).includes('Anna Rossi') && (await html(d1.p, '#sync-st')).includes('Sincronizzato'), 'nome utente e stato "Sincronizzato" in Home');
-    const prog1 = mock.file('me:oid-anna', 'AppianPath/progressi/acd.json');
+    const prog1 = mock.file('me:oid-anna', 'KPAcademy/progressi/acd.json');
     t(prog1 && prog1.s.ls.includes('1.1') && prog1.s.lt['1.1'] > 0, 'progress.json creato su OneDrive con la lezione completata prima del login');
     const item1 = mock.st.items.find(i => i.fields.Title === 'anna@contoso.com');
     const sum1 = item1 ? JSON.parse(item1.fields.Dati) : {};
     t(item1 && item1.fields.Nome === 'Anna Rossi' && sum1.ls.includes('1.1') && Object.keys(sum1.er).length === 1 && sum1.da['1'][1] === 5 && sum1.da['1'][0] === 4,
       'riepilogo admin su SharePoint: lezione, 1 errore, 4/5 nel dominio 1', JSON.stringify(sum1).slice(0, 300));
-    t(mock.file('site', 'AppianPath/community/acd/oid-anna.json') !== null, 'file community personale creato (cartelle create se mancanti)');
+    t(mock.file('site', 'KPAcademy/community/acd/oid-anna.json') !== null, 'file community personale creato (cartelle create se mancanti)');
 
     // c) domande dei colleghi: valide, non valide, con HTML malevolo
-    mock.putFile('site', 'AppianPath/community/acd/oid-marco.json', { v: 1, author: 'Marco <b>Verdi</b>', qs: [
+    mock.putFile('site', 'KPAcademy/community/acd/oid-marco.json', { v: 1, author: 'Marco <b>Verdi</b>', qs: [
       { id: 'm1', q: 'Domanda di Marco sui process model?', opts: ['Uno', 'Due', 'Tre', 'Quattro'], ans: 1, d: 4 },
       { id: 'm2', q: '<img src=x onerror="window.__xss=1">Domanda con HTML', opts: ['a', 'b', 'c', 'd'], ans: 0, d: 5 },
       { id: 'm3', q: 'Senza dominio', opts: ['a', 'b', 'c', 'd'], ans: 0 } ] });
@@ -554,7 +556,7 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
       ['true', 'false', 'null', 'errore'].forEach((v, i) => { document.getElementById('cq-o' + i).value = v; });
       document.getElementById('cq-d').value = '7'; cqAns(0); submitCQ(); });
     await syncNow(d1.p);
-    const own = mock.file('site', 'AppianPath/community/acd/oid-anna.json');
+    const own = mock.file('site', 'KPAcademy/community/acd/oid-anna.json');
     t(own && own.qs.length === 1 && own.author === 'Anna Rossi' && own.qs[0].d === 7, 'domanda di Anna pubblicata nel suo file community');
 
     // d) dispositivo 2 dello stesso utente: ritrova tutto, poi aggiunge una lezione
@@ -575,7 +577,7 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     // eliminazione propagata
     await d1.p.evaluate(() => { go('contrib'); CQView = 'list'; rContrib(); delCQ(0); });
     await syncNow(d1.p); await syncNow(d2.p);
-    t((await d2.p.evaluate(() => UQ.length)) === 0 && mock.file('site', 'AppianPath/community/acd/oid-anna.json').qs.length === 0, 'domanda eliminata su un dispositivo sparisce anche sull\'altro');
+    t((await d2.p.evaluate(() => UQ.length)) === 0 && mock.file('site', 'KPAcademy/community/acd/oid-anna.json').qs.length === 0, 'domanda eliminata su un dispositivo sparisce anche sull\'altro');
 
     // e) token scaduto → rinnovo con refresh token
     await d1.p.evaluate(() => { const a = JSON.parse(localStorage.getItem('apc_auth')); a.exp = 0; localStorage.setItem('apc_auth', JSON.stringify(a)); });
@@ -599,11 +601,11 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     await d2.p.click('text=ESCI');
     await d2.p.waitForSelector('#ms-login');
     await loginAs(d2.p, LUCA);
-    const luca = mock.file('me:oid-luca', 'AppianPath/progressi/acd.json');
+    const luca = mock.file('me:oid-luca', 'KPAcademy/progressi/acd.json');
     t(luca && luca.s.ls.length === 0 && (await d2.p.evaluate(() => S.ls.length)) === 0, 'cambio account: Luca riparte da zero, nessun dato di Anna copiato', JSON.stringify(luca && luca.s.ls));
     t(mock.st.items.filter(i => i.createdBy === 'oid-luca').length === 1 && mock.st.items.length === 2, 'un elemento SharePoint per utente');
 
-    // h) AppianPath Admin
+    // h) KP Academy Admin
     const a1 = await d1.p.goto(BASE + 'admin/', { waitUntil: 'networkidle' });
     t((await html(d1.p, '#main')).includes('non è tra gli amministratori'), 'admin: un account non amministratore non vede i dati');
     const ad = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 900 } });
@@ -632,7 +634,7 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     t((await ap.$$('#main img')).length === 0 && (await html(ap, '#main')).includes('Domanda di Marco'), 'admin: domande community mostrate come testo');
     await ap.click('button[data-qid="oid-marco:m1"]');
     await ap.waitForFunction(() => (A.mod.hidden || []).includes('oid-marco:m1'));
-    const mod = mock.file('site', 'AppianPath/community/acd/_moderazione.json');
+    const mod = mock.file('site', 'KPAcademy/community/acd/_moderazione.json');
     t(mod && mod.hidden.includes('oid-marco:m1') && mod.by === 'admin@contoso.com', 'admin: domanda nascosta salvata in moderazione.json');
     const csv = await Promise.all([ap.waitForEvent('download'), ap.evaluate(() => { goV('users'); exportCsv(); })]).then(([dl]) => dl.path()).then(p => fs.readFileSync(p, 'utf8')).catch(e => '');
     t(csv.includes('Anna Rossi') && csv.split('\r\n').length === 3, 'admin: esportazione CSV');
@@ -658,7 +660,7 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     await ap.fill('#as-user', 'luca@contoso.com');
     await ap.click('#as-add');
     await ap.waitForFunction(() => A.asg.assignments.length === 2);
-    const asgDoc = mock.file('site', 'AppianPath/assegnazioni.json');
+    const asgDoc = mock.file('site', 'KPAcademy/assegnazioni.json');
     t(asgDoc && asgDoc.groups[0].members[0] === 'anna@contoso.com' && asgDoc.assignments.length === 2 && asgDoc.assignments[0].due === '2026-01-15', 'admin: gruppo e assegnazioni salvati in assegnazioni.json');
     await ap.evaluate(() => { setCourseA('onb-test'); goV('users'); });
     const urows = await ap.$$eval('#users tbody tr', trs => trs.map(tr => tr.innerText.replace(/\s+/g, ' ')));
@@ -677,8 +679,8 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
       'app: percorso di onboarding aperto, senza esame, progressi propri e scadenza visibile', JSON.stringify(onbState).slice(0, 400));
     await doLesson(d1.p, 1, '1.1', false);
     await syncNow(d1.p);
-    const onbFile = mock.file('me:oid-anna', 'AppianPath/progressi/onb-test.json');
-    const acdFile = mock.file('me:oid-anna', 'AppianPath/progressi/acd.json');
+    const onbFile = mock.file('me:oid-anna', 'KPAcademy/progressi/onb-test.json');
+    const acdFile = mock.file('me:oid-anna', 'KPAcademy/progressi/acd.json');
     t(onbFile && onbFile.s.ls.join() === '1.1' && acdFile.s.ls.slice().sort().join() === acdBefore, 'OneDrive: un file di progressi per percorso, quello dell\'altro percorso non cambia');
     const annaItems = mock.st.items.filter(i => i.fields.Title === 'anna@contoso.com').map(i => i.fields.Percorso).sort();
     t(annaItems.join() === 'acd,onb-test', 'SharePoint: un elemento per persona e percorso', JSON.stringify(annaItems));

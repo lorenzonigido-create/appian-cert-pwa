@@ -1,4 +1,4 @@
-/* AppianPath service worker — generato da tools/build_content.py, non modificare sw.js a mano.
+/* KP Academy service worker — generato da tools/build_content.py, non modificare sw.js a mano.
    Ogni rilascio cambia VERSION: il browser vede un sw.js diverso, installa la nuova versione
    e l'app mostra l'avviso "Nuova versione disponibile". */
 const VERSION = '__VERSION__';

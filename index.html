@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#2A327C"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
-<meta name="apple-mobile-web-app-title" content="AppianPath"/>
-<meta name="description" content="AppianPath: percorsi di studio per certificazioni Appian e onboarding sui progetti"/>
+<meta name="apple-mobile-web-app-title" content="KP Academy"/>
+<meta name="description" content="KP Academy: percorsi di studio per certificazioni Appian e onboarding sui progetti"/>
 <link rel="manifest" href="manifest.webmanifest"/>
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png"/>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
-<title>AppianPath</title>
+<title>KP Academy</title>
 <link rel="stylesheet" href="theme.css"/>
 <script>/* tema: Automatico (segue il sistema) / Chiaro / Scuro, salvato in apc_theme */(function(){var m=matchMedia('(prefers-color-scheme: dark)');function t(){return localStorage.getItem('apc_theme')||'auto';}function a(){var v=t(),d=v==='dark'||(v==='auto'&&m.matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');var c=document.querySelector('meta[name=theme-color]');if(c)c.setAttribute('content',d?'#0D1030':'#2A327C');}a();if(m.addEventListener)m.addEventListener('change',a);window.themePref=t;window.setTheme=function(v){localStorage.setItem('apc_theme',v);a();};})();</script>
 <style>
@@ -184,8 +184,8 @@ html[data-theme=dark] .seg button[aria-pressed=true]{background:var(--bg4)}
 <body>
 <div id="app">
   <div class="hdr">
-    <span class="hdr-logo" role="img" aria-label="AppianPath"><svg viewBox="0 0 24 24" fill="none" stroke="#2A327C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17.5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><path d="M7.7 15.9l2.6-2.3M13.7 10.4l2.4-2"/><circle cx="18" cy="6.5" r="3" fill="#2A327C"/></svg></span>
-    <span class="hdr-c" id="hdr-t">AppianPath</span>
+    <span class="hdr-logo" role="img" aria-label="KP Academy"><svg viewBox="0 0 24 24" fill="none" stroke="#2A327C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17.5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><path d="M7.7 15.9l2.6-2.3M13.7 10.4l2.4-2"/><circle cx="18" cy="6.5" r="3" fill="#2A327C"/></svg></span>
+    <span class="hdr-c" id="hdr-t">KP Academy</span>
     <div class="row" style="gap:6px">
       <span class="pill pill-s" id="sp">&#128293;0</span>
       <span class="pill pill-xp" id="xp">0 XP</span>
@@ -231,6 +231,9 @@ html[data-theme=dark] .seg button[aria-pressed=true]{background:var(--bg4)}
 // Ogni percorso (certificazione o onboarding) ha capitoli, quiz, traguardi e, se previsto, l'esame.
 // Il percorso attivo si sceglie dalla Home; cambiarlo ricarica l'app con i dati di quel percorso.
 const CATALOG = window._CATALOG;
+// Nome dell'app: config.js → appName
+const APP_NAME = (window.APPIANPATH_CONFIG || {}).appName || 'KP Academy';
+document.title = APP_NAME;
 const COURSE_IDS = Object.keys(CATALOG).sort(function(a,b){return (CATALOG[a].order||99)-(CATALOG[b].order||99)||a.localeCompare(b);});
 // Percorsi assegnati dall'admin (copia locale, aggiornata a ogni sincronizzazione)
 function myAssign(){try{return (JSON.parse(localStorage.getItem('apc_assign')||'[]')||[]).filter(function(a){return CATALOG[a.course];});}catch(e){return [];}}
@@ -371,14 +374,14 @@ function schedN(){
   t.setHours(20,0,0,0);if(now>t)t.setDate(t.getDate()+1);
   setTimeout(function(){
     if(Notification.permission==='granted')
-      new Notification('⚡ AppianPath',{body:'Studia oggi! Il tuo streak ti aspetta 🔥'});
+      new Notification('⚡ '+APP_NAME,{body:'Studia oggi! Il tuo streak ti aspetta 🔥'});
     schedN();
   },t-now);
 }
 if(S.notif)schedN();
 
 // NAV
-const TT={home:COURSE.short||'AppianPath',road:'Roadmap',learn:'Capitoli',ai:'AI Tutor',exam:'Simulazione',contrib:'Domande Reali'};
+const TT={home:COURSE.short||APP_NAME,road:'Roadmap',learn:'Capitoli',ai:'AI Tutor',exam:'Simulazione',contrib:'Domande Reali'};
 function go(tab){
   document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');s.style.cssText='';});
   document.querySelectorAll('.nb').forEach(function(b){b.classList.remove('on');});
@@ -493,7 +496,7 @@ function dlMap(chId){
     'CONCETTO CENTRALE: '+ch.map.c,'','NODI COLLEGATI:'];
   ch.map.n.forEach(function(n,i){lines.push('  '+(i+1)+'. '+n);});
   lines.push('','RIASSUNTO:','  '+ch.summary,'','DOCS: '+ch.docs,'',
-    '--- AppianPath · '+COURSE.title+' · '+new Date().toLocaleDateString('it-IT')+' ---');
+    '--- '+APP_NAME+' · '+COURSE.title+' · '+new Date().toLocaleDateString('it-IT')+' ---');
   dlFile(lines.join('\n'),'mappa_cap'+ch.id+'.txt');
   toast('⬇️','Mappa scaricata!','var(--blue)');
 }
@@ -506,7 +509,7 @@ function dlSum(chId){
   lines.push('','MAPPA: '+ch.map.c);
   ch.map.n.forEach(function(n){lines.push('  -> '+n);});
   lines.push('','DOCS: '+ch.docs,'',
-    '--- AppianPath · '+COURSE.title+' · '+new Date().toLocaleDateString('it-IT')+' ---');
+    '--- '+APP_NAME+' · '+COURSE.title+' · '+new Date().toLocaleDateString('it-IT')+' ---');
   dlFile(lines.join('\n'),'riassunto_cap'+ch.id+'.txt');
   toast('⬇️','Riassunto scaricato!','var(--green)');
 }
@@ -592,7 +595,7 @@ function rHome(){
 
   // Installazione
   if(INSTALL_EVT&&!isStandalone()){
-    h+='<div class="card cb"><div class="row-bet"><div><div class="h3 mb4">📲 Installa AppianPath</div>'
+    h+='<div class="card cb"><div class="row-bet"><div><div class="h3 mb4">📲 Installa '+APP_NAME+'</div>'
       +'<p class="f12 cm">Aprila come un\'app dal desktop o dalla Home, anche offline.</p></div>'
       +'<button class="btn bb bsm" onclick="doInstall()">INSTALLA</button></div></div>';
   }
@@ -606,7 +609,7 @@ function rHome(){
 
   h+='<div class="card"><div class="stit mb8" id="theme-l">Aspetto</div><div class="seg" role="group" aria-labelledby="theme-l">'
     +[['auto','Automatico'],['light','Chiaro'],['dark','Scuro']].map(function(o){return '<button aria-pressed="'+(themePref()===o[0])+'" onclick="setTheme(\''+o[0]+'\');rHome()">'+o[1]+'</button>';}).join('')+'</div></div>';
-  h+='<p class="f11 cm tc mt12">AppianPath · versione '+APP_VERSION+'</p>';
+  h+='<p class="f11 cm tc mt12">'+APP_NAME+' · versione '+APP_VERSION+'</p>';
   h+='</div>';
   sc.innerHTML=h;
 }
@@ -1457,7 +1460,7 @@ function validQ(q){
 function cleanQ(q){return {id:q.id,q:q.q,opts:q.opts,ans:q.ans,d:q.d,date:q.date||''};}
 function stripLocal(st){const o=Object.assign({},st);delete o.notif;delete o.migrated;delete o.gDone;return o;}
 function progressDoc(){return {v:1,course:CID,app:APP_VERSION,updated:new Date().toISOString(),dev:DEV,s:stripLocal(S),uq:UQ.map(cleanQ)};}
-// Riepilogo letto da AppianPath Admin (niente contenuti personali oltre a nome, indirizzo e attività di studio)
+// Riepilogo letto da KP Academy Admin (niente contenuti personali oltre a nome, indirizzo e attività di studio)
 function buildSummary(){
   const a=Cloud.account()||{};
   const tm=sumDev(S.tm),days={};Object.keys(tm).sort().slice(-90).forEach(function(k){days[k]=tm[k];});

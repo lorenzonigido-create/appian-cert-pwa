@@ -1,13 +1,13 @@
-/* AppianPath — accesso Microsoft 365 e Microsoft Graph, senza librerie.
-   Usato sia dall'app (index.html) sia da AppianPath Admin (admin/index.html).
+/* KP Academy — accesso Microsoft 365 e Microsoft Graph, senza librerie.
+   Usato sia dall'app (index.html) sia da KP Academy Admin (admin/index.html).
    - Login: OAuth 2.0 authorization code + PKCE per Single-Page Application (Entra ID, piattaforma "SPA").
      Nessun client secret. Il refresh token SPA dura 24 ore: dopo, si rifà il login con prompt=none
      (di solito senza che l'utente veda nulla).
    Tutti i dati sono separati per percorso (course = id del percorso, es. 'acd'):
-   - OneDrive personale: AppianPath/progressi/<course>.json (progressi completi dell'utente).
-   - Sito SharePoint: elenco AppianPath_Utenti (riepilogo per l'admin, un elemento per utente e percorso,
-     colonne Title = indirizzo, Percorso, Nome, Dati), cartella AppianPath/community/<course>/ (un file JSON
-     per autore con le domande condivise, _moderazione.json con quelle nascoste) e AppianPath/assegnazioni.json
+   - OneDrive personale: KPAcademy/progressi/<course>.json (progressi completi dell'utente).
+   - Sito SharePoint: elenco KPAcademy_Utenti (riepilogo per l'admin, un elemento per utente e percorso,
+     colonne Title = indirizzo, Percorso, Nome, Dati), cartella KPAcademy/community/<course>/ (un file JSON
+     per autore con le domande condivise, _moderazione.json con quelle nascoste) e KPAcademy/assegnazioni.json
      (gruppi e percorsi assegnati, scritto dall'admin). */
 (function () {
   'use strict';
@@ -217,7 +217,7 @@
 
   // ── OneDrive personale: progressi, un file per percorso ──
   function courseId(c) { if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(c || '')) throw err('bad_course', 'Percorso non valido: ' + c); return c; }
-  function progressPath(course) { return (CFG.progressFolder || 'AppianPath/progressi') + '/' + courseId(course) + '.json'; }
+  function progressPath(course) { return (CFG.progressFolder || 'KPAcademy/progressi') + '/' + courseId(course) + '.json'; }
   function readProgress(course) { return readJson('/me/drive', progressPath(course)); }
   function writeProgress(course, obj, opts) { return writeJson('/me/drive', progressPath(course), obj, opts); }
 
@@ -316,10 +316,10 @@
 
   // ── Gruppi e percorsi assegnati (scritti dall'admin, letti da tutti) ──
   function readAssignments() {
-    return siteDrive().then(function (d) { return readJson(d, CFG.assignmentsFile || 'AppianPath/assegnazioni.json'); })
+    return siteDrive().then(function (d) { return readJson(d, CFG.assignmentsFile || 'KPAcademy/assegnazioni.json'); })
       .then(function (j) { j = j || {}; return { v: 1, groups: Array.isArray(j.groups) ? j.groups : [], assignments: Array.isArray(j.assignments) ? j.assignments : [], updated: j.updated, by: j.by }; });
   }
-  function writeAssignments(obj) { return siteDrive().then(function (d) { return writeJson(d, CFG.assignmentsFile || 'AppianPath/assegnazioni.json', obj); }); }
+  function writeAssignments(obj) { return siteDrive().then(function (d) { return writeJson(d, CFG.assignmentsFile || 'KPAcademy/assegnazioni.json', obj); }); }
   // Percorsi assegnati a un utente: direttamente, tramite un gruppo o a tutti. Uno per percorso, con la scadenza più vicina.
   function assignmentsFor(doc, upn) {
     upn = String(upn || '').toLowerCase();

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2A327C">
-<title>AppianPath Admin</title>
+<title>KP Academy Admin</title>
 <link rel="stylesheet" href="../theme.css">
 <script>/* tema: Automatico (segue il sistema) / Chiaro / Scuro, salvato in apc_theme (condiviso con l'app) */(function(){var m=matchMedia('(prefers-color-scheme: dark)');function t(){return localStorage.getItem('apc_theme')||'auto';}function a(){var v=t(),d=v==='dark'||(v==='auto'&&m.matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');var c=document.querySelector('meta[name=theme-color]');if(c)c.setAttribute('content',d?'#0D1030':'#2A327C');}a();if(m.addEventListener)m.addEventListener('change',a);window.themePref=t;window.setTheme=function(v){localStorage.setItem('apc_theme',v);a();};})();</script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -85,7 +85,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 </head>
 <body>
 <header>
-  <span class="logo"><span class="mk" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#2A327C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17.5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><path d="M7.7 15.9l2.6-2.3M13.7 10.4l2.4-2"/><circle cx="18" cy="6.5" r="3" fill="#2A327C"/></svg></span>AppianPath <small>Admin</small></span>
+  <span class="logo"><span class="mk" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#2A327C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17.5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><path d="M7.7 15.9l2.6-2.3M13.7 10.4l2.4-2"/><circle cx="18" cy="6.5" r="3" fill="#2A327C"/></svg></span><span id="app-name">KP Academy</span> <small>Admin</small></span>
   <nav id="nav"></nav>
   <span class="sp"></span>
   <select class="thm" id="thm" aria-label="Tema" onchange="setTheme(this.value)"><option value="auto">◐ Automatico</option><option value="light">☀ Chiaro</option><option value="dark">☾ Scuro</option></select>
@@ -97,6 +97,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 <script src="../cloud.js"></script>
 <script src="../content.js"></script>
 <script>
+const APP_NAME = (window.APPIANPATH_CONFIG || {}).appName || 'KP Academy';
+document.title = APP_NAME + ' Admin';document.getElementById('app-name').textContent = APP_NAME;
 'use strict';
 // Catalogo dei percorsi (stesso content.js dell'app). Le viste mostrano un percorso alla volta.
 const CAT=window._CATALOG;
@@ -225,7 +227,7 @@ function render(){
   const m=document.getElementById('main');
   if(!Cloud.configured()){m.innerHTML='<div class="card"><h1>Configurazione mancante</h1><p class="sub">Compila clientId, tenantId, spHost, spSitePath e admins in <code>config.js</code> (vedi le istruzioni di installazione).</p></div>';return;}
   if(!Cloud.signedIn()||Cloud.expired()){
-    m.innerHTML='<div class="card" style="max-width:520px;margin:40px auto;text-align:center"><h1>AppianPath Admin</h1>'
+    m.innerHTML='<div class="card" style="max-width:520px;margin:40px auto;text-align:center"><h1>'+escH(APP_NAME)+' Admin</h1>'
       +'<p class="sub">Progressi, tempo di studio ed errori di tutti gli sviluppatori. Accedi con l\'account Microsoft 365 di amministratore.</p>'
       +'<button class="btn bp" id="ms-login" onclick="Cloud.login()">'+(Cloud.expired()?'RICONNETTI':'ACCEDI CON MICROSOFT')+'</button></div>';
     return;

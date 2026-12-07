@@ -14,4 +14,4 @@ Le cartelle che iniziano con `_` vengono controllate dalla build ma non pubblica
 5. Facoltativo: `achievements.json` (traguardi) e il blocco `ai` (istruzioni e domande suggerite per l'AI Tutor;
    `kb` = parole chiave → lezioni per la risposta offline).
 6. `python3 -I tools/build_content.py` poi `npm test`, poi commit e push. Il nuovo percorso compare nell'app
-   e in AppianPath Admin, dove si può assegnare a persone o gruppi.
+   e in KP Academy Admin, dove si può assegnare a persone o gruppi.
