@@ -9,7 +9,11 @@ COURSES = os.path.join(ROOT, 'content-src', 'courses')
 
 def load(folder, name):
     with open(os.path.join(folder, name), encoding='utf-8') as f:
-        return json.load(f)
+        try:
+            return json.load(f)
+        except json.JSONDecodeError as e:
+            where = os.path.basename(os.path.normpath(folder)) + '/' + name
+            raise SystemExit('JSON non valido in %s: riga %d colonna %d (%s)' % (where, e.lineno, e.colno, e.msg))
 
 def check_q(q, where):
     assert isinstance(q.get('q'), str) and q['q'].strip(), where

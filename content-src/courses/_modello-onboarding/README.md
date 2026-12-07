@@ -15,3 +15,5 @@ Le cartelle che iniziano con `_` vengono controllate dalla build ma non pubblica
    `kb` = parole chiave → lezioni per la risposta offline).
 6. `python3 -I tools/build_content.py` poi `npm test`, poi commit e push. Il nuovo percorso compare nell'app
    e in KP Academy Admin, dove si può assegnare a persone o gruppi.
+
+> Guida passo passo (con esempio pronto da copiare): `docs/come-aggiungere-un-percorso.md` e online https://claude.ai/artifact/EUJQf791URrLvxa7DxtAaB
