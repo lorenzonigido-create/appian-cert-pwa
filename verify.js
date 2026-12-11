@@ -756,7 +756,9 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     const sara = await p.evaluate(() => ({ card: document.getElementById('cloud-card').innerText, ls: S.ls.length, has11: S.ls.includes('1.1'), ex: S.ex.length, asg: JSON.parse(localStorage.getItem('apc_assign') || '[]'), cqx: CQX.map(q => q.author) }));
     t(sara.card.includes('Sara Conti') && sara.card.includes('Sincronizzato'), 'accesso simulato: nome e "Sincronizzato" in Home', sara.card);
     t(sara.ls >= 12 && sara.ex === 1, 'i progressi di esempio della persona arrivano dal OneDrive simulato', JSON.stringify(sara));
-    t(sara.asg.length === 1 && sara.asg[0].course === 'acd' && sara.asg[0].due, 'percorso assegnato al suo gruppo, con scadenza', JSON.stringify(sara.asg));
+    t(sara.asg.length === 2 && sara.asg[0].course === 'acd' && sara.asg[0].due && sara.asg[1].course === 'onboarding-alfa', 'due percorsi assegnati al suo gruppo (certificazione + onboarding di esempio), con scadenza', JSON.stringify(sara.asg));
+    const hc = await p.evaluate(() => { const b = document.getElementById('hdr-crs'); return { vis: !b.hidden, txt: b.textContent, n: COURSE_IDS.length }; });
+    t(hc.vis && hc.n === 2 && /Associate Developer/.test(hc.txt), 'cambio percorso visibile nell\'intestazione quando i percorsi sono più di uno', JSON.stringify(hc));
     t(sara.cqx.length === 3 && !sara.cqx.includes('Sara Conti'), 'domande dei colleghi scaricate (senza le proprie e senza quella nascosta)', JSON.stringify(sara.cqx));
     await ss(p, '12-demo-home');
     // una domanda condivisa e una lezione nuova finiscono nel "SharePoint" simulato
@@ -764,9 +766,26 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     const nextL = await p.evaluate(() => { for (const c of EXCH) { const l = c.lessons.find(x => !S.ls.includes(x.id)); if (l) return [c.id, l.id]; } });
     await doLessonD(p, nextL[0], nextL[1]);
     await p.evaluate(() => cloudSync(true)); await p.waitForFunction(() => !CLOUD.busy);
-    const dbs = await p.evaluate(() => { const d = KPDemo.db(); const it = d.list.find(x => x.createdBy === 'demo-sara'); return { sum: JSON.parse(it.fields.Dati), prog: d.files['me:demo-sara']['KPAcademy/progressi/acd.json'], com: d.files.site['KPAcademy/community/acd/demo-sara.json'] }; });
+    const dbs = await p.evaluate(() => { const d = KPDemo.db(); const it = d.list.find(x => x.createdBy === 'demo-sara' && x.fields.Percorso === 'acd'); return { sum: JSON.parse(it.fields.Dati), prog: d.files['me:demo-sara']['KPAcademy/progressi/acd.json'], com: d.files.site['KPAcademy/community/acd/demo-sara.json'] }; });
     t(dbs.prog.s.ls.length === dbs.sum.ls.length && dbs.sum.ls.length > sara.ls && dbs.com.qs.some(q => q.id === 'hdemo1'), 'sincronizzazione: progressi, riepilogo per l\'admin e domanda condivisa salvati', JSON.stringify({ p: dbs.prog.s.ls.length, s: dbs.sum.ls.length }));
 
+    // cambio percorso dall'intestazione: onboarding di esempio, senza esame
+    await p.click('#hdr-crs');
+    await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.click('[data-course="onboarding-alfa"]')]);
+    await p.waitForFunction(() => CLOUD && CLOUD.last > 0 && !CLOUD.busy, null, { timeout: 15000 });
+    const sw = await p.evaluate(() => ({ cid: CID, ls: S.ls.length, exam: getComputedStyle(document.querySelector('[data-t="exam"]')).display }));
+    t(sw.cid === 'onboarding-alfa' && sw.ls === 4 && sw.exam === 'none', 'percorso di onboarding aperto con i progressi di esempio (senza esame)', JSON.stringify(sw));
+    // layout desktop: menu laterale e contenuto largo; su mobile resta la barra in basso
+    await p.setViewportSize({ width: 1440, height: 900 });
+    await p.evaluate(() => { go('home'); });
+    const lay = await p.evaluate(() => { const n = document.querySelector('.nav').getBoundingClientRect(), sc = document.querySelector('.screen.active').getBoundingClientRect(), cols = getComputedStyle(document.querySelector('#s-home .hm')).gridTemplateColumns.split(' ').length;
+      return { navW: Math.round(n.width), navH: Math.round(n.height), navLeft: Math.round(n.left), scW: Math.round(sc.width), cols: cols, over: document.documentElement.scrollWidth > innerWidth }; });
+    t(lay.navLeft === 0 && lay.navW < 260 && lay.navH > 500 && lay.scW > 1000 && lay.cols === 2 && !lay.over, 'desktop: menu laterale, contenuto su due colonne, niente scorrimento orizzontale', JSON.stringify(lay));
+    await ss(p, '14-demo-desktop');
+    await p.setViewportSize({ width: 390, height: 844 });
+    const mob = await p.evaluate(() => { const n = document.querySelector('.nav').getBoundingClientRect(); return { bottom: Math.round(innerHeight - n.bottom), w: Math.round(n.width), h: Math.round(n.height) }; });
+    t(mob.bottom === 0 && mob.w === 390 && mob.h < 90, 'mobile: barra di navigazione in basso come prima', JSON.stringify(mob));
+    await p.evaluate(() => setCourse('acd')).catch(() => {}); await p.waitForLoadState('networkidle');
     // KP Academy Admin nello stesso browser: Sara non è admin, Giulia sì
     await p.setViewportSize({ width: 1280, height: 900 });
     await p.goto(BASE + 'admin/', { waitUntil: 'networkidle' });
@@ -784,6 +803,8 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     t(adm.n === 5 && adm.davide.pending && adm.luca.late && adm.marco.ep && adm.elena.prg === 100, 'Admin: 5 persone di esempio (una non iniziata, una in ritardo, simulazioni superate, percorso completato)', JSON.stringify(adm));
     t(adm.keys > 10 && adm.mapped === adm.keys, 'Admin: errori di esempio collegati alle domande vere del percorso', adm.mapped + '/' + adm.keys);
     t(adm.com === 6 && adm.hidden === 1 && adm.groups === 1, 'Admin: domande community da moderare (una già nascosta) e un gruppo', JSON.stringify(adm));
+    const onb = await p.evaluate(() => { setCourseA('onboarding-alfa'); const ms = A.rows.map(metrics); const r = { opts: document.querySelectorAll('#course-sel option').length, n: ms.length, prg: ms.map(x => x.prg).sort().join() }; setCourseA('acd'); return r; });
+    t(onb.opts === 2 && onb.n >= 2 && /100/.test(onb.prg), 'Admin: anche il percorso di onboarding di esempio, con i suoi progressi', JSON.stringify(onb));
     await ss(p, '13-demo-admin');
     // moderazione e assegnazione salvate nel SharePoint simulato
     await p.evaluate(() => toggleHide('demo-sara:hdemo1'));
@@ -791,12 +812,12 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     await p.evaluate(() => goV('courses'));
     await p.selectOption('#as-to', 'user'); await p.fill('#as-user', 'elena.galli@keypartner.example');
     await p.click('#as-add');
-    await p.waitForFunction(() => KPDemo.db().files.site['KPAcademy/assegnazioni.json'].assignments.length === 3);
+    await p.waitForFunction(() => KPDemo.db().files.site['KPAcademy/assegnazioni.json'].assignments.length === 4);
     ok('DEMO: Admin: moderazione e nuova assegnazione salvate');
     // Ricomincia: dati di esempio ricreati, accesso e progressi locali cancellati
     await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.click('#demo-reset')]);
     const rs = await p.evaluate(() => ({ signed: Cloud.signedIn(), asg: KPDemo.db().files.site['KPAcademy/assegnazioni.json'].assignments.length, v9: localStorage.getItem('apc_v9'), theme: localStorage.getItem('apc_theme') }));
-    t(!rs.signed && rs.asg === 2 && rs.v9 === null, '"Ricomincia la demo" ripristina i dati di esempio', JSON.stringify(rs));
+    t(!rs.signed && rs.asg === 3 && rs.v9 === null, '"Ricomincia la demo" ripristina i dati di esempio', JSON.stringify(rs));
     await p.goto(BASE + '?demo=0', { waitUntil: 'networkidle' });
     t(await p.evaluate(() => window.KP_DEMO === false && !document.getElementById('demo-bar') && !document.getElementById('cloud-card')), '?demo=0 spegne la demo: l\'app torna solo locale');
     t(msReq.length === 0, 'nessuna richiesta a Microsoft', msReq.slice(0, 3).join(' '));

@@ -153,6 +153,12 @@
     { oid: 'demo-elena', seed: 33, prg: 100, acc: 0.9, lastAgo: 3, span: 28, freq: 0.75, minPerDay: 45, streak: 0, exams: [71, 82, 85] },
     { oid: 'demo-luca', seed: 44, prg: 20, acc: 0.62, lastAgo: 12, span: 8, freq: 0.5, minPerDay: 20, streak: 0, exams: [] }
   ];
+  // Percorso di onboarding di esempio (content-src/demo/, presente nel catalogo solo in demo)
+  var ONB_ID = 'onboarding-alfa';
+  var ONB_PROFILES = [
+    { oid: 'demo-marco', seed: 55, prg: 50, acc: 0.9, lastAgo: 0, span: 5, freq: 0.6, minPerDay: 15, streak: 9, exams: [] },
+    { oid: 'demo-sara', seed: 66, prg: 100, acc: 0.85, lastAgo: 2, span: 4, freq: 0.7, minPerDay: 20, streak: 4, exams: [] }
+  ];
   // Domande condivise da alcune persone (una nascosta dall'amministratrice, per far vedere la moderazione)
   var COMMUNITY = [
     { oid: 'demo-marco', qs: [
@@ -172,13 +178,18 @@
     var CAT = window._CATALOG || {};
     var course = CAT.acd ? 'acd' : Object.keys(CAT).filter(function (k) { return CAT[k].exam; })[0];
     var C = course && CAT[course];
-    if (C) {
-      PROFILES.forEach(function (p) {
-        var u = userBy(p.oid), S = buildState(C, p, now), upd = now - p.lastAgo * DAY;
-        drive(d, 'me:' + u.oid)[progressPath(course)] = { v: 1, course: course, app: window.APP_VERSION || 'demo', updated: new Date(upd).toISOString(), dev: 'demo', s: S, uq: [] };
+    var addCourse = function (cid, profiles) {
+      var CC = CAT[cid]; if (!CC) return;
+      profiles.forEach(function (p) {
+        var u = userBy(p.oid), S = buildState(CC, p, now), upd = now - p.lastAgo * DAY;
+        drive(d, 'me:' + u.oid)[progressPath(cid)] = { v: 1, course: cid, app: window.APP_VERSION || 'demo', updated: new Date(upd).toISOString(), dev: 'demo', s: S, uq: [] };
         d.list.push({ id: String(d.next++), createdBy: u.oid, mod: new Date(upd).toISOString(),
-          fields: { Title: u.upn, Percorso: course, Nome: u.name, Dati: JSON.stringify(summaryOf(C, course, S, u, upd)) } });
+          fields: { Title: u.upn, Percorso: cid, Nome: u.name, Dati: JSON.stringify(summaryOf(CC, cid, S, u, upd)) } });
       });
+    };
+    addCourse(ONB_ID, ONB_PROFILES);
+    if (C) {
+      addCourse(course, PROFILES);
       COMMUNITY.forEach(function (c, i) {
         var u = userBy(c.oid), qsx = c.qs.map(function (x, j) { return Object.assign({ id: 'h' + realHash(x.q), date: dayKey(now - (i * 3 + j + 2) * DAY) }, x); });
         drive(d, 'site')[communityDir(course) + '/' + u.oid + '.json'] = { v: 1, course: course, author: u.name, upn: u.upn, updated: new Date(now - (i + 1) * DAY).toISOString(), qs: qsx };
@@ -193,6 +204,7 @@
         groups: [{ id: 'g-alfa', name: 'Team Progetto Alfa', members: ['marco.bianchi', 'sara.conti', 'luca.ferrari', 'davide.moretti'].map(function (n) { return n + '@' + DOMAIN; }) }],
         assignments: [
           { id: 'a-alfa', course: course, to: { type: 'group', id: 'g-alfa' }, due: dayKey(now + 20 * DAY), at: new Date(now - 20 * DAY).toISOString(), by: admin },
+          { id: 'a-alfa-onb', course: ONB_ID, to: { type: 'group', id: 'g-alfa' }, due: dayKey(now + 7 * DAY), at: new Date(now - 6 * DAY).toISOString(), by: admin },
           { id: 'a-luca', course: course, to: { type: 'user', id: 'luca.ferrari@' + DOMAIN }, due: dayKey(now - 2 * DAY), at: new Date(now - 15 * DAY).toISOString(), by: admin }
         ] };
     }
@@ -250,6 +262,9 @@
       + '<button type="button" id="demo-reset" style="' + link + '">Ricomincia</button>'
       + (CFG.demo === true ? '' : '<button type="button" id="demo-off" style="' + link + '">Esci</button>');
     document.body.insertBefore(b, document.body.firstChild);
+    // L'app occupa tutta l'altezza della finestra: le si toglie quella della fascia
+    var fit = function () { var a = document.getElementById('app'); if (a) a.style.height = 'calc(100% - ' + b.offsetHeight + 'px)'; };
+    fit(); window.addEventListener('resize', fit);
     document.getElementById('demo-reset').onclick = function () {
       if (!confirm('Ricominciare la demo? Si cancellano i dati di esempio, l\'accesso simulato e i progressi salvati in questo browser.')) return;
       resetAll(); location.reload();
