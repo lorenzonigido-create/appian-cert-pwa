@@ -179,6 +179,47 @@ button,input,textarea,select{font-family:inherit}
 .seg button{min-height:44px;border:none;border-radius:9px;background:none;color:var(--text2);font-size:14px;font-weight:600;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--bg2);color:var(--accent);font-weight:700;box-shadow:var(--shadow)}
 html[data-theme=dark] .seg button[aria-pressed=true]{background:var(--bg4)}
+/* spaziatura uniforme tra i blocchi di ogni schermata (i margini mb e mt dei figli diretti vengono azzerati) */
+.fade{display:flex;flex-direction:column;gap:12px}
+.fade>*{margin-top:0;margin-bottom:0}
+.fade>.h1{margin-bottom:-6px}
+.fade>.stit{margin:6px 0 -4px}
+.hcol{display:contents}
+.hb{display:flex;flex-direction:column;gap:8px}
+.hb>*{margin-top:0;margin-bottom:0}
+.cgrid{display:flex;flex-direction:column;gap:12px}
+/* scelta del percorso nell'intestazione (solo se ce n'è più di uno) */
+.hdr-crs{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:99px;padding:6px 12px;min-height:40px;font:700 13px/1.2 var(--sans);cursor:pointer;white-space:nowrap;max-width:44vw;flex-shrink:1;min-width:0}
+.hdr-crs[hidden]{display:none}
+.hdr-crs .nm{overflow:hidden;text-overflow:ellipsis}
+@media (max-width:599px){.hdr-crs .nm{display:none}}
+@media (hover:hover){.hdr-crs:hover{background:rgba(255,255,255,.24)}}
+/* ── DESKTOP (≥ 1024 px): menu laterale, contenuti più larghi e su più colonne ── */
+@media (min-width:1024px){
+  #app{max-width:none;display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  #app>.hdr{grid-column:1/-1;padding-left:24px;padding-right:24px}
+  #app>.screen{grid-column:2;grid-row:2;padding:28px max(32px,calc((100% - 1120px)/2)) 48px}
+  #app>.nav{position:static;grid-column:1;grid-row:2;transform:none;width:auto;max-width:none;flex-direction:column;justify-content:flex-start;gap:4px;padding:20px 12px;border-top:0;border-right:1px solid var(--border);box-shadow:none;overflow-y:auto}
+  .nb{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;padding:0 14px;font-size:15px}
+  .nb svg{width:22px;height:22px;padding:0;border-radius:0}
+  .nb.on{background:var(--accent-soft)}
+  .nb.on svg{background:none}
+  .hm{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);gap:20px;align-items:start}
+  .hcol{display:flex;flex-direction:column;gap:16px}
+  .cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .cgrid>.card{margin:0!important}
+  #s-exam .sg,#s-contrib .sg{grid-template-columns:repeat(4,1fr)}
+  .ach-grid{grid-template-columns:repeat(6,1fr)}
+  .hm .ach-grid{grid-template-columns:repeat(3,1fr)}
+  /* lettura comoda: lezioni, percorso, tutor, esame e domande restano su una colonna più stretta */
+  #s-road>.fade,#s-ai>*,#s-exam>.fade,#s-contrib>.fade,#s-learn>.fade.rd{width:100%;max-width:820px;margin-left:auto;margin-right:auto}
+  #app>#s-ai{padding-top:16px;padding-bottom:16px}
+  .mbg{align-items:center}
+  .modal{border-radius:24px;max-width:560px}
+  .upd{bottom:24px;left:auto;right:24px;margin:0}
+  #tc{top:84px;left:auto;right:24px;transform:none;width:420px}
+}
+@media (min-width:1024px) and (hover:hover){.nb:not(.on):hover{background:var(--bg3);color:var(--text)}}
 </style>
 </head>
 <body>
@@ -186,6 +227,7 @@ html[data-theme=dark] .seg button[aria-pressed=true]{background:var(--bg4)}
   <div class="hdr">
     <span class="hdr-logo" role="img" aria-label="KP Academy"><svg viewBox="0 0 24 24" fill="none" stroke="#2A327C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17.5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><path d="M7.7 15.9l2.6-2.3M13.7 10.4l2.4-2"/><circle cx="18" cy="6.5" r="3" fill="#2A327C"/></svg></span>
     <span class="hdr-c" id="hdr-t">KP Academy</span>
+    <button type="button" class="hdr-crs" id="hdr-crs" hidden onclick="oM(coursesM())"></button>
     <div class="row" style="gap:6px">
       <span class="pill pill-s" id="sp">&#128293;0</span>
       <span class="pill pill-xp" id="xp">0 XP</span>
@@ -224,6 +266,7 @@ html[data-theme=dark] .seg button[aria-pressed=true]{background:var(--bg4)}
 </div>
 <script src="config.js"></script>
 <script src="cloud.js"></script>
+<script src="demo.js"></script>
 <script src="content.js"></script>
 <script>
 
@@ -526,56 +569,57 @@ function rHome(){
   const today=new Date().toDateString();
   if(S.gd!==today)S.gDone=false;
   const nch=EXCH.find(function(c){return chU(CH.indexOf(c))&&!S.ch.includes(c.id);});
-  let h='<div class="fade">';
-  if(S.migrated){h+='<div class="alo mb12 f12">🔄 Il percorso è stato riorganizzato sui 7 domini ufficiali dell\'esame: XP e streak sono stati mantenuti, le lezioni ripartono da capo.</div>';S.migrated=false;saveS();}
+  // Blocchi della Home: su mobile una colonna (nell'ordine di 'o'), su desktop due colonne (m = studio, s = account e statistiche)
+  const B=[];const blk=function(col,o,html){if(html)B.push({col:col,o:o,h:html});};
+  if(S.migrated){blk('m',0,'<div class="alo f12">🔄 Il percorso è stato riorganizzato sui 7 domini ufficiali dell\'esame: XP e streak sono stati mantenuti, le lezioni ripartono da capo.</div>');S.migrated=false;saveS();}
 
   // Hero card
-  h+='<div class="card hero">'
+  blk('m',1,'<div class="card hero">'
     +'<div class="row-bet mb8"><div><div class="h2 mb4">Ciao, Developer! 👋</div>'
     +'<p class="f13 cm">'+escH(COURSE.title)+'</p></div>'
     +'<span style="font-size:34px">'+(COURSE.icon||'⚡')+'</span></div>'
     +'<div class="divx"></div>'
     +'<div class="prog mb6"><div class="prog-f" style="width:'+prg()+'%"></div></div>'
     +'<div class="row-bet"><span class="f12 cm">'+prg()+'% completato</span>'
-    +'<span class="tag to">'+exDone()+'/'+totL()+' lezioni</span></div></div>';
+    +'<span class="tag to">'+exDone()+'/'+totL()+' lezioni</span></div></div>');
 
   // Stats
-  h+='<div class="sg">'
+  blk('s',2,'<div class="sg">'
     +'<div class="sb"><div class="sn" style="color:var(--red)">🔥'+S.streak+'</div><div class="sl">STREAK</div></div>'
     +'<div class="sb"><div class="sn">'+S.xp+'</div><div class="sl">XP TOTALI</div></div>'
     +'<div class="sb"><div class="sn" style="color:var(--green)">'+EXCH.filter(function(c){return S.ch.includes(c.id);}).length+'/'+EXCH.length+'</div><div class="sl">CAPITOLI</div></div>'
-    +'<div class="sb"><div class="sn" style="color:var(--purple)">'+S.earned.length+'</div><div class="sl">TRAGUARDI</div></div></div>';
+    +'<div class="sb"><div class="sn" style="color:var(--purple)">'+S.earned.length+'</div><div class="sl">TRAGUARDI</div></div></div>'
+    +'<p class="f12 cm tc">⏱ Studio oggi: <strong>'+fmtDur(studySec(1))+'</strong> · ultimi 7 giorni: <strong>'+fmtDur(studySec(7))+'</strong></p>');
 
-  h+=courseCard();
-  h+='<p class="f12 cm tc mb12">⏱ Studio oggi: <strong>'+fmtDur(studySec(1))+'</strong> · ultimi 7 giorni: <strong>'+fmtDur(studySec(7))+'</strong></p>';
-  h+=cloudCard();
+  blk('s',1.5,courseCard());
+  blk('s',5,cloudCard());
 
   // Daily goal
   const goalDone=S.gDone;
-  h+='<div class="card '+(goalDone?'cg':'ca')+' tap" onclick="if(!'+goalDone+')go(\'learn\')">'
+  blk('m',6,'<div class="card '+(goalDone?'cg':'ca')+' tap" onclick="if(!'+goalDone+')go(\'learn\')">'
     +'<div class="row-bet"><div>'
     +'<div class="stit" style="color:'+(goalDone?'var(--green)':'var(--accent)')+'">'+( goalDone?'✅ OBIETTIVO RAGGIUNTO':'🎯 OBIETTIVO GIORNALIERO')+'</div>'
     +'<div class="f14 mt4">'+(goalDone?'Ottimo! Torna domani 🎉':'Completa 1 lezione oggi')+'</div>'
     +'<p class="f12 cm mt4">'+(goalDone?'Streak mantenuto!':'Mantieni il tuo streak!')+'</p></div>'
-    +'<div style="font-size:30px">'+(goalDone?'🏅':'📖')+'</div></div></div>';
+    +'<div style="font-size:30px">'+(goalDone?'🏅':'📖')+'</div></div></div>');
 
   // Continue
   if(nch){
     const ld=nch.lessons.filter(function(l){return S.ls.includes(l.id);}).length;
-    h+='<div class="stit">CONTINUA DA QUI</div>'
+    blk('m',7,'<div class="stit">CONTINUA DA QUI</div>'
       +'<div class="card ca tap" onclick="go(\'learn\');setTimeout(function(){oCh('+nch.id+');},60)">'
       +'<div class="row mb10"><div style="font-size:32px">'+nch.emoji+'</div>'
       +'<div style="flex:1"><div style="font-weight:600;font-size:15px">'+nch.title+'</div>'
       +'<span class="tag to" style="margin-top:4px">'+nch.tag+'</span></div>'
       +'<span style="color:var(--accent);font-size:22px">→</span></div>'
       +'<div class="prog"><div class="prog-f" style="width:'+Math.round(ld/nch.lessons.length*100)+'%"></div></div>'
-      +'<div class="f12 cm mt4">'+ld+'/'+nch.lessons.length+' lezioni · +'+nch.xp+' XP</div></div>';
+      +'<div class="f12 cm mt4">'+ld+'/'+nch.lessons.length+' lezioni · +'+nch.xp+' XP</div></div>');
   } else {
-    h+='<div class="alg">🎓 Tutti i capitoli d\'esame completati! Fai la simulazione d\'esame.</div>';
+    blk('m',7,'<div class="alg">🎓 Tutti i capitoli '+(XC?'d\'esame completati! Fai la simulazione d\'esame.':'completati!')+'</div>');
   }
 
   // Achievements
-  h+='<div class="stit">TRAGUARDI</div>'
+  blk('m',8,'<div class="stit">TRAGUARDI</div>'
     +'<div class="card tap" onclick="oM(achM())">'
     +'<div class="row-bet mb12"><span class="h3">Obiettivi</span><span class="tag tp">'+S.earned.length+'/'+ACHS_DEF.length+'</span></div>'
     +'<div class="ach-grid">'
@@ -584,33 +628,33 @@ function rHome(){
         +'<div class="ach-icon">'+a.icon+'</div>'
         +'<div class="ach-name">'+a.name+'</div></div>';
     }).join('')+'</div>'
-    +'<div class="cm f12 tc mt12">Tocca per vedere tutti →</div></div>';
+    +'<div class="cm f12 tc mt12">Tocca per vedere tutti →</div></div>');
 
   // Reminder
-  h+='<div class="card cb"><div class="row-bet">'
+  blk('s',9,'<div class="card cb"><div class="row-bet">'
     +'<div><div class="h3 mb4">🔔 Reminder</div>'
     +'<p class="f12 cm">'+(S.notif?'✅ Attivo alle 20:00':'Attiva per non perdere il streak')+'</p></div>'
     +'<button class="btn '+(S.notif?'bs':'bb')+' bsm" onclick="reqNotif()">'+(S.notif?'ON ✓':'ATTIVA')+'</button>'
-    +'</div></div>';
-
+    +'</div></div>');
   // Installazione
   if(INSTALL_EVT&&!isStandalone()){
-    h+='<div class="card cb"><div class="row-bet"><div><div class="h3 mb4">📲 Installa '+APP_NAME+'</div>'
+    blk('s',10,'<div class="card cb"><div class="row-bet"><div><div class="h3 mb4">📲 Installa '+APP_NAME+'</div>'
       +'<p class="f12 cm">Aprila come un\'app dal desktop o dalla Home, anche offline.</p></div>'
-      +'<button class="btn bb bsm" onclick="doInstall()">INSTALLA</button></div></div>';
+      +'<button class="btn bb bsm" onclick="doInstall()">INSTALLA</button></div></div>');
   }
 
   // Exam CTA
-  if(XC)h+='<div class="card tap cta" style="text-align:center" onclick="go(\'exam\')">'
+  if(XC)blk('m',7.5,'<div class="card tap cta" style="text-align:center" onclick="go(\'exam\')">'
     +'<div style="font-size:38px;margin-bottom:8px">🎯</div>'
     +'<div class="h3 mb4">Simulazione d\'esame</div>'
     +'<p class="f12 cm mb12">'+EXAM_N+' domande · '+(EXAM_SEC/60)+' min · soglia '+PASS+'%</p>'
-    +'<span class="tag to">INIZIA ORA</span></div>';
+    +'<span class="tag to">INIZIA ORA</span></div>');
 
-  h+='<div class="card"><div class="stit mb8" id="theme-l">Aspetto</div><div class="seg" role="group" aria-labelledby="theme-l">'
-    +[['auto','Automatico'],['light','Chiaro'],['dark','Scuro']].map(function(o){return '<button aria-pressed="'+(themePref()===o[0])+'" onclick="setTheme(\''+o[0]+'\');rHome()">'+o[1]+'</button>';}).join('')+'</div></div>';
-  h+='<p class="f11 cm tc mt12">'+APP_NAME+' · versione '+APP_VERSION+'</p>';
-  h+='</div>';
+  blk('s',12,'<div class="card"><div class="stit mb8" id="theme-l">Aspetto</div><div class="seg" role="group" aria-labelledby="theme-l">'
+    +[['auto','Automatico'],['light','Chiaro'],['dark','Scuro']].map(function(o){return '<button aria-pressed="'+(themePref()===o[0])+'" onclick="setTheme(\''+o[0]+'\');rHome()">'+o[1]+'</button>';}).join('')+'</div></div>');
+  blk('s',13,'<p class="f11 cm tc">'+APP_NAME+' · versione '+APP_VERSION+'</p>');
+  const col=function(c){return '<div class="hcol">'+B.filter(function(x){return x.col===c;}).sort(function(x,y){return x.o-y.o;}).map(function(x){return '<div class="hb" style="order:'+Math.round(x.o*10)+'">'+x.h+'</div>';}).join('')+'</div>';};
+  const h='<div class="fade hm">'+col('m')+col('s')+'</div>';
   sc.innerHTML=h;
 }
 
@@ -672,7 +716,7 @@ function rRoad(){
 // LEARN
 function rLearn(){
   const sc=document.getElementById('s-learn');
-  let h='<div class="fade"><div class="h1 mb4">Capitoli</div><p class="cm f13 mb16">'+EXCH.length+' capitoli d\'esame · '+totL()+' lezioni · + approfondimenti</p>';
+  let h='<div class="fade"><div class="h1 mb4">Capitoli</div><p class="cm f13 mb16">'+EXCH.length+(XC?' capitoli d\'esame · ':' capitoli · ')+totL()+' lezioni'+(CH.some(function(c){return c.extra;})?' · + approfondimenti':'')+'</p><div class="cgrid">';
   CH.forEach(function(ch,i){
     const done=S.ch.includes(ch.id);
     const un=chU(i);
@@ -688,7 +732,7 @@ function rLearn(){
       +'<div class="prog mb4"><div class="prog-f" style="width:'+Math.round(ld/ch.lessons.length*100)+'%"></div></div>'
       +'<div class="f12 cm">'+ld+'/'+ch.lessons.length+' lezioni</div></div>';
   });
-  sc.innerHTML=h+'</div>';
+  sc.innerHTML=h+'</div></div>';
 }
 
 // CHAPTER
@@ -696,7 +740,7 @@ function oCh(chId){
   const ch=CH.find(function(c){return c.id===chId;});
   const allDone=ch.lessons.every(function(l){return S.ls.includes(l.id);});
   const ld=ch.lessons.filter(function(l){return S.ls.includes(l.id);}).length;
-  let h='<div class="fade">'
+  let h='<div class="fade rd">'
     +'<button class="btn bs bsm" style="margin-bottom:16px" onclick="rLearn()">← Capitoli</button>'
     +'<div class="card ca tc">'
     +'<div style="font-size:46px;margin-bottom:8px">'+ch.emoji+'</div>'
@@ -757,7 +801,7 @@ function oMapM(chId){
 
 function oChQ(chId){
   const ch=CH.find(function(c){return c.id===chId;});
-  document.getElementById('s-learn').innerHTML='<div class="fade">'
+  document.getElementById('s-learn').innerHTML='<div class="fade rd">'
     +'<button class="btn bs bsm" style="margin-bottom:16px" onclick="oCh('+chId+')">← '+ch.emoji+' '+ch.title+'</button>'
     +'<div class="h2 mb4">Test Capitolo</div>'
     +'<p class="cm f13 mb16">Soglia 70% · '+ch.cQuiz.length+' domande</p>'
@@ -776,7 +820,7 @@ function oLs(chId,lsId){
   const ls=ch.lessons.find(function(l){return l.id===lsId;});
   const qid='lq'+lsId.replace('.','');
   const content=CONTENT[lsId]||'<p>Contenuto non disponibile.</p>';
-  document.getElementById('s-learn').innerHTML='<div class="fade">'
+  document.getElementById('s-learn').innerHTML='<div class="fade rd">'
     +'<div class="row-bet mb16">'
     +'<button class="btn bs bsm" onclick="oCh('+chId+')">← '+ch.emoji+'</button>'
     +'<span class="tag tm" style="font-family:var(--sans)">'+ls.id+'</span>'
@@ -1592,6 +1636,8 @@ async function cloudInit(){
 // INIT
 window.addEventListener('DOMContentLoaded', function(){
   if(!XC)['exam','contrib'].forEach(function(t){const b=document.querySelector('[data-t="'+t+'"]');if(b)b.style.display='none';});
+  if(COURSE_IDS.length>1){const b=document.getElementById('hdr-crs');b.hidden=false;b.title='Cambia percorso';b.setAttribute('aria-label','Percorso: '+(COURSE.short||COURSE.title)+'. Cambia percorso');
+    b.innerHTML='<span aria-hidden="true">'+(COURSE.icon||'📚')+'</span><span class="nm">'+escH(COURSE.short||COURSE.title)+'</span><span aria-hidden="true">▾</span>';}
   rHome();chkACH();cloudInit();
   if(S.ls.length>0)setTimeout(function(){toast('👋','Bentornato! Streak: '+S.streak+' 🔥','var(--accent)');},600);
 });

@@ -1,11 +1,11 @@
 /* KP Academy service worker — generato da tools/build_content.py, non modificare sw.js a mano.
    Ogni rilascio cambia VERSION: il browser vede un sw.js diverso, installa la nuova versione
    e l'app mostra l'avviso "Nuova versione disponibile". */
-const VERSION = '2026.12.07-69cfa924';
+const VERSION = '2026.12.11-557f1139';
 const PREFIX = 'appianpath-admin-';
 const CACHE = PREFIX + VERSION;
 const FONT_CACHE = 'appianpath-fonts';
-const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "../content.js", "../config.js", "../cloud.js", "../theme.css", "../fonts/plus-jakarta-sans-latin.woff2", "../icons/icon-192.png", "../icons/icon-512.png", "../icons/maskable-512.png", "../icons/apple-touch-icon.png"];
+const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "../content.js", "../config.js", "../cloud.js", "../demo.js", "../theme.css", "../fonts/plus-jakarta-sans-latin.woff2", "../icons/icon-192.png", "../icons/icon-512.png", "../icons/maskable-512.png", "../icons/apple-touch-icon.png"];
 
 self.addEventListener('install', function (e) {
   // cache: 'reload' evita di precaricare copie vecchie dalla cache HTTP del browser

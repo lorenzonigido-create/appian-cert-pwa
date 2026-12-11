@@ -98,15 +98,27 @@ assert CATALOG, 'nessun percorso pubblicato in content-src/courses/'
 data = json.dumps(CATALOG, ensure_ascii=False, separators=(',', ':'))
 assert '</script' not in data.lower()
 
+# Percorsi di esempio della MODALITÀ DEMO (content-src/demo/): entrano nel catalogo solo se demo.js ha attivato la demo.
+DEMO_DIR = os.path.join(ROOT, 'content-src', 'demo')
+DEMO = {}
+for name in sorted(os.listdir(DEMO_DIR)) if os.path.isdir(DEMO_DIR) else []:
+    folder = os.path.join(DEMO_DIR, name)
+    if os.path.isdir(folder):
+        c = build_course(folder)
+        assert c['id'] not in CATALOG and c['id'] not in DEMO, 'id di percorso demo ripetuto: ' + c['id']
+        DEMO[c['id']] = c
+demo_data = json.dumps(DEMO, ensure_ascii=False, separators=(',', ':'))
+
 import datetime, hashlib
 CONTENT_JS = os.path.join(ROOT, 'content.js')
 # Versione = data + impronta dei file dell'app: cambia solo se cambia qualcosa.
-ASSETS = ['./', './index.html', './content.js', './config.js', './cloud.js', './theme.css', './fonts/plus-jakarta-sans-latin.woff2', './manifest.webmanifest',
+ASSETS = ['./', './index.html', './content.js', './config.js', './cloud.js', './demo.js', './theme.css', './fonts/plus-jakarta-sans-latin.woff2', './manifest.webmanifest',
           './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png']
 # KP Academy Admin: app separata in admin/, con il suo service worker (percorsi relativi a admin/)
-ADMIN_ASSETS = ['./', './index.html', './manifest.webmanifest', '../content.js', '../config.js', '../cloud.js', '../theme.css', '../fonts/plus-jakarta-sans-latin.woff2',
+ADMIN_ASSETS = ['./', './index.html', './manifest.webmanifest', '../content.js', '../config.js', '../cloud.js', '../demo.js', '../theme.css', '../fonts/plus-jakarta-sans-latin.woff2',
                 '../icons/icon-192.png', '../icons/icon-512.png', '../icons/maskable-512.png', '../icons/apple-touch-icon.png']
 h = hashlib.sha256(data.encode('utf-8'))
+h.update(demo_data.encode('utf-8'))
 for a in ASSETS[1:] + ['./admin/index.html', './admin/manifest.webmanifest']:
     if a == './content.js':
         continue
@@ -122,7 +134,8 @@ if os.path.exists(CONTENT_JS):
 version = old_version if old_version and old_version.endswith(digest) else datetime.date.today().strftime('%Y.%m.%d') + '-' + digest
 
 content_js = ('// Generato da tools/build_content.py a partire da content-src/courses/. Non modificare a mano.\n'
-              "window.APP_VERSION = '%s';\n" % version + 'window._CATALOG = ' + data + ';\n')
+              "window.APP_VERSION = '%s';\n" % version + 'window._CATALOG = ' + data + ';\n'
+              + ('if (window.KP_DEMO) Object.assign(window._CATALOG, ' + demo_data + ');\n' if DEMO else ''))
 with open(os.path.join(ROOT, 'tools', 'sw.template.js'), encoding='utf-8') as f:
     tpl = f.read()
 sw = tpl.replace('__VERSION__', version).replace('__PREFIX__', 'appianpath-').replace('__ASSETS__', json.dumps(ASSETS))
