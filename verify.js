@@ -722,6 +722,95 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     cfgOverride = null; contentOverride = null;
   }
 
+  // ── 14. MODALITÀ DEMO: persone fittizie, Microsoft 365 simulato nel browser, dati di esempio ──
+  {
+    const t = (cond, label, detail) => cond ? ok('DEMO: ' + label) : ko('DEMO: ' + label, detail);
+    const dErr = [], msReq = [];
+    const c = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
+    c.on('request', r => { if (/microsoftonline|graph\.microsoft/.test(r.url())) msReq.push(r.url()); });
+    // stesso sito pubblicato su un dominio vero: ?demo non deve attivare nulla
+    await c.route('https://kp.example.com/**', route => {
+      let u = new URL(route.request().url()).pathname; if (u.endsWith('/')) u += 'index.html';
+      const f = path.join(__dirname, path.normalize(u));
+      if (!f.startsWith(__dirname) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: '' });
+      route.fulfill({ status: 200, contentType: MIME[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
+    });
+    const p = await c.newPage();
+    p.on('pageerror', e => dErr.push(e.message));
+    p.on('dialog', d => d.accept());
+    await p.goto('https://kp.example.com/?demo', { waitUntil: 'networkidle' });
+    t(await p.evaluate(() => window.KP_DEMO === false && !document.getElementById('demo-bar') && !document.getElementById('cloud-card')), 'su un sito pubblicato ?demo è ignorato (serve demo: true in config.js)');
+
+    await p.goto(BASE + '?demo', { waitUntil: 'networkidle' });
+    t(await p.evaluate(() => window.KP_DEMO === true && !!document.getElementById('demo-bar') && !/demo/.test(location.search)), 'da questo PC ?demo attiva la fascia "Modalità demo" (e sparisce dall\'indirizzo)');
+    await p.reload({ waitUntil: 'networkidle' });
+    t(await p.evaluate(() => window.KP_DEMO === true), 'la demo resta attiva ricaricando la pagina');
+    await doLessonD(p, 1, '1.1');
+    await p.evaluate(() => go('home'));
+    await p.click('#ms-login');
+    const nUsers = await p.$$eval('#demo-pick .demo-u', b => b.length);
+    t(nUsers === 6 && (await html(p, '#demo-pick')).includes('admin'), 'login: scelta tra 6 persone fittizie (una amministratrice)', String(nUsers));
+    await ss(p, '11-demo-login');
+    await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.click('[data-oid="demo-sara"]')]);
+    await p.waitForFunction(() => CLOUD && CLOUD.last > 0 && !CLOUD.busy, null, { timeout: 15000 });
+    const sara = await p.evaluate(() => ({ card: document.getElementById('cloud-card').innerText, ls: S.ls.length, has11: S.ls.includes('1.1'), ex: S.ex.length, asg: JSON.parse(localStorage.getItem('apc_assign') || '[]'), cqx: CQX.map(q => q.author) }));
+    t(sara.card.includes('Sara Conti') && sara.card.includes('Sincronizzato'), 'accesso simulato: nome e "Sincronizzato" in Home', sara.card);
+    t(sara.ls >= 12 && sara.ex === 1, 'i progressi di esempio della persona arrivano dal OneDrive simulato', JSON.stringify(sara));
+    t(sara.asg.length === 1 && sara.asg[0].course === 'acd' && sara.asg[0].due, 'percorso assegnato al suo gruppo, con scadenza', JSON.stringify(sara.asg));
+    t(sara.cqx.length === 3 && !sara.cqx.includes('Sara Conti'), 'domande dei colleghi scaricate (senza le proprie e senza quella nascosta)', JSON.stringify(sara.cqx));
+    await ss(p, '12-demo-home');
+    // una domanda condivisa e una lezione nuova finiscono nel "SharePoint" simulato
+    await p.evaluate(() => { UQ.push({ id: 'hdemo1', q: 'Domanda demo dal test automatico?', opts: ['a', 'b', 'c', 'd'], ans: 2, d: 3, date: '' }); saveUQ(); });
+    const nextL = await p.evaluate(() => { for (const c of EXCH) { const l = c.lessons.find(x => !S.ls.includes(x.id)); if (l) return [c.id, l.id]; } });
+    await doLessonD(p, nextL[0], nextL[1]);
+    await p.evaluate(() => cloudSync(true)); await p.waitForFunction(() => !CLOUD.busy);
+    const dbs = await p.evaluate(() => { const d = KPDemo.db(); const it = d.list.find(x => x.createdBy === 'demo-sara'); return { sum: JSON.parse(it.fields.Dati), prog: d.files['me:demo-sara']['KPAcademy/progressi/acd.json'], com: d.files.site['KPAcademy/community/acd/demo-sara.json'] }; });
+    t(dbs.prog.s.ls.length === dbs.sum.ls.length && dbs.sum.ls.length > sara.ls && dbs.com.qs.some(q => q.id === 'hdemo1'), 'sincronizzazione: progressi, riepilogo per l\'admin e domanda condivisa salvati', JSON.stringify({ p: dbs.prog.s.ls.length, s: dbs.sum.ls.length }));
+
+    // KP Academy Admin nello stesso browser: Sara non è admin, Giulia sì
+    await p.setViewportSize({ width: 1280, height: 900 });
+    await p.goto(BASE + 'admin/', { waitUntil: 'networkidle' });
+    t((await p.evaluate(() => document.getElementById('main').innerText)).includes('non è tra gli amministratori') && !!(await p.$('#demo-who')), 'Admin: chi non è amministratore non vede i dati, e può cambiare persona');
+    await p.click('#demo-who');
+    await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.click('[data-oid="demo-giulia"]')]);
+    await p.waitForFunction(() => A.loaded && !A.loading, null, { timeout: 15000 });
+    const adm = await p.evaluate(() => {
+      const ms = A.rows.map(metrics), by = n => ms.find(x => x.name.startsWith(n) || x.upn.startsWith(n));
+      const er = {}; A.rows.forEach(r => Object.keys((r.data || {}).er || {}).forEach(k => { er[k] = 1; }));
+      const keys = Object.keys(er);
+      return { n: ms.length, luca: by('Luca'), davide: by('davide'), marco: by('Marco'), elena: by('Elena'), mapped: keys.filter(k => QMAP[k] || CQMAP[k]).length, keys: keys.length,
+        com: A.community.reduce((a, f) => a + f.qs.length, 0), hidden: A.mod.hidden.length, groups: A.asg.groups.length };
+    });
+    t(adm.n === 5 && adm.davide.pending && adm.luca.late && adm.marco.ep && adm.elena.prg === 100, 'Admin: 5 persone di esempio (una non iniziata, una in ritardo, simulazioni superate, percorso completato)', JSON.stringify(adm));
+    t(adm.keys > 10 && adm.mapped === adm.keys, 'Admin: errori di esempio collegati alle domande vere del percorso', adm.mapped + '/' + adm.keys);
+    t(adm.com === 6 && adm.hidden === 1 && adm.groups === 1, 'Admin: domande community da moderare (una già nascosta) e un gruppo', JSON.stringify(adm));
+    await ss(p, '13-demo-admin');
+    // moderazione e assegnazione salvate nel SharePoint simulato
+    await p.evaluate(() => toggleHide('demo-sara:hdemo1'));
+    await p.waitForFunction(() => KPDemo.db().files.site['KPAcademy/community/acd/_moderazione.json'].hidden.includes('demo-sara:hdemo1'));
+    await p.evaluate(() => goV('courses'));
+    await p.selectOption('#as-to', 'user'); await p.fill('#as-user', 'elena.galli@keypartner.example');
+    await p.click('#as-add');
+    await p.waitForFunction(() => KPDemo.db().files.site['KPAcademy/assegnazioni.json'].assignments.length === 3);
+    ok('DEMO: Admin: moderazione e nuova assegnazione salvate');
+    // Ricomincia: dati di esempio ricreati, accesso e progressi locali cancellati
+    await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.click('#demo-reset')]);
+    const rs = await p.evaluate(() => ({ signed: Cloud.signedIn(), asg: KPDemo.db().files.site['KPAcademy/assegnazioni.json'].assignments.length, v9: localStorage.getItem('apc_v9'), theme: localStorage.getItem('apc_theme') }));
+    t(!rs.signed && rs.asg === 2 && rs.v9 === null, '"Ricomincia la demo" ripristina i dati di esempio', JSON.stringify(rs));
+    await p.goto(BASE + '?demo=0', { waitUntil: 'networkidle' });
+    t(await p.evaluate(() => window.KP_DEMO === false && !document.getElementById('demo-bar') && !document.getElementById('cloud-card')), '?demo=0 spegne la demo: l\'app torna solo locale');
+    t(msReq.length === 0, 'nessuna richiesta a Microsoft', msReq.slice(0, 3).join(' '));
+    t(dErr.length === 0, 'nessun errore JS', dErr.join(' | '));
+    await c.close();
+  }
+  async function doLessonD(p, ch, id) {
+    await p.evaluate(([ch, id]) => {
+      go('learn'); oLs(ch, id);
+      const cid = 'lq' + id.replace('.', ''), s = QS[cid];
+      for (let i = 0; i < s.qs.length; i++) { const q = s.qs[s.idx]; qPick(cid, q.ans); qNext(cid); }
+    }, [ch, id]);
+  }
+
   server.close();
 
   await browser.close();
