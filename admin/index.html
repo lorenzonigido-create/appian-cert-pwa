@@ -80,7 +80,24 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .hidden-q{opacity:.55}
 .back{margin-bottom:12px}
 .thm{min-height:36px;padding:4px 8px;font-size:13px}
-@media (max-width:700px){.grid2{grid-template-columns:1fr}.hb{grid-template-columns:110px 1fr 56px}main{padding:12px}.wide{overflow-x:auto}header{padding:10px 12px}}
+/* tabelle: non escono mai dal riquadro (scorrono al suo interno se servono) */
+.wide{overflow-x:auto;max-width:100%}
+#users th{white-space:normal;vertical-align:bottom;min-width:64px}
+#users th,#users td{padding:9px 7px}
+#users td:first-child{min-width:150px;max-width:210px;overflow-wrap:anywhere}
+/* Utenti su schermo stretto (anche tablet): una scheda per persona invece della tabella */
+@media (max-width:1099px){
+  #users thead{display:none}
+  #users,#users tbody{display:block}
+  #users tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--border)}
+  #users td{display:flex;justify-content:space-between;gap:8px;padding:2px 0;border:0;text-align:right;min-width:0}
+  #users td::before{content:attr(data-l);color:var(--text2);font-size:12px;text-align:left}
+  #users td:first-child{grid-column:1/-1;display:block;text-align:left;min-width:0}
+  #users td:first-child::before{content:none}
+}
+@media (min-width:600px) and (max-width:1099px){#users tr{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:700px){.grform{grid-template-columns:1fr!important}.grid2{grid-template-columns:1fr}.hb{grid-template-columns:110px 1fr 56px}main{padding:12px}header{padding:10px 12px}
+}
 </style>
 </head>
 <body>
@@ -295,12 +312,12 @@ function vUsers(){
     +ucols().map(function(c){return '<th class="'+(c[2]||'')+'" onclick="sortBy(\''+c[0]+'\')">'+c[1]+(A.sort.k===c[0]?(A.sort.dir>0?' ▲':' ▼'):'')+'</th>';}).join('')+'</tr></thead><tbody>';
   ms.forEach(function(x){
     h+='<tr class="'+(x.pending?'':'click')+'"'+(x.pending?'':' onclick="openUser(\''+escH(x.upn)+'\')"')+'><td><div>'+escH(x.name)+'</div><div class="f12 muted">'+escH(x.upn)+'</div></td>'
-      +'<td>'+(x.pending?'<span class="tag">non iniziato</span>':fmtDay(x.last))+'</td>'
-      +'<td>'+(x.due&&x.due!=='—'?'<span class="'+(x.late?'ko':'')+'">'+fmtDay(x.due)+(x.late?' · in ritardo':'')+'</span>':(x.due?'assegnato':'<span class="muted">—</span>'))+'</td>'
-      +'<td class="n">'+x.prg+'%</td><td class="n">'+x.ls+'/'+x.tot+'</td>'
-      +'<td class="n">'+(x.acc==null?'—':x.acc+'%')+'</td><td class="n">'+fmtDur(x.s7)+'</td><td class="n">'+fmtDur(x.stot)+'</td>'
-      +(D.exam?'<td class="n">'+x.ea+'</td><td class="n">'+(x.best<0?'—':x.best+'%')+'</td>'
-      +'<td>'+(x.ep?'<span class="ok st-ok">sì</span>':'<span class="muted">no</span>')+'</td>':'')+'<td class="n">'+x.xp+'</td></tr>';
+      +'<td data-l="Ultima attività">'+(x.pending?'<span class="tag">non iniziato</span>':fmtDay(x.last))+'</td>'
+      +'<td data-l="Scadenza">'+(x.due&&x.due!=='—'?'<span class="'+(x.late?'ko':'')+'">'+fmtDay(x.due)+(x.late?' · in ritardo':'')+'</span>':(x.due?'assegnato':'<span class="muted">—</span>'))+'</td>'
+      +'<td class="n" data-l="Percorso">'+x.prg+'%</td><td class="n" data-l="Lezioni">'+x.ls+'/'+x.tot+'</td>'
+      +'<td class="n" data-l="Risposte corrette">'+(x.acc==null?'—':x.acc+'%')+'</td><td class="n" data-l="Studio 7 gg">'+fmtDur(x.s7)+'</td><td class="n" data-l="Studio totale">'+fmtDur(x.stot)+'</td>'
+      +(D.exam?'<td class="n" data-l="Simulazioni">'+x.ea+'</td><td class="n" data-l="Migliore">'+(x.best<0?'—':x.best+'%')+'</td>'
+      +'<td data-l="Superata">'+(x.ep?'<span class="ok st-ok">sì</span>':'<span class="muted">no</span>')+'</td>':'')+'<td class="n" data-l="XP">'+x.xp+'</td></tr>';
   });
   return h+'</tbody></table></div></div>';
 }
@@ -310,10 +327,10 @@ function openUser(upn){A.sel=upn;render();window.scrollTo(0,0);}
 function errList(er,limit){
   const keys=Object.keys(er||{}).sort(function(a,b){return num(er[b])-num(er[a]);}).slice(0,limit);
   if(!keys.length)return '<p class="muted f12">Nessun errore registrato.</p>';
-  return '<table><thead><tr><th class="nosort">Domanda</th><th class="nosort">Dove</th><th class="nosort n">Errori</th></tr></thead><tbody>'
+  return '<div class="wide"><table><thead><tr><th class="nosort">Domanda</th><th class="nosort">Dove</th><th class="nosort n">Errori</th></tr></thead><tbody>'
     +keys.map(function(k){const q=QMAP[k]||CQMAP[k];
       return '<tr><td>'+(q?'<div class="q">'+escH(q.q)+'</div><div class="opt c">✓ '+escH(q.right)+'</div>':'<span class="muted">Domanda non più presente ('+escH(k)+')</span>')+'</td>'
-        +'<td class="f12">'+(q?escH(q.where)+(DOM[q.d]?'<br><span class="muted">'+escH(DOM[q.d].title)+'</span>':''):'')+'</td><td class="n">'+num(er[k])+'</td></tr>';}).join('')+'</tbody></table>';
+        +'<td class="f12">'+(q?escH(q.where)+(DOM[q.d]?'<br><span class="muted">'+escH(DOM[q.d].title)+'</span>':''):'')+'</td><td class="n">'+num(er[k])+'</td></tr>';}).join('')+'</tbody></table></div>';
 }
 function vUser(upn){
   const r=A.rows.filter(function(x){return x.upn===upn;})[0];
@@ -456,12 +473,12 @@ function vCourses(){
   h+='</div>';
   // gruppi
   h+='<div class="card"><h2>Gruppi</h2><p class="sub">Per assegnare un percorso a più persone insieme (es. il team di un progetto).</p>'
-    +'<div style="display:grid;grid-template-columns:200px 1fr auto;gap:8px;align-items:start;margin-bottom:12px">'
+    +'<div class="grform" style="display:grid;grid-template-columns:200px 1fr auto;gap:8px;align-items:start;margin-bottom:12px">'
     +'<input type="search" id="gr-name" placeholder="Nome del gruppo">'
     +'<textarea id="gr-members" rows="2" placeholder="Indirizzi, separati da virgola o a capo"></textarea>'
     +'<button class="btn bp" id="gr-add" onclick="saveGroup()">Salva gruppo</button></div>';
-  h+=G.length?'<table><tbody>'+G.map(function(g){return '<tr><td><strong>'+escH(g.name)+'</strong></td><td class="f12">'+(g.members||[]).map(function(m){return escH(known[m]||m);}).join(', ')+'</td>'
-      +'<td><button class="btn sm" data-id="'+escH(g.id)+'" onclick="editGroup(this.getAttribute(\'data-id\'))">Modifica</button> <button class="btn sm" data-id="'+escH(g.id)+'" onclick="delGroup(this.getAttribute(\'data-id\'))">Elimina</button></td></tr>';}).join('')+'</tbody></table>'
+  h+=G.length?'<div class="wide"><table><tbody>'+G.map(function(g){return '<tr><td><strong>'+escH(g.name)+'</strong></td><td class="f12">'+(g.members||[]).map(function(m){return escH(known[m]||m);}).join(', ')+'</td>'
+      +'<td><button class="btn sm" data-id="'+escH(g.id)+'" onclick="editGroup(this.getAttribute(\'data-id\'))">Modifica</button> <button class="btn sm" data-id="'+escH(g.id)+'" onclick="delGroup(this.getAttribute(\'data-id\'))">Elimina</button></td></tr>';}).join('')+'</tbody></table></div>'
     :'<p class="muted f12">Nessun gruppo.</p>';
   return h+'</div>';
 }

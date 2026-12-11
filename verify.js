@@ -816,6 +816,19 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     await p.click('#as-add');
     await p.waitForFunction(() => KPDemo.db().files.site['KPAcademy/assegnazioni.json'].assignments.length === 4);
     ok('DEMO: Admin: moderazione e nuova assegnazione salvate');
+    // nessuna tabella esce dal suo riquadro, su desktop e su telefono
+    for (const [w, h] of [[1280, 800], [1024, 768], [390, 844]]) {
+      await p.setViewportSize({ width: w, height: h });
+      const over = [];
+      for (const v of ['overview', 'users', 'errors', 'community', 'courses', 'user']) {
+        await p.evaluate(v => { if (v === 'user') openUser('marco.bianchi@keypartner.example'); else goV(v); }, v);
+        const bad = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll('main table')].some(t => { const box = (t.closest('.wide') || t.closest('.card')).getBoundingClientRect(), r = t.getBoundingClientRect(); return !t.closest('.wide') && r.right > box.right + 1; })
+          || (document.querySelector('#users') && document.querySelector('#users').closest('.wide').scrollWidth > document.querySelector('#users').closest('.wide').clientWidth + 1));
+        if (bad) over.push(w + ':' + v);
+      }
+      t(over.length === 0, 'Admin ' + w + ' px: tabelle dentro i riquadri (Utenti senza scorrimento)', over.join(' '));
+    }
+    await p.setViewportSize({ width: 1280, height: 900 });
     // Ricomincia: dati di esempio ricreati, accesso e progressi locali cancellati
     await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.click('#demo-reset')]);
     const rs = await p.evaluate(() => ({ signed: Cloud.signedIn(), asg: KPDemo.db().files.site['KPAcademy/assegnazioni.json'].assignments.length, v9: localStorage.getItem('apc_v9'), theme: localStorage.getItem('apc_theme') }));
