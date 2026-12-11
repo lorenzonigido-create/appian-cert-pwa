@@ -759,6 +759,7 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     t(sara.ls >= 12 && sara.ex === 1, 'i progressi di esempio della persona arrivano dal OneDrive simulato', JSON.stringify(sara));
     t(sara.asg.length === 2 && sara.asg[0].course === 'acd' && sara.asg[0].due && sara.asg[1].course === 'onboarding-alfa', 'due percorsi assegnati al suo gruppo (certificazione + onboarding di esempio), con scadenza', JSON.stringify(sara.asg));
     const hc = await p.evaluate(() => { const b = document.getElementById('hdr-crs'); return { vis: !b.hidden, txt: b.textContent, n: COURSE_IDS.length }; });
+    t((await html(p, '#s-home')).includes('TI È STATO ASSEGNATO'), 'Home: scheda "Ti è stato assegnato" per l\'altro percorso');
     t(hc.vis && hc.n === 2 && /Associate Developer/.test(hc.txt), 'cambio percorso visibile nell\'intestazione quando i percorsi sono più di uno', JSON.stringify(hc));
     t(sara.cqx.length === 3 && !sara.cqx.includes('Sara Conti'), 'domande dei colleghi scaricate (senza le proprie e senza quella nascosta)', JSON.stringify(sara.cqx));
     await ss(p, '12-demo-home');

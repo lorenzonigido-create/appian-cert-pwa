@@ -50,11 +50,13 @@
   function clone(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
   function dayKey(t) { var d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   var DAY = 86400000;
+  var DB_V = 2;   // da aumentare quando cambiano i dati di esempio
 
   // ── archivio simulato ──
   function db() {
     var d = lsGet(DB_KEY);
-    if (!d || d.v !== 1) { d = seed(); lsSet(DB_KEY, d); }
+    // Dati di esempio di una versione precedente della demo: si ricreano (per vedere le novità)
+    if (!d || d.v !== DB_V) { d = seed(); lsSet(DB_KEY, d); }
     return d;
   }
   function save(d) { lsSet(DB_KEY, d); }
@@ -174,7 +176,7 @@
     ] }
   ];
   function seed() {
-    var now = Date.now(), d = { v: 1, seeded: now, files: {}, list: [], next: 1 };
+    var now = Date.now(), d = { v: DB_V, seeded: now, files: {}, list: [], next: 1 };
     var CAT = window._CATALOG || {};
     var course = CAT.acd ? 'acd' : Object.keys(CAT).filter(function (k) { return CAT[k].exam; })[0];
     var C = course && CAT[course];
@@ -204,7 +206,7 @@
         groups: [{ id: 'g-alfa', name: 'Team Progetto Alfa', members: ['marco.bianchi', 'sara.conti', 'luca.ferrari', 'davide.moretti'].map(function (n) { return n + '@' + DOMAIN; }) }],
         assignments: [
           { id: 'a-alfa', course: course, to: { type: 'group', id: 'g-alfa' }, due: dayKey(now + 20 * DAY), at: new Date(now - 20 * DAY).toISOString(), by: admin },
-          { id: 'a-alfa-onb', course: ONB_ID, to: { type: 'group', id: 'g-alfa' }, due: dayKey(now + 7 * DAY), at: new Date(now - 6 * DAY).toISOString(), by: admin },
+          { id: 'a-alfa-onb', course: ONB_ID, to: { type: 'all' }, due: dayKey(now + 7 * DAY), at: new Date(now - 6 * DAY).toISOString(), by: admin },
           { id: 'a-luca', course: course, to: { type: 'user', id: 'luca.ferrari@' + DOMAIN }, due: dayKey(now - 2 * DAY), at: new Date(now - 15 * DAY).toISOString(), by: admin }
         ] };
     }
