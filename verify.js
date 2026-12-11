@@ -755,7 +755,7 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     await p.waitForFunction(() => CLOUD && CLOUD.last > 0 && !CLOUD.busy, null, { timeout: 15000 });
     const sara = await p.evaluate(() => ({ card: document.getElementById('cloud-card').innerText, ls: S.ls.length, has11: S.ls.includes('1.1'), ex: S.ex.length, asg: JSON.parse(localStorage.getItem('apc_assign') || '[]'), cqx: CQX.map(q => q.author) }));
     t(sara.card.includes('Sara Conti') && sara.card.includes('Sincronizzato'), 'accesso simulato: nome e "Sincronizzato" in Home', sara.card);
-    t((await p.textContent('#hello')) === 'Ciao, Sara! 👋', 'Home: saluto con il nome della persona', await p.textContent('#hello'));
+    t((await p.textContent('#hello')) === 'Ciao Sara 👋', 'Home: saluto con il nome della persona', await p.textContent('#hello'));
     t(sara.ls >= 12 && sara.ex === 1, 'i progressi di esempio della persona arrivano dal OneDrive simulato', JSON.stringify(sara));
     t(sara.asg.length === 2 && sara.asg[0].course === 'acd' && sara.asg[0].due && sara.asg[1].course === 'onboarding-alfa', 'due percorsi assegnati al suo gruppo (certificazione + onboarding di esempio), con scadenza', JSON.stringify(sara.asg));
     const hc = await p.evaluate(() => { const b = document.getElementById('hdr-crs'); return { vis: !b.hidden, txt: b.textContent, n: COURSE_IDS.length }; });

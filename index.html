@@ -662,7 +662,7 @@ function rHome(){
 function helloText(){
   const a=window.Cloud&&Cloud.configured()&&Cloud.signedIn()?Cloud.account():null;
   const n=a&&String(a.name||'').trim().split(/\s+/)[0];
-  return n?'Ciao, '+escH(n)+'! 👋':'Ciao! 👋';
+  return n?'Ciao '+escH(n)+' 👋':'Ciao 👋';
 }
 function achM(){
   return '<div class="h2 mb4">🏆 Traguardi</div><p class="f13 cm mb16">'+S.earned.length+'/'+ACHS_DEF.length+' sbloccati</p>'
