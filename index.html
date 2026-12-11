@@ -575,7 +575,7 @@ function rHome(){
 
   // Hero card
   blk('m',1,'<div class="card hero">'
-    +'<div class="row-bet mb8"><div><div class="h2 mb4">Ciao, Developer! 👋</div>'
+    +'<div class="row-bet mb8"><div><div class="h2 mb4" id="hello">'+helloText()+'</div>'
     +'<p class="f13 cm">'+escH(COURSE.title)+'</p></div>'
     +'<span style="font-size:34px">'+(COURSE.icon||'⚡')+'</span></div>'
     +'<div class="divx"></div>'
@@ -658,6 +658,12 @@ function rHome(){
   sc.innerHTML=h;
 }
 
+// Saluto con il nome di chi ha fatto l'accesso (Microsoft 365, o persona scelta in demo); senza accesso un saluto generico
+function helloText(){
+  const a=window.Cloud&&Cloud.configured()&&Cloud.signedIn()?Cloud.account():null;
+  const n=a&&String(a.name||'').trim().split(/\s+/)[0];
+  return n?'Ciao, '+escH(n)+'! 👋':'Ciao! 👋';
+}
 function achM(){
   return '<div class="h2 mb4">🏆 Traguardi</div><p class="f13 cm mb16">'+S.earned.length+'/'+ACHS_DEF.length+' sbloccati</p>'
     +'<div class="ach-grid">'
