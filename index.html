@@ -26,7 +26,7 @@ button,input,textarea,select{font-family:inherit}
 /* intestazione */
 .hdr{background:var(--hdr-bg);color:var(--hdr-text);padding:10px 16px;min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0;padding-top:max(10px,env(safe-area-inset-top))}
 .hdr-logo{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:var(--kp-mint);flex-shrink:0}
-.hdr-logo svg{width:24px;height:24px}
+.hdr-logo svg{width:20px;height:20px}
 .hdr-c{font-size:17px;font-weight:800;letter-spacing:-.01em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pill{font-size:13px;padding:6px 11px;border-radius:99px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
 .pill-xp{background:var(--kp-yellow);color:var(--kp-navy)}
@@ -194,6 +194,9 @@ html[data-theme=dark] .seg button[aria-pressed=true]{background:var(--bg4)}
 .hdr-crs .nm{overflow:hidden;text-overflow:ellipsis}
 @media (max-width:599px){.hdr-crs .nm{display:none}}
 @media (hover:hover){.hdr-crs:hover{background:rgba(255,255,255,.24)}}
+/* logo Key Partner (brand/): disegnato con il colore del testo, quindi va bene con tema chiaro e scuro */
+.kp-word{display:block;background:currentColor;-webkit-mask:url(brand/kp-logo.svg) no-repeat center/contain;mask:url(brand/kp-logo.svg) no-repeat center/contain;aspect-ratio:562/50}
+.nav-brand{display:none}
 /* ── DESKTOP (≥ 1024 px): menu laterale, contenuti più larghi e su più colonne ── */
 @media (min-width:1024px){
   #app{max-width:none;display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
@@ -204,6 +207,9 @@ html[data-theme=dark] .seg button[aria-pressed=true]{background:var(--bg4)}
   .nb svg{width:22px;height:22px;padding:0;border-radius:0}
   .nb.on{background:var(--accent-soft)}
   .nb.on svg{background:none}
+  .nav-brand{display:block;margin-top:auto;padding:16px 14px 4px;color:var(--kp-navy)}
+  html[data-theme=dark] .nav-brand{color:var(--text2)}
+  .nav-brand .kp-word{width:120px}
   .hm{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);gap:20px;align-items:start}
   .hcol{display:flex;flex-direction:column;gap:16px}
   .cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
@@ -225,7 +231,7 @@ html[data-theme=dark] .seg button[aria-pressed=true]{background:var(--bg4)}
 <body>
 <div id="app">
   <div class="hdr">
-    <span class="hdr-logo" role="img" aria-label="KP Academy"><svg viewBox="0 0 24 24" fill="none" stroke="#2A327C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17.5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><path d="M7.7 15.9l2.6-2.3M13.7 10.4l2.4-2"/><circle cx="18" cy="6.5" r="3" fill="#2A327C"/></svg></span>
+    <span class="hdr-logo" role="img" aria-label="KP Academy"><svg viewBox="0 0 51 50"><path fill="#2A327C" d="m22.71,25L50.54,1.37c.54-.48.22-1.37-.51-1.37h-14.6c-.16,0-.35.06-.48.16L13.58,16.94c-.19.16-.29.38-.29.61V1.02c0-.58-.45-1.02-1.02-1.02H1.02C.45,0,0,.45,0,1.020v47.95c0,.58.45,1.02,1.02,1.02h11.26c.57,0,1.02-.45,1.020-1.02v-16.5c0,.19.1.38.25.51l21.44,16.85s.25.13.41.13h14.95c.6,0,.89-.77.41-1.18l-28.08-23.82.03.03Z"/></svg></span>
     <span class="hdr-c" id="hdr-t">KP Academy</span>
     <button type="button" class="hdr-crs" id="hdr-crs" hidden onclick="oM(coursesM())"></button>
     <div class="row" style="gap:6px">
@@ -258,6 +264,7 @@ html[data-theme=dark] .seg button[aria-pressed=true]{background:var(--bg4)}
     <button class="nb" data-t="contrib" onclick="go('contrib')">
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>Condividi
     </button>
+  <div class="nav-brand"><span class="kp-word" role="img" aria-label="Key Partner"></span></div>
   </nav>
 </div>
 <div id="tc"></div>

@@ -17,7 +17,8 @@ button,input,select,textarea{font-family:inherit}
 header{position:sticky;top:0;z-index:5;background:var(--hdr-bg);color:var(--hdr-text);padding:10px 20px;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;box-shadow:0 2px 12px rgba(18,21,48,.12)}
 .logo{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
 .logo .mk{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:var(--kp-mint)}
-.logo .mk svg{width:22px;height:22px}
+.logo .mk svg{width:19px;height:19px}
+.kp-word{display:block;background:currentColor;-webkit-mask:url(../brand/kp-logo.svg) no-repeat center/contain;mask:url(../brand/kp-logo.svg) no-repeat center/contain;aspect-ratio:562/50}
 .logo small{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;background:var(--kp-yellow);color:var(--kp-navy);padding:3px 8px;border-radius:99px}
 nav{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 nav button{background:none;border:none;color:rgba(255,255,255,.85);padding:8px 12px;min-height:40px;border-radius:10px;cursor:pointer;font:inherit;font-size:14px;font-weight:600;transition:background-color .15s}
@@ -102,7 +103,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 </head>
 <body>
 <header>
-  <span class="logo"><span class="mk" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#2A327C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17.5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><path d="M7.7 15.9l2.6-2.3M13.7 10.4l2.4-2"/><circle cx="18" cy="6.5" r="3" fill="#2A327C"/></svg></span><span id="app-name">KP Academy</span> <small>Admin</small></span>
+  <span class="logo"><span class="mk" aria-hidden="true"><svg viewBox="0 0 51 50"><path fill="#2A327C" d="m22.71,25L50.54,1.37c.54-.48.22-1.37-.51-1.37h-14.6c-.16,0-.35.06-.48.16L13.58,16.94c-.19.16-.29.38-.29.61V1.02c0-.58-.45-1.02-1.02-1.02H1.02C.45,0,0,.45,0,1.020v47.95c0,.58.45,1.02,1.02,1.02h11.26c.57,0,1.02-.45,1.020-1.02v-16.5c0,.19.1.38.25.51l21.44,16.85s.25.13.41.13h14.95c.6,0,.89-.77.41-1.18l-28.08-23.82.03.03Z"/></svg></span><span id="app-name">KP Academy</span> <small>Admin</small></span>
   <nav id="nav"></nav>
   <span class="sp"></span>
   <select class="thm" id="thm" aria-label="Tema" onchange="setTheme(this.value)"><option value="auto">◐ Automatico</option><option value="light">☀ Chiaro</option><option value="dark">☾ Scuro</option></select>
@@ -245,7 +246,7 @@ function render(){
   const m=document.getElementById('main');
   if(!Cloud.configured()){m.innerHTML='<div class="card"><h1>Configurazione mancante</h1><p class="sub">Compila clientId, tenantId, spHost, spSitePath e admins in <code>config.js</code> (vedi le istruzioni di installazione).</p></div>';return;}
   if(!Cloud.signedIn()||Cloud.expired()){
-    m.innerHTML='<div class="card" style="max-width:520px;margin:40px auto;text-align:center"><h1>'+escH(APP_NAME)+' Admin</h1>'
+    m.innerHTML='<div class="card" style="max-width:520px;margin:40px auto;text-align:center"><span class="kp-word" role="img" aria-label="Key Partner" style="width:180px;margin:4px auto 18px;color:var(--accent)"></span><h1>'+escH(APP_NAME)+' Admin</h1>'
       +'<p class="sub">Progressi, tempo di studio ed errori di tutti gli sviluppatori. Accedi con l\'account Microsoft 365 di amministratore.</p>'
       +'<button class="btn bp" id="ms-login" onclick="Cloud.login()">'+(Cloud.expired()?'RICONNETTI':'ACCEDI CON MICROSOFT')+'</button></div>';
     return;

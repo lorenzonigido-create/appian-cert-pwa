@@ -227,6 +227,7 @@
     w.style.cssText = 'position:fixed;inset:0;z-index:2000;background:var(--scrim,rgba(18,21,48,.55));display:flex;align-items:center;justify-content:center;padding:16px';
     var cur = acct();
     var h = '<div style="background:var(--bg2,#fff);color:var(--text,#121530);border-radius:16px;max-width:420px;width:100%;max-height:90vh;overflow:auto;padding:18px;box-shadow:var(--shadow-lg);font-family:var(--sans,system-ui)">'
+      + '<span class="kp-word" role="img" aria-label="Key Partner" style="width:150px;margin:2px 0 14px;color:var(--accent,#2A327C)"></span>'
       + '<div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--muted,#5C6183)">MODALITÀ DEMO · ACCESSO SIMULATO</div>'
       + '<div id="demo-pick-t" style="font-size:18px;font-weight:800;margin:4px 0 4px">Scegli con chi entrare</div>'
       + '<p style="font-size:13px;color:var(--text2,#4A4F6E);margin:0 0 12px">Al posto del login Microsoft. Le persone e i loro dati sono di esempio.</p>';
