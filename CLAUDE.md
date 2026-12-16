@@ -82,6 +82,10 @@ The HTML has 7 empty `<div class="screen">` elements (`#s-home`, `#s-road`, `#s-
 
 All render functions build innerHTML strings and set `sc.innerHTML = h`. No virtual DOM.
 
+**No inline event handlers (strict CSP).** Never write `onclick=`/`onchange=`/`oninput=` in HTML or in rendered strings: use `act('name', args…)` (→ `data-a` + JSON `data-x`), `actCh('name')` (change) or `actIn('name')` (input), and register the action in `ACT` (index.html, top of the main script; admin actions are added by `admin.js` with `Object.assign(ACT, …)`, prefix `adm`). A document-level dispatcher calls `ACT[name](...args, element, event)`; only names in `ACT` run. The CSP meta in `index.html` allows scripts only from `'self'` plus the SHA-256 of each inline `<script>`, which `build_content.py` recomputes (so rebuild after touching any inline script). `verify.js` fails if any `on*` attribute appears in the DOM. Escape every user/SharePoint value with `escH` (dates only via the AAAA-MM-GG check).
+
+**Security releases:** bump the integer in `tools/livello-sicurezza.txt` when a release fixes a vulnerability: pages running a lower level install the new version by themselves (no "AGGIORNA" click). The app refuses to run inside a frame of another site, except in demo mode.
+
 ### Quiz engine
 
 `startQuiz(qs, containerId, onDone, title)` renders an interactive quiz into any container div. Used for both lesson quizzes and chapter tests. State is stored in `QS[containerId]`.

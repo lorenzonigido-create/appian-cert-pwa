@@ -44,6 +44,7 @@ def build_course(folder):
         ch_ids.add(ch['id'])
         for k in ('title', 'emoji', 'summary', 'docs'):
             assert isinstance(ch.get(k), str), w + ': manca ' + k
+        check_url(ch['docs'], w + ' docs')
         ch.setdefault('xp', 60); ch.setdefault('tag', 'Capitolo %d' % ch['id']); ch.setdefault('cQuiz', [])
         ch.setdefault('map', {'c': ch['title'].upper(), 'n': []})
         if exam_cfg and not ch.get('extra'):
@@ -53,6 +54,8 @@ def build_course(folder):
         for ls in ch['lessons']:
             assert ls['id'] not in lesson_ids, w + ': lezione ripetuta ' + ls['id']
             lesson_ids.add(ls['id'])
+            check_html(ls['html'], w + ' lezione ' + ls['id'])
+            check_url(ls.get('docs', ''), w + ' lezione ' + ls['id'] + ' docs')
             content[ls['id']] = ls['html']
             assert ls.get('quiz'), w + ': lezione ' + ls['id'] + ' senza quiz'
             for i, q in enumerate(ls['quiz']):
@@ -80,9 +83,87 @@ def build_course(folder):
     else:
         assert not exam, where + ': ci sono file exam*.json ma manca il blocco exam in course.json'
     achs = load(folder, 'achievements.json') if os.path.exists(os.path.join(folder, 'achievements.json')) else []
+    for a in achs:
+        assert isinstance(a.get('id'), str) and isinstance(a.get('name'), str), where + ': traguardo senza id/name'
+        a['rule'] = ach_rule(a.pop('fn', None), a.get('rule'), where + ' traguardo ' + a['id'])
     meta = {k: v for k, v in meta.items()}
     meta.update({'CONTENT': content, 'CHAPTERS': chapters, 'EXAM': exam, 'ACHS': achs})
     return meta
+
+# HTML delle lezioni: finisce nella pagina così com'è, quindi si accettano solo tag di formattazione e l'attributo
+# class (più href https:// sui link). Niente script, eventi on*, javascript: o immagini: un percorso scritto male (o manomesso) non può eseguire codice.
+from html.parser import HTMLParser
+SAFE_TAGS = {'p', 'div', 'span', 'br', 'hr', 'h3', 'h4', 'h5', 'ul', 'ol', 'li', 'strong', 'b', 'em', 'i', 'u',
+             'a', 'code', 'pre', 'kbd', 'small', 'sub', 'sup', 'blockquote', 'table', 'thead', 'tbody', 'tr', 'th', 'td'}
+
+class _LessonHTML(HTMLParser):
+    def __init__(self, where):
+        super().__init__(convert_charrefs=True)
+        self.where = where
+    def handle_starttag(self, tag, attrs):
+        assert tag in SAFE_TAGS, self.where + ': tag non ammesso <' + tag + '>'
+        for k, v in attrs:
+            if tag == 'a' and k == 'href':
+                check_url(v or '', self.where + ' <a href>')
+                continue
+            if tag == 'a' and k in ('target', 'rel'):
+                assert re.fullmatch(r'[\w ]*', v or ''), self.where + ': ' + k + ' non valido'
+                continue
+            assert k == 'class', self.where + ': attributo non ammesso ' + k + ' su <' + tag + '>'
+            assert v is None or re.fullmatch(r'[\w\- ]*', v), self.where + ': class non valida'
+    handle_startendtag = handle_starttag
+    def handle_comment(self, data):
+        raise AssertionError(self.where + ': commenti HTML non ammessi')
+    def handle_decl(self, decl):
+        raise AssertionError(self.where + ': dichiarazioni non ammesse')
+    def handle_pi(self, data):
+        raise AssertionError(self.where + ': istruzioni non ammesse')
+    def unknown_decl(self, data):
+        raise AssertionError(self.where + ': CDATA non ammesso')
+
+def check_url(u, where):
+    # Finisce in href="...": solo https e nessun carattere che possa chiudere l'attributo.
+    assert isinstance(u, str) and re.fullmatch(r'https://[A-Za-z0-9.-]+(/[^\s"\'<>`]*)?', u), where + ': link non valido (serve https://...)'
+
+def check_html(html, where):
+    assert isinstance(html, str), where + ': html mancante'
+    p = _LessonHTML(where)
+    p.feed(html)
+    p.close()
+
+# Traguardi: la regola scritta in "fn" (espressione JS) diventa un oggetto "rule" che l'app interpreta senza eval
+# (la Content Security Policy rigorosa vieta Function()/eval). Sono ammesse solo queste forme.
+ACH_PATTERNS = [
+    (r's\.ls\.length\s*>=\s*(\d+)', lambda m: {'k': 'n', 'f': 'ls', 'min': int(m[1])}),
+    (r's\.(xp|streak|ea|pq)\s*>=\s*(\d+)', lambda m: {'k': 'n', 'f': m[1], 'min': int(m[2])}),
+    (r's\.ch\.includes\((\d+)\)', lambda m: {'k': 'ch', 'id': int(m[1])}),
+    (r's\.ep', lambda m: {'k': 'ep'}),
+    (r'exDone\(\)\s*(?:===|>=)\s*totL\(\)', lambda m: {'k': 'lessons', 'frac': 1}),
+    (r'exDone\(\)\s*>=\s*Math\.ceil\(totL\(\)/2\)', lambda m: {'k': 'lessons', 'frac': 0.5}),
+    (r'EXCH\.every\(function\(c\)\{return s\.ch\.includes\(c\.id\);\}\)', lambda m: {'k': 'examCh'}),
+    (r'CH\.filter\(function\(c\)\{return c\.extra;\}\)\.every\(function\(c\)\{return c\.lessons\.every\(function\(l\)\{return s\.ls\.includes\(l\.id\);\}\);\}\)',
+     lambda m: {'k': 'extra'}),
+]
+RULE_KINDS = {'n': {'f', 'min'}, 'ch': {'id'}, 'ep': set(), 'lessons': {'frac'}, 'examCh': set(), 'extra': set()}
+
+def ach_rule(fn, rule, where):
+    if rule is None:
+        assert isinstance(fn, str), where + ': serve "fn" o "rule"'
+        for pat, mk in ACH_PATTERNS:
+            m = re.fullmatch(pat, fn.strip())
+            if m:
+                rule = mk(m)
+                break
+        assert rule, where + ': regola non supportata: ' + fn + ' (vedi ACH_PATTERNS in tools/build_content.py)'
+    assert isinstance(rule, dict) and rule.get('k') in RULE_KINDS, where + ': rule.k non valido'
+    assert set(rule) - {'k'} == RULE_KINDS[rule['k']], where + ': campi di rule non validi'
+    if rule['k'] == 'n':
+        assert rule['f'] in ('ls', 'xp', 'streak', 'ea', 'pq') and isinstance(rule['min'], int), where + ': rule n non valida'
+    if rule['k'] == 'ch':
+        assert isinstance(rule['id'], int), where + ': rule ch non valida'
+    if rule['k'] == 'lessons':
+        assert rule['frac'] in (0.5, 1), where + ': rule lessons non valida'
+    return rule
 
 CATALOG, stats = {}, []
 for name in sorted(os.listdir(COURSES)):
@@ -109,14 +190,31 @@ for name in sorted(os.listdir(DEMO_DIR)) if os.path.isdir(DEMO_DIR) else []:
         DEMO[c['id']] = c
 demo_data = json.dumps(DEMO, ensure_ascii=False, separators=(',', ':'))
 
-import datetime, hashlib
+import datetime, hashlib, base64
 CONTENT_JS = os.path.join(ROOT, 'content.js')
+# Content Security Policy di index.html: gli script scritti dentro la pagina sono permessi solo tramite la loro
+# impronta SHA-256 (niente 'unsafe-inline'). Ogni modifica a uno script inline cambia l'impronta: qui si ricalcola.
+INDEX = os.path.join(ROOT, 'index.html')
+index_html = open(INDEX, encoding='utf-8').read()
+inline = re.findall(r'<script>(.*?)</script>', index_html, re.S)
+hashes = ' '.join("'sha256-%s'" % base64.b64encode(hashlib.sha256(x.encode('utf-8')).digest()).decode() for x in inline)
+csp_re = re.compile(r"(<meta http-equiv=\"Content-Security-Policy\" content=\"[^\"]*?script-src )[^;]*(;)")
+assert csp_re.search(index_html), 'manca la Content Security Policy in index.html'
+index_new = csp_re.sub(lambda m: m.group(1) + "'self' " + hashes + m.group(2), index_html, count=1)
+if '--check' not in sys.argv and index_new != index_html:
+    with open(INDEX, 'w', encoding='utf-8') as fh:
+        fh.write(index_new)
+    index_html = index_new
 # Versione = data + impronta dei file dell'app: cambia solo se cambia qualcosa.
 ASSETS = ['./', './index.html', './content.js', './config.js', './cloud.js', './demo.js', './theme.css', './brand/kp-logo.svg', './fonts/plus-jakarta-sans-latin.woff2', './manifest.webmanifest',
           './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png']
 # Area Admin (admin.js): fa parte della versione ma non è precaricata dal service worker (la scaricano solo gli amministratori)
 LAZY = ['./admin.js']
+# Livello di sicurezza: si aumenta di 1 (tools/livello-sicurezza.txt) quando un rilascio corregge una falla.
+# Le app aperte con un livello più basso si aggiornano da sole, senza aspettare che qualcuno prema "AGGIORNA".
+SEC = int(open(os.path.join(ROOT, 'tools', 'livello-sicurezza.txt'), encoding='utf-8').read().strip())
 h = hashlib.sha256(data.encode('utf-8'))
+h.update(str(SEC).encode())
 h.update(demo_data.encode('utf-8'))
 for a in ASSETS[1:] + LAZY:
     if a == './content.js':
@@ -133,19 +231,19 @@ if os.path.exists(CONTENT_JS):
 version = old_version if old_version and old_version.endswith(digest) else datetime.date.today().strftime('%Y.%m.%d') + '-' + digest
 
 content_js = ('// Generato da tools/build_content.py a partire da content-src/courses/. Non modificare a mano.\n'
-              "window.APP_VERSION = '%s';\n" % version + 'window._CATALOG = ' + data + ';\n'
+              "window.APP_VERSION = '%s';\n" % version + 'window.APP_SEC = %d;\n' % SEC + 'window._CATALOG = ' + data + ';\n'
               + ('if (window.KP_DEMO) Object.assign(window._CATALOG, ' + demo_data + ');\n' if DEMO else ''))
 with open(os.path.join(ROOT, 'tools', 'sw.template.js'), encoding='utf-8') as f:
     tpl = f.read()
-sw = tpl.replace('__VERSION__', version).replace('__PREFIX__', 'appianpath-').replace('__ASSETS__', json.dumps(ASSETS))
-outputs = {CONTENT_JS: content_js, os.path.join(ROOT, 'sw.js'): sw}
+sw = tpl.replace('__VERSION__', version).replace('__PREFIX__', 'appianpath-').replace('__ASSETS__', json.dumps(ASSETS)).replace('__SEC__', str(SEC))
+outputs = {CONTENT_JS: content_js, os.path.join(ROOT, 'sw.js'): sw, INDEX: index_new}
 if '--check' in sys.argv:
     # Usato da verify.js: fallisce se content.js o sw.js non sono aggiornati rispetto ai sorgenti.
     stale = [os.path.basename(f) for f, txt in outputs.items()
              if not os.path.exists(f) or open(f, encoding='utf-8').read() != txt]
     if stale:
         sys.exit('DA RIGENERARE: ' + ', '.join(stale) + ' (esegui python3 -I tools/build_content.py)')
-    print('content.js e sw.js aggiornati, versione', version)
+    print('content.js, sw.js e CSP di index.html aggiornati, versione', version)
     sys.exit(0)
 # Percorsi già pubblicati: avvisa se sparisce una lezione, un capitolo o un percorso rispetto al content.js precedente.
 # I progressi sono legati agli id: una lezione tolta non conta più nella percentuale; un id cambiato

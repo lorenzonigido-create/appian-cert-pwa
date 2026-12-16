@@ -3,17 +3,26 @@
    - Login: OAuth 2.0 authorization code + PKCE per Single-Page Application (Entra ID, piattaforma "SPA").
      Nessun client secret. Il refresh token SPA dura 24 ore: dopo, si rifà il login con prompt=none
      (di solito senza che l'utente veda nulla).
+   Permessi delegati minimi: Files.ReadWrite.AppFolder (solo la cartella dell'app nel OneDrive dell'utente,
+   "App/KP Academy") e Sites.Selected (solo il sito SharePoint a cui l'amministratore IT ha dato accesso all'app).
    Tutti i dati sono separati per percorso (course = id del percorso, es. 'acd'):
-   - OneDrive personale: KPAcademy/progressi/<course>.json (progressi completi dell'utente).
+   - OneDrive personale, cartella dell'app: progressi/<course>.json (progressi completi dell'utente).
    - Sito SharePoint: elenco KPAcademy_Utenti (riepilogo per l'admin, un elemento per utente e percorso,
      colonne Title = indirizzo, Percorso, Nome, Dati), cartella KPAcademy/community/<course>/ (un file JSON
-     per autore con le domande condivise, _moderazione.json con quelle nascoste) e KPAcademy/assegnazioni.json
-     (gruppi e percorsi assegnati, scritto dall'admin). */
+     per autore con le domande condivise; scrivibile da tutti) e cartella KPAcademy/admin/ (sola lettura per chi
+     non è amministratore: assegnazioni.json con gruppi e percorsi assegnati, moderazione-<course>.json con le
+     domande nascoste).
+   Sicurezza: nessun dato letto da SharePoint è considerato affidabile solo perché sta nel file. Autore e
+   proprietario si prendono dai metadati di Microsoft (createdBy / lastModifiedBy), che l'utente non può falsificare. */
 (function () {
   'use strict';
   var CFG = window.APPIANPATH_CONFIG || {};
   var AUTH_KEY = 'apc_auth', PKCE_KEY = 'apc_pkce', SITE_KEY = 'apc_site', ITEM_KEY = 'apc_spitems', SILENT_KEY = 'apc_silent';
-  var SCOPES = 'openid profile offline_access User.Read Files.ReadWrite Sites.ReadWrite.All';
+  // spScope: 'Sites.Selected' (consigliato: solo il sito di KP Academy) oppure 'Sites.ReadWrite.All' (tutti i siti
+  // a cui l'utente ha accesso) se l'IT non vuole concedere l'accesso al singolo sito.
+  var SP_SCOPE = /^Sites\.(Selected|ReadWrite\.All)$/.test(CFG.spScope || '') ? CFG.spScope : 'Sites.Selected';
+  var SCOPES = 'openid profile offline_access User.Read Files.ReadWrite.AppFolder ' + SP_SCOPE;
+  var APP_ROOT = '/me/drive/special/approot';   // cartella dell'app nel OneDrive dell'utente (App/<nome registrazione>)
   var GRAPH = 'https://graph.microsoft.com/v1.0';
 
   function configured() {
@@ -121,6 +130,8 @@
       return Promise.resolve({ error: e, description: q.get('error_description') || '', silent: !!(pk && pk.silent) });
     }
     if (!pk || pk.s !== q.get('state')) return Promise.resolve({ error: 'state_mismatch', description: 'Risposta di login non attesa: riprova.' });
+    // Un login lasciato a metà vale al massimo 10 minuti
+    if (!(Date.now() - (pk.t || 0) < 600000)) return Promise.resolve({ error: 'login_expired', description: 'Login scaduto: riprova.' });
     return tokenRequest({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: redirectUri(), code_verifier: pk.v })
       .then(function (j) {
         var prev = auth();
@@ -151,18 +162,30 @@
     return refreshing;
   }
 
-  function logout() { [AUTH_KEY, PKCE_KEY, ITEM_KEY, SILENT_KEY].forEach(function (k) { lsSet(k, null); }); }
+  function logout() { [AUTH_KEY, PKCE_KEY, ITEM_KEY, SILENT_KEY, SITE_KEY].forEach(function (k) { lsSet(k, null); }); }
+  // Chiude anche la sessione Microsoft in questo browser (per i PC condivisi) e torna all'app.
+  function endMicrosoftSession(hint) {
+    hint = hint || (account() && account().upn);
+    logout();
+    if (!configured()) return;
+    var p = new URLSearchParams({ post_logout_redirect_uri: redirectUri() });
+    if (hint) p.set('logout_hint', hint);
+    location.assign(authority() + 'logout?' + p.toString());
+  }
 
   // ── Microsoft Graph ──
   // opts: { method, body (oggetto → JSON, stringa → testo), type, raw (restituisce Response), keepalive }
   function graph(path, opts, _try) {
     opts = opts || {}; _try = _try || 0;
+    // Il token si manda solo a Microsoft Graph: un indirizzo completo diverso (es. un nextLink manomesso) viene rifiutato.
+    if (/^https?:/i.test(path) && path.indexOf(GRAPH + '/') !== 0) return Promise.reject(err('bad_url', 'Indirizzo non di Microsoft Graph: ' + path.slice(0, 60)));
     return getToken(_try === 1).then(function (tok) {
       var h = { Authorization: 'Bearer ' + tok };
+      Object.keys(opts.headers || {}).forEach(function (k) { h[k] = opts.headers[k]; });
       var body = opts.body;
       if (body !== undefined && typeof body !== 'string') { body = JSON.stringify(body); h['Content-Type'] = 'application/json'; }
       else if (body !== undefined) h['Content-Type'] = opts.type || 'application/json';
-      return fetch(path.indexOf('https://') === 0 ? path : GRAPH + path, { method: opts.method || 'GET', headers: h, body: body, keepalive: !!opts.keepalive })
+      return fetch(path.indexOf(GRAPH + '/') === 0 ? path : GRAPH + path, { method: opts.method || 'GET', headers: h, body: body, keepalive: !!opts.keepalive })
         .catch(function () { throw err('offline', 'Rete non disponibile'); });
     }).then(function (r) {
       if (r.status === 401 && _try === 0) return graph(path, opts, 1);
@@ -183,21 +206,23 @@
   }
   function encPath(p) { return p.split('/').map(encodeURIComponent).join('/'); }
 
-  // Legge un file JSON di un drive ('/me/drive' o '/sites/{id}/drive'); null se non esiste.
-  function readJson(drive, path) {
-    return graph(drive + '/root:/' + encPath(path) + ':/content', { raw: true }).then(function (r) {
+  // root = cartella di partenza: APP_ROOT (OneDrive, cartella dell'app) o '/sites/{id}/drive/root' (SharePoint).
+  function itemUrl(root, path, tail) { return root + ':/' + encPath(path) + ':' + (tail || ''); }
+  // Legge un file JSON; null se non esiste.
+  function readJson(root, path) {
+    return graph(itemUrl(root, path, '/content'), { raw: true }).then(function (r) {
       if (r.status === 404) return null;
       if (!r.ok) throw err('http_' + r.status, 'Lettura di ' + path + ' non riuscita (HTTP ' + r.status + ')', r.status);
       return r.text().then(function (t) { try { return JSON.parse(t); } catch (e) { throw err('bad_json', path + ' non è un JSON valido'); } });
     });
   }
   // Crea le cartelle mancanti di un percorso (ignora quelle già esistenti).
-  function ensureFolders(drive, folderPath) {
+  function ensureFolders(root, folderPath) {
     var parts = folderPath.split('/').filter(Boolean), chain = Promise.resolve(), cur = '';
     parts.forEach(function (name) {
       var parent = cur; cur = cur ? cur + '/' + name : name;
       chain = chain.then(function () {
-        var url = drive + (parent ? '/root:/' + encPath(parent) + ':/children' : '/root/children');
+        var url = parent ? itemUrl(root, parent, '/children') : root + '/children';
         return graph(url, { method: 'POST', body: { name: name, folder: {}, '@microsoft.graph.conflictBehavior': 'fail' } })
           .catch(function (e) { if (e.status !== 409) throw e; });
       });
@@ -205,22 +230,42 @@
     return chain;
   }
   // Scrive (o sostituisce) un file JSON; crea le cartelle se mancano.
-  function writeJson(drive, path, obj, opts) {
-    var url = drive + '/root:/' + encPath(path) + ':/content';
+  function writeJson(root, path, obj, opts) {
+    var url = itemUrl(root, path, '/content');
     var body = JSON.stringify(obj);
     var put = function () { return graph(url, { method: 'PUT', body: body, type: 'application/json', keepalive: opts && opts.keepalive && body.length < 60000 }); };
     return put().catch(function (e) {
       if (e.status !== 404 && e.status !== 409) throw e;
       var dir = path.split('/').slice(0, -1).join('/');
-      return ensureFolders(drive, dir).then(put);
+      return ensureFolders(root, dir).then(put);
+    });
+  }
+
+  // File modificati da più amministratori (assegnazioni, moderazione): si legge anche la versione (eTag) e si scrive
+  // solo se nel frattempo nessuno l'ha cambiato (If-Match). Se è cambiato: errore 'conflict', chi chiama rilegge e riprova.
+  function readTagged(root, path) {
+    return graph(itemUrl(root, path, '') + '?$select=id,eTag', { raw: true }).then(function (r) {
+      if (r.status === 404) return { doc: null, etag: null };
+      if (!r.ok) throw err('http_' + r.status, 'Lettura di ' + path + ' non riuscita (HTTP ' + r.status + ')', r.status);
+      return r.json().then(function (m) { return readJson(root, path).then(function (doc) { return { doc: doc, etag: m.eTag || null }; }); });
+    });
+  }
+  function writeTagged(root, path, obj) {
+    var etag = obj && obj._etag, body = Object.assign({}, obj); delete body._etag;
+    var url = itemUrl(root, path, '/content') + (etag ? '' : '?@microsoft.graph.conflictBehavior=fail');
+    var put = function () { return graph(url, { method: 'PUT', body: JSON.stringify(body), type: 'application/json', headers: etag ? { 'If-Match': etag } : {} }); };
+    return put().catch(function (e) {
+      if (e.status === 409 || e.status === 412) throw err('conflict', 'Il file è stato modificato da un altro amministratore: riprova', e.status);
+      if (e.status !== 404) throw e;
+      return ensureFolders(root, path.split('/').slice(0, -1).join('/')).then(put);
     });
   }
 
   // ── OneDrive personale: progressi, un file per percorso ──
   function courseId(c) { if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(c || '')) throw err('bad_course', 'Percorso non valido: ' + c); return c; }
-  function progressPath(course) { return (CFG.progressFolder || 'KPAcademy/progressi') + '/' + courseId(course) + '.json'; }
-  function readProgress(course) { return readJson('/me/drive', progressPath(course)); }
-  function writeProgress(course, obj, opts) { return writeJson('/me/drive', progressPath(course), obj, opts); }
+  function progressPath(course) { return (CFG.progressFolder || 'progressi') + '/' + courseId(course) + '.json'; }
+  function readProgress(course) { return readJson(APP_ROOT, progressPath(course)); }
+  function writeProgress(course, obj, opts) { return writeJson(APP_ROOT, progressPath(course), obj, opts); }
 
   // ── Sito SharePoint ──
   function siteId() {
@@ -229,7 +274,7 @@
     var path = CFG.spSitePath.charAt(0) === '/' ? CFG.spSitePath : '/' + CFG.spSitePath;
     return graph('/sites/' + CFG.spHost + ':' + encPath(path)).then(function (s) { lsSet(SITE_KEY, { key: key, id: s.id }); return s.id; });
   }
-  function siteDrive() { return siteId().then(function (id) { return '/sites/' + id + '/drive'; }); }
+  function siteRoot() { return siteId().then(function (id) { return '/sites/' + id + '/drive/root'; }); }
   function listBase() { return siteId().then(function (id) { return '/sites/' + id + '/lists/' + encodeURIComponent(CFG.usersList); }); }
   function pageAll(url, acc) {
     acc = acc || [];
@@ -266,39 +311,69 @@
       });
     });
   }
+  // Identità di chi ha scritto un elemento: si usa il "creato da" di SharePoint, non Title/Nome scritti dall'utente
+  // (chiunque può creare un elemento con l'indirizzo di un collega). Elementi doppi della stessa persona e percorso:
+  // vale il più recente. suspect = Title diverso dal vero autore (elemento creato a nome di un altro).
+  function summariesFrom(items) {
+    var by = Object.create(null);
+    items.forEach(function (it) {
+      var f = it.fields || {}, d = null, u = (it.createdBy && it.createdBy.user) || {};
+      var big = String(f.Dati || '').length > 200000;   // riepilogo gonfiato apposta: non si legge
+      try { d = big ? null : JSON.parse(f.Dati || 'null'); } catch (e) {}
+      if (!d || typeof d !== 'object' || Array.isArray(d)) d = null;
+      var title = String(f.Title || '').toLowerCase().trim();
+      var upn = String(u.email || u.userPrincipalName || '').toLowerCase().trim() || title;
+      var course = String(f.Percorso || 'acd');
+      var row = { id: it.id, oid: u.id || '', upn: upn, course: course, name: String(u.displayName || f.Nome || upn), data: d,
+        modified: it.lastModifiedDateTime, suspect: big || !!(u.email && title && title !== upn) };
+      var k = (row.oid || upn) + '|' + course, cur = by[k];
+      if (!cur || String(row.modified || '') > String(cur.modified || '')) by[k] = row;
+    });
+    return Object.keys(by).map(function (k) { return by[k]; });
+  }
   // Solo admin: tutti gli elementi dell'elenco.
   function listSummaries() {
     return listBase().then(function (base) {
-      return pageAll(base + '/items?$expand=fields($select=Title,Percorso,Nome,Dati)&$top=500');
-    }).then(function (items) {
-      return items.map(function (it) {
-        var f = it.fields || {}, d = null;
-        try { d = JSON.parse(f.Dati || 'null'); } catch (e) {}
-        return { id: it.id, upn: String(f.Title || '').toLowerCase(), course: f.Percorso || (d && d.course) || 'acd', name: f.Nome || f.Title || '', data: d, modified: it.lastModifiedDateTime };
-      });
-    });
+      return pageAll(base + '/items?$select=id,lastModifiedDateTime,createdBy&$expand=fields($select=Title,Percorso,Nome,Dati)&$top=500');
+    }).then(summariesFrom);
   }
 
   // ── Domande della community: un file per autore, una cartella per percorso ──
-  function communityDir(course) { return CFG.communityFolder + '/' + courseId(course); }
+  function communityDir(course) { return (CFG.communityFolder || 'KPAcademy/community') + '/' + courseId(course); }
+  function adminDir() { return CFG.adminFolder || 'KPAcademy/admin'; }
+  // Un file della community vale solo se l'ultima modifica l'ha fatta il suo proprietario (il nome del file è il suo
+  // id Microsoft): così nessuno può riscrivere o pubblicare domande a nome di un collega. Il nome dell'autore mostrato
+  // è quello di Microsoft, non quello scritto nel file. Gli altri file tornano con bad:true (li vede solo l'admin).
+  // Contro l'abuso di volume: autore e dimensione si controllano PRIMA di scaricare; i file manomessi o più grandi di
+  // COMMUNITY_MAX_BYTES non si scaricano (big:true), e di ogni autore si tengono al massimo COMMUNITY_MAX_Q domande.
+  var COMMUNITY_MAX_BYTES = 300000, COMMUNITY_MAX_Q = 300, COMMUNITY_MAX_FILES = 500;
   function readCommunity(course) {
-    return siteDrive().then(function (drive) {
-      return graph(drive + '/root:/' + encPath(communityDir(course)) + ':/children?$select=id,name,lastModifiedDateTime&$top=500', { raw: true })
+    return siteRoot().then(function (root) {
+      var drive = root.replace(/\/root$/, '');
+      return graph(itemUrl(root, communityDir(course), '/children') + '?$select=id,name,size,lastModifiedDateTime,lastModifiedBy&$top=' + COMMUNITY_MAX_FILES, { raw: true })
         .then(function (r) {
           if (r.status === 404) return [];
           if (!r.ok) throw err('http_' + r.status, 'Lettura della cartella community non riuscita', r.status);
           return r.json().then(function (j) { return (j.value || []).filter(function (f) { return /\.json$/i.test(f.name) && f.name.charAt(0) !== '_'; }); });
         })
         .then(function (files) {
-          var out = [], i = 0;
+          var out = [], todo = [], i = 0;
+          files.forEach(function (f) {
+            var owner = f.name.replace(/\.json$/i, ''), by = (f.lastModifiedBy && f.lastModifiedBy.user) || {};
+            var meta = { owner: owner, author: String(by.displayName || ''), qs: [], by: String(by.displayName || by.email || '') };
+            if (!by.id || String(by.id).toLowerCase() !== owner.toLowerCase()) { meta.bad = true; out.push(meta); }
+            else if (Number(f.size) > COMMUNITY_MAX_BYTES) { meta.bad = meta.big = true; out.push(meta); }
+            else todo.push({ f: f, meta: meta });
+          });
           var worker = function () {
-            if (i >= files.length) return Promise.resolve();
-            var f = files[i++];
-            return graph(drive + '/items/' + f.id + '/content', { raw: true })
+            if (i >= todo.length) return Promise.resolve();
+            var x = todo[i++];
+            return graph(drive + '/items/' + x.f.id + '/content', { raw: true })
               .then(function (r) { return r.ok ? r.text() : null; })
               .then(function (t) {
+                if (t && t.length > COMMUNITY_MAX_BYTES) { x.meta.bad = x.meta.big = true; out.push(x.meta); return; }
                 var j = null; try { j = JSON.parse(t); } catch (e) {}
-                if (j && Array.isArray(j.qs)) out.push({ owner: f.name.replace(/\.json$/i, ''), author: String(j.author || ''), qs: j.qs });
+                if (j && Array.isArray(j.qs)) { x.meta.qs = j.qs.slice(0, COMMUNITY_MAX_Q); out.push(x.meta); }
               }, function () {})
               .then(worker);
           };
@@ -308,30 +383,41 @@
   }
   function writeMyCommunity(course, qs) {
     var acct = account(); if (!acct) return Promise.reject(err('signed_out'));
-    return siteDrive().then(function (drive) {
-      return writeJson(drive, communityDir(course) + '/' + acct.oid + '.json', { v: 1, course: course, author: acct.name, upn: acct.upn, updated: new Date().toISOString(), qs: qs });
+    return siteRoot().then(function (root) {
+      return writeJson(root, communityDir(course) + '/' + acct.oid + '.json', { v: 1, course: course, author: acct.name, upn: acct.upn, updated: new Date().toISOString(), qs: qs });
     });
   }
-  function readModeration(course) { return siteDrive().then(function (d) { return readJson(d, communityDir(course) + '/_moderazione.json'); }).then(function (j) { return j && Array.isArray(j.hidden) ? j : { hidden: [] }; }); }
-  function writeModeration(course, obj) { return siteDrive().then(function (d) { return writeJson(d, communityDir(course) + '/_moderazione.json', obj); }); }
+  // Moderazione e assegnazioni stanno nella cartella admin, che per chi non è amministratore è in sola lettura.
+  function moderationPath(course) { return adminDir() + '/moderazione-' + courseId(course) + '.json'; }
+  // hidden = domande nascoste, blocked = autori bloccati, approved = domande approvate (usate solo con communityApproval)
+  function readModeration(course) {
+    return siteRoot().then(function (r) { return readTagged(r, moderationPath(course)); }).then(function (t) {
+      var j = t.doc, arr = function (k) { return j && Array.isArray(j[k]) ? j[k].map(String) : []; };
+      return { hidden: arr('hidden'), blocked: arr('blocked'), approved: arr('approved'), updated: j && j.updated, by: j && j.by, _etag: t.etag };
+    });
+  }
+  function writeModeration(course, obj) { return siteRoot().then(function (r) { return writeTagged(r, moderationPath(course), obj); }); }
 
   // ── Gruppi e percorsi assegnati (scritti dall'admin, letti da tutti) ──
   function readAssignments() {
-    return siteDrive().then(function (d) { return readJson(d, CFG.assignmentsFile || 'KPAcademy/assegnazioni.json'); })
-      .then(function (j) { j = j || {}; return { v: 1, groups: Array.isArray(j.groups) ? j.groups : [], assignments: Array.isArray(j.assignments) ? j.assignments : [], updated: j.updated, by: j.by }; });
+    return siteRoot().then(function (r) { return readTagged(r, assignmentsPath()); })
+      .then(function (t) { var j = t.doc || {}; return { v: 1, groups: Array.isArray(j.groups) ? j.groups : [], assignments: Array.isArray(j.assignments) ? j.assignments : [], updated: j.updated, by: j.by, _etag: t.etag }; });
   }
-  function writeAssignments(obj) { return siteDrive().then(function (d) { return writeJson(d, CFG.assignmentsFile || 'KPAcademy/assegnazioni.json', obj); }); }
+  function assignmentsPath() { return CFG.assignmentsFile || adminDir() + '/assegnazioni.json'; }
+  function writeAssignments(obj) { return siteRoot().then(function (r) { return writeTagged(r, assignmentsPath(), obj); }); }
+  function validDue(d) { return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null; }
   // Percorsi assegnati a un utente: direttamente, tramite un gruppo o a tutti. Uno per percorso, con la scadenza più vicina.
   function assignmentsFor(doc, upn) {
     upn = String(upn || '').toLowerCase();
     var myGroups = (doc.groups || []).filter(function (g) { return (g.members || []).map(function (m) { return String(m).toLowerCase(); }).indexOf(upn) >= 0; }).map(function (g) { return g.id; });
-    var by = {};
+    var by = Object.create(null);
     (doc.assignments || []).forEach(function (a) {
       var t = a.to || {};
       var hit = t.type === 'all' || (t.type === 'user' && String(t.id || '').toLowerCase() === upn) || (t.type === 'group' && myGroups.indexOf(t.id) >= 0);
       if (!hit || !a.course) return;
       var cur = by[a.course];
-      if (!cur || (a.due && (!cur.due || a.due < cur.due))) by[a.course] = { course: a.course, due: a.due || null };
+      var due = validDue(a.due);
+      if (!cur || (due && (!cur.due || due < cur.due))) by[a.course] = { course: String(a.course), due: due };
     });
     return Object.keys(by).map(function (k) { return by[k]; });
   }
@@ -349,12 +435,12 @@
 
   window.Cloud = {
     cfg: CFG, configured: configured, spConfigured: spConfigured, redirectUri: redirectUri,
-    login: login, logout: logout, handleRedirect: handleRedirect, trySilentLogin: trySilentLogin,
+    login: login, logout: logout, endMicrosoftSession: endMicrosoftSession, scopes: SCOPES, handleRedirect: handleRedirect, trySilentLogin: trySilentLogin,
     signedIn: signedIn, expired: expired, account: account, isAdmin: isAdmin, getToken: getToken, graph: graph,
     readProgress: readProgress, writeProgress: writeProgress,
     upsertSummary: upsertSummary, listSummaries: listSummaries,
     readCommunity: readCommunity, writeMyCommunity: writeMyCommunity, readModeration: readModeration, writeModeration: writeModeration,
     readAssignments: readAssignments, writeAssignments: writeAssignments, assignmentsFor: assignmentsFor,
-    hash: hash
+    hash: hash, validDue: validDue, summariesFrom: summariesFrom
   };
 })();

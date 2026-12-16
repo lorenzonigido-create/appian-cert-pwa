@@ -59,10 +59,14 @@ function setCourseA(id){
 
 function escH(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function num(x){x=Number(x);return isFinite(x)?x:0;}
+// Chiavi degli errori: tipo (L lezione, C capitolo, E esame, X community) + impronta. Altre chiavi scritte apposta
+// nei riepiloghi (es. constructor, __proto__) si ignorano, così non falsano i conteggi.
+const SAFEKEY=/^[LCEX][0-9a-z]{1,13}$/;
 function fmtDur(sec){const m=Math.round(num(sec)/60);if(m<60)return m+' min';return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0');}
 function dayKey(t){const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function lastDays(n){const out=[];for(let i=n-1;i>=0;i--)out.push(dayKey(Date.now()-i*86400000));return out;}
-function fmtDay(k){if(!k)return '—';const p=String(k).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:escH(k);}
+// Date scritte dagli utenti (es. ultima attività): solo AAAA-MM-GG, tutto il resto viene neutralizzato
+function fmtDay(k){if(!k)return '—';k=String(k);return /^\d{4}-\d{2}-\d{2}$/.test(k)?k.slice(8)+'/'+k.slice(5,7)+'/'+k.slice(0,4):escH(k);}
 function fmtTs(t){return t?new Date(num(t)).toLocaleDateString('it-IT'):'—';}
 function daysSince(k){if(!k)return Infinity;return Math.floor((Date.now()-Date.parse(k+'T00:00:00'))/86400000);}
 
@@ -84,7 +88,7 @@ function metrics(r){
   // conta solo le lezioni che esistono ancora, anche per chi non ha ancora aperto la nuova versione dell'app.
   const pc=progressOf(D,d);
   const late=!!(r.due&&r.due!=='—'&&r.due<dayKey(Date.now())&&pc.prg<100);
-  return {pending:!!r.pending,due:r.due||null,late:late,name:r.name||d.name||r.upn,upn:r.upn,last:d.last||null,prg:pc.prg,ls:pc.ls,tot:pc.tot,
+  return {pending:!!r.pending,suspect:!!r.suspect,due:r.due||null,late:late,name:r.name||d.name||r.upn,upn:r.upn,last:d.last||null,prg:pc.prg,ls:pc.ls,tot:pc.tot,
     xp:num(d.xp),streak:num(d.streak),s7:d7,stot:num(d.tmTot),ea:Math.max(num(d.ea),ex.length),best:best,lastEx:lastEx,ep:!!d.ep,
     acc:tot?Math.round(ok/tot*100):null,answers:tot,app:d.app||'',upd:d.upd||r.modified};
 }
@@ -133,10 +137,10 @@ document.addEventListener('mousemove',function(e){
 const VIEWS=[['overview','Panoramica'],['users','Utenti'],['errors','Errori frequenti'],['community','Domande community'],['courses','Percorsi e assegnazioni']];
 function rNav(){
   const el=document.getElementById('adm-nav');if(!el)return;
-  el.innerHTML=isAdmin()?'<select id="course-sel" title="Percorso" aria-label="Percorso" onchange="ADM.setCourseA(this.value)">'
+  el.innerHTML=isAdmin()?'<select id="course-sel" title="Percorso" aria-label="Percorso" '+actCh('admCourse')+'>'
     +CIDS.map(function(id){return '<option value="'+id+'"'+(id===A.course?' selected':'')+'>'+escH((CAT[id].icon||'')+' '+(CAT[id].short||CAT[id].title))+'</option>';}).join('')+'</select>'
     +'<div class="adm-tabs" role="tablist">'+VIEWS.filter(function(v){return v[0]!=='community'||D.exam;}).map(function(v){
-    return '<button role="tab" aria-selected="'+(A.view===v[0]&&!A.sel)+'" class="'+(A.view===v[0]&&!A.sel?'on':'')+'" onclick="ADM.goV(\''+v[0]+'\')">'+v[1]+'</button>';}).join('')+'</div>':'';
+    return '<button role="tab" aria-selected="'+(A.view===v[0]&&!A.sel)+'" class="'+(A.view===v[0]&&!A.sel?'on':'')+'" '+act('admGoV',v[0])+'>'+v[1]+'</button>';}).join('')+'</div>':'';
 }
 function goV(v){A.view=v;A.sel=null;render();}
 function render(){
@@ -146,7 +150,7 @@ function render(){
   if(!Cloud.signedIn()||Cloud.expired()){
     m.innerHTML='<div class="card" style="max-width:520px;margin:24px auto;text-align:center"><h1>Area amministratore</h1>'
       +'<p class="sub">Accedi con l\'account Microsoft 365 di amministratore per vedere progressi, tempo di studio ed errori di tutti.</p>'
-      +'<button class="btn bp" id="adm-login" onclick="Cloud.login()">'+(Cloud.expired()?'RICONNETTI':'ACCEDI CON MICROSOFT')+'</button></div>';
+      +'<button class="btn bp" id="adm-login" '+act('cloudLogin')+'>'+(Cloud.expired()?'RICONNETTI':'ACCEDI CON MICROSOFT')+'</button></div>';
     return;
   }
   if(!isAdmin()){
@@ -156,7 +160,7 @@ function render(){
   let h='';
   if(A.err)h+='<div class="alert err">⚠️ '+escH(A.err)+'</div>';
   h+='<div style="display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap">'
-    +'<button class="btn" id="refresh" onclick="ADM.load()">'+(A.loading?'Aggiornamento…':'↻ Aggiorna')+'</button>'
+    +'<button class="btn" id="refresh" '+act('admLoad')+'>'+(A.loading?'Aggiornamento…':'↻ Aggiorna')+'</button>'
     +'<span class="f12 muted">'+(A.at?'Dati aggiornati alle '+new Date(A.at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'')+'</span></div>';
   if(!A.loaded){m.innerHTML=h+'<p class="muted">'+(A.loading?'Caricamento dei dati da SharePoint…':'')+'</p>';return;}
   if(A.sel)h+=vUser(A.sel);
@@ -192,7 +196,7 @@ function vOverview(){
   // chi è fermo
   const idle=ms.filter(function(x){return !x.pending&&daysSince(x.last)>=7;}).sort(function(a,b){return daysSince(b.last)-daysSince(a.last);});
   if(idle.length)h+='<div class="card"><h2>Fermi da almeno 7 giorni</h2><p class="sub">'+idle.length+' sviluppator'+(idle.length===1?'e':'i')+'</p>'
-    +'<table><tbody>'+idle.map(function(x){return '<tr class="click" onclick="ADM.openUser(\''+escH(x.upn)+'\')"><td>'+escH(x.name)+'</td><td class="n">ultima attività '+fmtDay(x.last)+'</td><td class="n">'+x.prg+'% del percorso</td></tr>';}).join('')+'</tbody></table></div>';
+    +'<table><tbody>'+idle.map(function(x){return '<tr class="click" data-upn="'+escH(x.upn)+'" '+act('admOpenUser')+'><td>'+escH(x.name)+'</td><td class="n">ultima attività '+fmtDay(x.last)+'</td><td class="n">'+x.prg+'% del percorso</td></tr>';}).join('')+'</tbody></table></div>';
   return h;
 }
 function tile(v,l){return '<div class="tile"><div class="v">'+escH(v)+'</div><div class="l">'+escH(l)+'</div></div>';}
@@ -206,11 +210,11 @@ function vUsers(){
   const k=A.sort.k,dir=A.sort.dir;
   ms.sort(function(a,b){const x=a[k],y=b[k];if(x===y)return 0;if(x==null)return 1;if(y==null)return -1;return (x>y?1:-1)*dir;});
   let h='<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0">'+escH(D.short||D.title)+': persone ('+ms.length+')</h2><span class="sp" style="flex:1"></span>'
-    +'<input type="search" placeholder="Cerca per nome o indirizzo" value="'+escH(A.filter)+'" oninput="ADM.A.filter=this.value;ADM.render();this.focus();this.setSelectionRange(this.value.length,this.value.length)">'
-    +'<button class="btn" onclick="ADM.exportCsv()">⬇ Esporta CSV</button></div><div class="wide"><table id="users"><thead><tr>'
-    +ucols().map(function(c){return '<th class="'+(c[2]||'')+'" onclick="ADM.sortBy(\''+c[0]+'\')">'+c[1]+(A.sort.k===c[0]?(A.sort.dir>0?' ▲':' ▼'):'')+'</th>';}).join('')+'</tr></thead><tbody>';
+    +'<input type="search" placeholder="Cerca per nome o indirizzo" value="'+escH(A.filter)+'" '+actIn('admFilter')+'>'
+    +'<button class="btn" '+act('admCsv')+'>⬇ Esporta CSV</button></div><div class="wide"><table id="users"><thead><tr>'
+    +ucols().map(function(c){return '<th class="'+(c[2]||'')+'" '+act('admSort',c[0])+'>'+c[1]+(A.sort.k===c[0]?(A.sort.dir>0?' ▲':' ▼'):'')+'</th>';}).join('')+'</tr></thead><tbody>';
   ms.forEach(function(x){
-    h+='<tr class="'+(x.pending?'':'click')+'"'+(x.pending?'':' onclick="ADM.openUser(\''+escH(x.upn)+'\')"')+'><td><div>'+escH(x.name)+'</div><div class="f12 muted">'+escH(x.upn)+'</div></td>'
+    h+='<tr class="'+(x.pending?'':'click')+'"'+(x.pending?'':' data-upn="'+escH(x.upn)+'" '+act('admOpenUser')+'')+'><td><div>'+escH(x.name)+(x.suspect?' <span class="tag ko" title="Elemento dell\'elenco scritto con l\'indirizzo di un\'altra persona">⚠️ dati sospetti</span>':'')+'</div><div class="f12 muted">'+escH(x.upn)+'</div></td>'
       +'<td data-l="Ultima attività">'+(x.pending?'<span class="tag">non iniziato</span>':fmtDay(x.last))+'</td>'
       +'<td data-l="Scadenza">'+(x.due&&x.due!=='—'?'<span class="'+(x.late?'ko':'')+'">'+fmtDay(x.due)+(x.late?' · in ritardo':'')+'</span>':(x.due?'assegnato':'<span class="muted">—</span>'))+'</td>'
       +'<td class="n" data-l="Percorso">'+x.prg+'%</td><td class="n" data-l="Lezioni">'+x.ls+'/'+x.tot+'</td>'
@@ -224,7 +228,7 @@ function sortBy(k){if(A.sort.k===k)A.sort.dir*=-1;else A.sort={k:k,dir:k==='name
 function openUser(upn){A.sel=upn;render();const s=document.getElementById('s-admin');if(s)s.scrollTop=0;}
 
 function errList(er,limit){
-  const keys=Object.keys(er||{}).sort(function(a,b){return num(er[b])-num(er[a]);}).slice(0,limit);
+  const keys=Object.keys(er||{}).filter(function(k){return SAFEKEY.test(k);}).sort(function(a,b){return num(er[b])-num(er[a]);}).slice(0,limit);
   if(!keys.length)return '<p class="muted f12">Nessun errore registrato.</p>';
   return '<div class="wide"><table><thead><tr><th class="nosort">Domanda</th><th class="nosort">Dove</th><th class="nosort n">Errori</th></tr></thead><tbody>'
     +keys.map(function(k){const q=QMAP[k]||CQMAP[k];
@@ -235,7 +239,7 @@ function vUser(upn){
   const r=A.rows.filter(function(x){return x.upn===upn;})[0];
   if(!r)return '<p>Utente non trovato.</p>';
   const x=metrics(r),d=r.data||{};
-  let h='<button class="btn back" onclick="ADM.A.sel=null;ADM.render()">← Torna all\'elenco</button>'
+  let h='<button class="btn back" '+act('admBack')+'>← Torna all\'elenco</button>'
     +'<h1>'+escH(x.name)+'</h1><p class="sub">'+escH(x.upn)+' · ultima attività '+fmtDay(x.last)+' · app '+escH(x.app||'—')+'</p>'
     +'<div class="tiles">'+tile(x.prg+'%','Percorso ('+x.ls+'/'+x.tot+' lezioni)')+tile(fmtDur(x.s7),'Studio ultimi 7 giorni')+tile(fmtDur(x.stot),'Studio totale')
     +tile(x.acc==null?'—':x.acc+'%','Risposte corrette ('+x.answers+')')+tile(x.ea,'Simulazioni')+tile(x.best<0?'—':x.best+'%','Simulazione migliore')+tile(x.streak,'Giorni di fila')+'</div>';
@@ -266,13 +270,13 @@ function vUser(upn){
 }
 
 function vErrors(){
-  const tot={},users={};
-  A.rows.forEach(function(r){const er=(r.data||{}).er||{};Object.keys(er).forEach(function(k){tot[k]=(tot[k]||0)+num(er[k]);users[k]=(users[k]||0)+1;});});
+  const tot=Object.create(null),users=Object.create(null);
+  A.rows.forEach(function(r){const er=(r.data||{}).er||{};Object.keys(er).forEach(function(k){if(!SAFEKEY.test(k))return;tot[k]=(tot[k]||0)+num(er[k]);users[k]=(users[k]||0)+1;});});
   let keys=Object.keys(tot);
   if(A.errDom)keys=keys.filter(function(k){const q=QMAP[k]||CQMAP[k];return q&&q.d===A.errDom;});
   keys.sort(function(a,b){return users[b]-users[a]||tot[b]-tot[a];});
   let h='<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><h2 style="margin:0">Domande sbagliate da più persone</h2><span style="flex:1"></span>'
-    +'<select onchange="ADM.A.errDom=+this.value;ADM.render()"><option value="0">'+(D.exam?'Tutti i domini':'Tutti i capitoli')+'</option>'+EXCH.map(function(c){return '<option value="'+sKey(c)+'"'+(A.errDom===sKey(c)?' selected':'')+'>'+escH(c.title)+'</option>';}).join('')+'</select></div>'
+    +'<select '+actCh('admErrDom')+'><option value="0">'+(D.exam?'Tutti i domini':'Tutti i capitoli')+'</option>'+EXCH.map(function(c){return '<option value="'+sKey(c)+'"'+(A.errDom===sKey(c)?' selected':'')+'>'+escH(c.title)+'</option>';}).join('')+'</select></div>'
     +'<p class="sub">Utile per capire quali argomenti rivedere con il gruppo. Prime 50.</p>';
   if(!keys.length)return h+'<p class="muted">Nessun errore registrato.</p></div>';
   h+='<div class="wide"><table><thead><tr><th class="nosort">Domanda</th><th class="nosort">Dove</th><th class="nosort n">Persone</th><th class="nosort n">Errori</th></tr></thead><tbody>';
@@ -284,35 +288,49 @@ function vErrors(){
 
 let CQMAP={};
 function vCommunity(){
-  const hidden=new Set(A.mod.hidden||[]);
-  const all=[];A.community.forEach(function(f){(f.qs||[]).forEach(function(q){if(q&&typeof q.q==='string'&&Array.isArray(q.opts))all.push({f:f,q:q,id:f.owner+':'+q.id});});});
-  let h='<div class="card"><h2>Domande condivise dagli sviluppatori ('+all.length+')</h2><p class="sub">Le domande nascoste non compaiono più nelle simulazioni degli altri (dalla prossima sincronizzazione).</p>';
+  const hidden=new Set(A.mod.hidden||[]),blocked=new Set(A.mod.blocked||[]),approved=new Set(A.mod.approved||[]),needOk=!!Cloud.cfg.communityApproval;
+  const all=[],bad=A.community.filter(function(f){return f.bad;});A.community.filter(function(f){return !f.bad;}).forEach(function(f){(f.qs||[]).forEach(function(q){if(q&&typeof q.q==='string'&&Array.isArray(q.opts))all.push({f:f,q:q,id:f.owner+':'+q.id});});});
+  let h='<div class="card"><h2>Domande condivise dagli sviluppatori ('+all.length+')</h2><p class="sub">'+(needOk?'Approvazione preventiva attiva: una domanda arriva agli altri solo dopo "Approva". ':'')+'Le domande nascoste non compaiono più nelle simulazioni degli altri (dalla prossima sincronizzazione).</p>';
+  if(needOk){const n=all.filter(function(x){return !approved.has(x.id)&&!hidden.has(x.id)&&!blocked.has(x.f.owner);}).length;if(n)h+='<div class="alert">'+n+(n===1?' domanda in attesa':' domande in attesa')+' di approvazione.</div>';}
+  // File riscritti da una persona diversa dal loro autore: l'app li ignora; qui si segnalano all'amministratore
+  if(bad.length)h+='<div class="alert err">⚠️ '+bad.length+(bad.length===1?' file della community è stato modificato':' file della community sono stati modificati')+' da una persona diversa dall\'autore e vengono ignorati dall\'app: '
+    +bad.map(function(f){return escH(f.owner)+'.json'+(f.big?' (troppo grande)':f.by?' (modificato da '+escH(f.by)+')':'');}).join(', ')+'. Controlla la cronologia delle versioni del file in SharePoint.</div>';
+  // Autori bloccati: nessuna delle loro domande arriva agli altri, anche se cambiano testo o id
+  if(blocked.size)h+='<div class="alert">Autori bloccati: '+Array.from(blocked).map(function(o){const f=A.community.find(function(x){return x.owner===o;});
+    return '<span class="tag">'+escH(f&&f.author||o)+'</span> <button class="btn sm" data-oid="'+escH(o)+'" '+act('admBlock')+'>Sblocca</button>';}).join(' ')+'</div>';
   if(!all.length)return h+'<p class="muted">Nessuna domanda condivisa.</p></div>';
   all.forEach(function(x){
-    const isH=hidden.has(x.id),K=['A','B','C','D'];
+    const isH=hidden.has(x.id)||blocked.has(x.f.owner),K=['A','B','C','D'];
     h+='<div class="card'+(isH?' hidden-q':'')+'" style="background:var(--bg3)"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap">'
       +'<span class="tag">'+escH(x.f.author||'—')+'</span>'+(DOM[x.q.d]?'<span class="tag">'+escH(DOM[x.q.d].title)+'</span>':'<span class="tag">dominio mancante</span>')
       +(x.q.date?'<span class="f12 muted">'+escH(x.q.date)+'</span>':'')+'<span style="flex:1"></span>'
-      +'<button class="btn sm" data-qid="'+escH(x.id)+'" onclick="ADM.toggleHide(this.getAttribute(\'data-qid\'))">'+(isH?'Mostra di nuovo':'Nascondi')+'</button></div>'
+      +(needOk?'<span class="tag'+(approved.has(x.id)?' ok':'')+'">'+(approved.has(x.id)?'approvata':'in attesa')+'</span><button class="btn sm" data-qid="'+escH(x.id)+'" '+act('admApprove')+'>'+(approved.has(x.id)?'Revoca approvazione':'Approva')+'</button>':'')
+      +'<button class="btn sm" data-qid="'+escH(x.id)+'" '+act('admHide')+'>'+(isH?'Mostra di nuovo':'Nascondi')+'</button>'
+      +'<button class="btn sm" data-oid="'+escH(x.f.owner)+'" '+act('admBlock')+' title="Nasconde tutte le domande di questo autore, anche quelle future">'+(blocked.has(x.f.owner)?'Sblocca autore':'Blocca autore')+'</button></div>'
       +'<div class="q">'+escH(x.q.q)+'</div>'
       +x.q.opts.map(function(o,j){return '<div class="opt'+(j===x.q.ans?' c':'')+'">'+K[j]+'. '+escH(o)+(j===x.q.ans?' ✓':'')+'</div>';}).join('')+'</div>';
   });
   return h+'</div>';
 }
-async function toggleHide(id){
+// Moderazione: hidden (domande nascoste), blocked (autori bloccati), approved (domande approvate, con communityApproval)
+async function toggleMod(list,id){
+  const c=A.course;
   try{
-    const mod=await Cloud.readModeration(A.course);
-    const s=new Set(mod.hidden||[]);if(s.has(id))s.delete(id);else s.add(id);
-    A.mod={hidden:Array.from(s),updated:new Date().toISOString(),by:(Cloud.account()||{}).upn};
-    await Cloud.writeModeration(A.course,A.mod);A.err='';
+    A.mod=await withRetry(function(){return Cloud.readModeration(c);},function(d){return Cloud.writeModeration(c,d);},function(mod){
+      const s=new Set(mod[list]||[]);if(s.has(id))s.delete(id);else s.add(id);
+      mod[list]=Array.from(s);mod.updated=new Date().toISOString();mod.by=(Cloud.account()||{}).upn;});
+    A.err='';
   }catch(e){A.err='Moderazione non salvata: '+(e.message||e);}
   render();
 }
+function toggleHide(id){return toggleMod('hidden',id);}
+function toggleBlock(oid){return toggleMod('blocked',oid);}
+function toggleApprove(id){return toggleMod('approved',id);}
 
 function exportCsv(){
   const head=['Percorso','Nome','Indirizzo','Stato','Ultima attività','Scadenza','Percorso %','Lezioni','Risposte corrette %','Studio 7 giorni (min)','Studio totale (min)','Simulazioni','Migliore %','Superata','XP'];
   const lines=[head].concat(A.rows.map(metrics).map(function(x){return [D.title,x.name,x.upn,x.pending?'non iniziato':(x.late?'in ritardo':'attivo'),x.last||'',x.due&&x.due!=='—'?x.due:'',x.prg,x.ls+'/'+x.tot,x.acc==null?'':x.acc,Math.round(x.s7/60),Math.round(x.stot/60),D.exam?x.ea:'',D.exam&&x.best>=0?x.best:'',D.exam?(x.ep?'sì':'no'):'',x.xp];}));
-  const csv='﻿'+lines.map(function(r){return r.map(function(v){v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';}).join(';');}).join('\r\n');
+  const csv='﻿'+lines.map(function(r){return r.map(function(v){v=String(v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';}).join(';');}).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   a.download='appianpath-'+A.course+'-'+dayKey(Date.now())+'.csv';document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);
@@ -339,7 +357,7 @@ async function loadCourseFiles(inLoad){
   if(D.exam){
     const r=await Promise.all([Cloud.readCommunity(A.course).catch(function(){return [];}),Cloud.readModeration(A.course).catch(function(){return {hidden:[]};})]);
     A.community=r[0];A.mod=r[1];
-    A.community.forEach(function(f){(f.qs||[]).forEach(function(q){if(q&&typeof q.q==='string'&&Array.isArray(q.opts))CQMAP['X'+Cloud.hash(q.q)]={q:q.q,right:q.opts[q.ans],where:'Community · '+(f.author||''),d:q.d};});});
+    A.community.filter(function(f){return !f.bad;}).forEach(function(f){(f.qs||[]).forEach(function(q){if(q&&typeof q.q==='string'&&Array.isArray(q.opts))CQMAP['X'+Cloud.hash(q.q)]={q:q.q,right:q.opts[q.ans],where:'Community · '+(f.author||''),d:q.d};});});
   }
   if(!inLoad)render();
 }
@@ -352,22 +370,22 @@ function vCourses(){
   CIDS.forEach(function(id){
     const c=CAT[id],rows=A.all.filter(function(r){return r.course===id;}),asg=Object.keys(assignees(id)).length;
     const nl=c.CHAPTERS.filter(function(x){return !x.extra;}).reduce(function(a,x){return a+x.lessons.length;},0);
-    h+='<tr class="click" onclick="ADM.setCourseA(\''+id+'\');ADM.goV(\'users\')"><td>'+escH((c.icon||'')+' '+c.title)+'</td><td>'+(c.kind==='cert'?'Certificazione':'Onboarding')+'</td><td class="n">'+nl+'</td>'
+    h+='<tr class="click" '+act('admCourseUsers',id)+'><td>'+escH((c.icon||'')+' '+c.title)+'</td><td>'+(c.kind==='cert'?'Certificazione':'Onboarding')+'</td><td class="n">'+nl+'</td>'
       +'<td>'+(c.exam?c.exam.n+' dom. · '+c.exam.pass+'%':'—')+'</td><td class="n">'+asg+'</td><td class="n">'+rows.length+'</td><td class="n">'+rows.filter(function(r){return progressOf(c,r.data).prg>=100;}).length+'</td></tr>';
   });
   h+='</tbody></table></div></div>';
   // assegnazioni
-  const target=function(t){if(!t)return '—';if(t.type==='all')return 'Tutti';if(t.type==='group'){const g=G.find(function(x){return x.id===t.id;});return 'Gruppo: '+(g?g.name:'(eliminato)');}return escH(known[t.id]||t.id);};
+  const target=function(t){if(!t)return '—';if(t.type==='all')return 'Tutti';if(t.type==='group'){const g=G.find(function(x){return x.id===t.id;});return 'Gruppo: '+(g?escH(g.name):'(eliminato)');}return escH(known[t.id]||t.id);};
   h+='<div class="card"><h2>Assegnazioni</h2><p class="sub">Chi deve seguire quale percorso, con scadenza facoltativa. Le persone lo vedono in Home alla prossima sincronizzazione.</p>'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">'
     +'<select id="as-course">'+CIDS.map(function(id){return '<option value="'+id+'"'+(id===A.course?' selected':'')+'>'+escH(CAT[id].title)+'</option>';}).join('')+'</select>'
     +'<select id="as-to"><option value="all">Tutti</option>'+G.map(function(g){return '<option value="group:'+escH(g.id)+'">Gruppo: '+escH(g.name)+'</option>';}).join('')+'<option value="user">Una persona…</option></select>'
     +'<input type="search" id="as-user" placeholder="indirizzo@azienda.it" style="min-width:220px">'
     +'<label class="f12 muted">Scadenza <input type="date" id="as-due"></label>'
-    +'<button class="btn bp" id="as-add" onclick="ADM.addAssign()">Assegna</button></div>';
+    +'<button class="btn bp" id="as-add" '+act('admAddAssign')+'>Assegna</button></div>';
   h+=AS.length?'<div class="wide"><table><thead><tr><th class="nosort">Percorso</th><th class="nosort">A chi</th><th class="nosort">Scadenza</th><th class="nosort">Da</th><th class="nosort"></th></tr></thead><tbody>'
     +AS.map(function(a){return '<tr><td>'+escH(CAT[a.course]?CAT[a.course].title:a.course+' (non più nel catalogo)')+'</td><td>'+target(a.to)+'</td><td>'+(a.due?fmtDay(a.due):'—')+'</td><td class="f12 muted">'+escH(a.by||'')+'</td>'
-      +'<td><button class="btn sm" data-id="'+escH(a.id)+'" onclick="ADM.delAssign(this.getAttribute(\'data-id\'))">Rimuovi</button></td></tr>';}).join('')+'</tbody></table></div>'
+      +'<td><button class="btn sm" data-id="'+escH(a.id)+'" '+act('admDelAssign')+'>Rimuovi</button></td></tr>';}).join('')+'</tbody></table></div>'
     :'<p class="muted f12">Nessuna assegnazione.</p>';
   h+='</div>';
   // gruppi
@@ -378,20 +396,27 @@ function vCourses(){
     +'<div class="grform" style="display:grid;grid-template-columns:200px 1fr auto;gap:8px;align-items:start;margin-bottom:12px">'
     +'<input type="search" id="gr-name" placeholder="Nome del gruppo" value="'+escH(GD.n)+'">'
     +'<textarea id="gr-members" rows="2" placeholder="Indirizzi, separati da virgola o a capo">'+escH(GD.m)+'</textarea>'
-    +'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn bp" id="gr-add" onclick="ADM.saveGroup()">'+(EG?'Salva modifiche':'Salva gruppo')+'</button>'
-    +(EG?'<button class="btn" id="gr-cancel" onclick="ADM.editGroup(null)">Annulla</button>':'')+'</div></div>';
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn bp" id="gr-add" '+act('admSaveGroup')+'>'+(EG?'Salva modifiche':'Salva gruppo')+'</button>'
+    +(EG?'<button class="btn" id="gr-cancel" '+act('admNewGroup')+'>Annulla</button>':'')+'</div></div>';
   h+=G.length?'<div class="wide"><table><tbody>'+G.map(function(g){return '<tr><td><strong>'+escH(g.name)+'</strong></td><td class="f12">'+(g.members||[]).map(function(m){return escH(known[m]||m);}).join(', ')+'</td>'
-      +'<td><button class="btn sm" data-id="'+escH(g.id)+'" onclick="ADM.editGroup(this.getAttribute(\'data-id\'))">Modifica</button> <button class="btn sm" data-id="'+escH(g.id)+'" onclick="ADM.delGroup(this.getAttribute(\'data-id\'))">Elimina</button></td></tr>';}).join('')+'</tbody></table></div>'
+      +'<td><button class="btn sm" data-id="'+escH(g.id)+'" '+act('admEditGroup')+'>Modifica</button> <button class="btn sm" data-id="'+escH(g.id)+'" '+act('admDelGroup')+'>Elimina</button></td></tr>';}).join('')+'</tbody></table></div>'
     :'<p class="muted f12">Nessun gruppo.</p>';
   return h+'</div>';
 }
 // Ogni modifica rilegge il file, applica il cambiamento e lo riscrive (due admin non si cancellano a vicenda le modifiche)
+// Legge, modifica e scrive con controllo di versione: se un altro amministratore ha salvato nel frattempo,
+// si rilegge il file e si riapplica la modifica (fino a 3 volte), così nessuna modifica va persa.
+async function withRetry(read,write,fn){
+  for(let i=0;;i++){
+    const doc=await read();fn(doc);
+    try{await write(doc);return doc;}
+    catch(e){if(e.code!=='conflict'||i>=2)throw e;}
+  }
+}
 async function mutateAsg(fn,onOk){
   try{
-    const doc=await Cloud.readAssignments();
-    fn(doc);
-    doc.v=1;doc.updated=new Date().toISOString();doc.by=(Cloud.account()||{}).upn;
-    await Cloud.writeAssignments(doc);
+    const doc=await withRetry(Cloud.readAssignments,Cloud.writeAssignments,function(doc){
+      fn(doc);doc.v=1;doc.updated=new Date().toISOString();doc.by=(Cloud.account()||{}).upn;});
     A.asg=doc;A.err='';selectRows();if(onOk)onOk();
   }catch(e){A.err='Modifica non salvata: '+(e.message||e);}
   render();
@@ -440,6 +465,19 @@ function show(sc){
   render();
   if(isAdmin()&&!Cloud.expired()&&!A.loaded&&!A.loading)load();
 }
+// Azioni dei pulsanti dell'area Admin (vedi ACT in index.html: niente onclick nell'HTML)
+Object.assign(ACT,{
+  admErrDom:function(el){A.errDom=+el.value;render();}, admCourse:function(el){setCourseA(el.value);},
+  admBack:function(){A.sel=null;render();}, admGoV:function(v){goV(v);}, admLoad:function(){load();}, admCsv:function(){exportCsv();},
+  admOpenUser:function(el){openUser(el.getAttribute('data-upn'));}, admSort:function(k){sortBy(k);},
+  admCourseUsers:function(id){setCourseA(id);goV('users');}, admHide:function(el){toggleHide(el.getAttribute('data-qid'));},
+  admAddAssign:function(){addAssign();}, admDelAssign:function(el){delAssign(el.getAttribute('data-id'));},
+  admSaveGroup:function(){saveGroup();}, admNewGroup:function(){editGroup(null);}, admEditGroup:function(el){editGroup(el.getAttribute('data-id'));},
+  admDelGroup:function(el){delGroup(el.getAttribute('data-id'));},
+  admBlock:function(el){toggleBlock(el.getAttribute('data-oid'));},
+  admApprove:function(el){toggleApprove(el.getAttribute('data-qid'));},
+  admFilter:function(el){A.filter=el.value;render();const f=document.querySelector('#adm-main input[type=search]');if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length);}}
+});
 window.ADM={show:show,render:render,load:load,goV:goV,setCourseA:setCourseA,openUser:openUser,sortBy:sortBy,exportCsv:exportCsv,toggleHide:toggleHide,
   addAssign:addAssign,delAssign:delAssign,saveGroup:saveGroup,editGroup:editGroup,delGroup:delGroup,metrics:metrics,
   get A(){return A;},get QMAP(){return QMAP;},get CQMAP(){return CQMAP;}};

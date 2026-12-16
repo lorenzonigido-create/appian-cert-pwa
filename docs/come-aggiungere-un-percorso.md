@@ -87,7 +87,7 @@ L'`id` del percorso è permanente: progressi su OneDrive, righe SharePoint e ass
    - Ogni domanda ha 4 opzioni diverse; `ans` è la posizione della giusta contando da 0. L'app mescola le opzioni.
    - 5 domande per lezione e almeno 5 nel test di capitolo: la lezione si completa con almeno il 67% (4 su 5).
    - Gli `id` delle lezioni (`1.1`, `1.2`, `2.1` …) non si ripetono nel percorso.
-   - HTML ammesso: `<h4>`, `<p>`, `<ul>`/`<li>`, `<strong>`, `<code>`, `<a href='…'>`, `<div class='tip'>`, `<div class='warn'>`. Dentro l'HTML apici singoli: le virgolette doppie chiudono il testo JSON.
+   - HTML ammesso: `<h4>`, `<p>`, `<ul>`/`<li>`, `<strong>`, `<code>`, `<a href='https://…'>`, `<div class='tip'>`, `<div class='warn'>` (la build rifiuta immagini, script, `style=` e `on…=` per sicurezza). Dentro l'HTML apici singoli: le virgolette doppie chiudono il testo JSON.
    - `"extra": true` in un capitolo = facoltativo, sempre aperto, non conta per il completamento.
 5. **Traguardi:** `achievements.json` del modello va bene così.
 6. **Build e test:** `python3 -I tools/build_content.py` (Windows: `py tools\build_content.py`), poi `npm test` (deve finire con `FAIL: 0`).
@@ -144,6 +144,9 @@ Il percorso pubblicato compare nella Home (pulsante "Percorsi"). Per assegnarlo:
 | `ans non valido` | `ans` fuori da 0-3 | 0 = prima, 3 = ultima |
 | `lezione ripetuta` | due lezioni con lo stesso `id` | numerazione unica |
 | `lezione … senza quiz` | lezione senza domande | almeno una, meglio 5 |
+| `tag non ammesso` / `attributo non ammesso` | HTML fuori dall'elenco del punto 4 (es. `<img>`, `<script>`, `style=`, `onclick=`) | usa solo i tag dell'elenco e l'attributo `class` |
+| `link non valido` | link che non inizia con `https://` o contiene spazi o virgolette | link completo `https://…` |
+| `regola non supportata` | `fn` di un traguardo scritto a mano in una forma nuova | copia una regola da `achievements.json` del modello |
 | `JSON non valido in …` | virgola mancante o virgolette doppie nell'HTML | controlla riga e colonna indicate |
 
 Da non fare: cambiare l'`id` di un percorso pubblicato; rinumerare lezioni già pubblicate. Per ritirare un percorso senza perdere dati, rinomina la cartella con `_` davanti.

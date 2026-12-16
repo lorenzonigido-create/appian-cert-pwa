@@ -110,14 +110,15 @@ appian-cert-app.jsx    # Bozza React originale (riferimento)
 
 ## Collegamento a Microsoft 365
 
-Finché `config.js` è vuoto l'app funziona solo in locale. Per attivare login, sincronizzazione e sezione Admin servono una registrazione in Entra ID (piattaforma SPA, permessi delegati `Files.ReadWrite` e `Sites.ReadWrite.All` con consenso amministratore, ruolo dell'app `Admin` assegnato agli amministratori), un sito SharePoint con l'elenco `KPAcademy_Utenti` (colonne `Percorso`, `Nome` e `Dati`, permessi "solo elementi propri") e la cartella `KPAcademy/community`. Poi si compila `config.js` e si pubblica.
+Finché `config.js` è vuoto l'app funziona solo in locale. Per attivare login, sincronizzazione e sezione Admin servono una registrazione in Entra ID (piattaforma SPA, permessi delegati `Files.ReadWrite.AppFolder` e `Sites.Selected` con consenso amministratore, accesso dell'app concesso al solo sito KP Academy, "Assegnazione utente obbligatoria", ruolo dell'app `Admin` assegnato agli amministratori), un sito SharePoint con l'elenco `KPAcademy_Utenti` (colonne `Percorso`, `Nome` e `Dati`, permessi "solo elementi propri"), la cartella `KPAcademy/community` (scrivibile dai membri) e la cartella `KPAcademy/admin` (sola lettura per i membri, modifica solo per gli amministratori). Poi si compila `config.js` e si pubblica.
 
 ## Pubblicare un aggiornamento
 
 1. Modifica `content-src/courses/<percorso>/*.json` o `index.html`. Per un nuovo percorso copia `content-src/courses/_modello-onboarding/` (istruzioni nel suo README).
-2. `python3 -I tools/build_content.py` — rigenera `content.js` e `sw.js` con una nuova versione (data + hash dei file).
-3. `npm test` — deve essere tutto verde (il test fallisce se hai dimenticato il passo 2).
-4. Commit e push: chi ha l'app aperta vede "Nuova versione disponibile" e aggiorna con un tocco.
+2. Se l'aggiornamento corregge una falla di sicurezza, aumenta di 1 il numero in `tools/livello-sicurezza.txt`: le app aperte si aggiornano da sole.
+3. `python3 -I tools/build_content.py` — rigenera `content.js` e `sw.js` con una nuova versione (data + hash dei file).
+4. `npm test` — deve essere tutto verde (il test fallisce se hai dimenticato il passo 3).
+5. Commit e push: chi ha l'app aperta vede "Nuova versione disponibile" e aggiorna con un tocco.
 
 ---
 
