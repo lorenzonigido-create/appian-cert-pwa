@@ -109,14 +109,31 @@ for name in sorted(os.listdir(DEMO_DIR)) if os.path.isdir(DEMO_DIR) else []:
         DEMO[c['id']] = c
 demo_data = json.dumps(DEMO, ensure_ascii=False, separators=(',', ':'))
 
-import datetime, hashlib
+import datetime, hashlib, base64
 CONTENT_JS = os.path.join(ROOT, 'content.js')
+# Content Security Policy di index.html: gli script scritti dentro la pagina sono permessi solo tramite la loro
+# impronta SHA-256 (niente 'unsafe-inline'). Ogni modifica a uno script inline cambia l'impronta: qui si ricalcola.
+INDEX = os.path.join(ROOT, 'index.html')
+index_html = open(INDEX, encoding='utf-8').read()
+inline = re.findall(r'<script>(.*?)</script>', index_html, re.S)
+hashes = ' '.join("'sha256-%s'" % base64.b64encode(hashlib.sha256(x.encode('utf-8')).digest()).decode() for x in inline)
+csp_re = re.compile(r"(<meta http-equiv=\"Content-Security-Policy\" content=\"[^\"]*?script-src )[^;]*(;)")
+assert csp_re.search(index_html), 'manca la Content Security Policy in index.html'
+index_new = csp_re.sub(lambda m: m.group(1) + "'self' " + hashes + m.group(2), index_html, count=1)
+if '--check' not in sys.argv and index_new != index_html:
+    with open(INDEX, 'w', encoding='utf-8') as fh:
+        fh.write(index_new)
+    index_html = index_new
 # Versione = data + impronta dei file dell'app: cambia solo se cambia qualcosa.
 ASSETS = ['./', './index.html', './content.js', './config.js', './cloud.js', './demo.js', './theme.css', './brand/kp-logo.svg', './fonts/plus-jakarta-sans-latin.woff2', './manifest.webmanifest',
           './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png']
 # Area Admin (admin.js): fa parte della versione ma non è precaricata dal service worker (la scaricano solo gli amministratori)
 LAZY = ['./admin.js']
+# Livello di sicurezza: si aumenta di 1 (tools/livello-sicurezza.txt) quando un rilascio corregge una falla.
+# Le app aperte con un livello più basso si aggiornano da sole, senza aspettare che qualcuno prema "AGGIORNA".
+SEC = int(open(os.path.join(ROOT, 'tools', 'livello-sicurezza.txt'), encoding='utf-8').read().strip())
 h = hashlib.sha256(data.encode('utf-8'))
+h.update(str(SEC).encode())
 h.update(demo_data.encode('utf-8'))
 for a in ASSETS[1:] + LAZY:
     if a == './content.js':
@@ -133,19 +150,19 @@ if os.path.exists(CONTENT_JS):
 version = old_version if old_version and old_version.endswith(digest) else datetime.date.today().strftime('%Y.%m.%d') + '-' + digest
 
 content_js = ('// Generato da tools/build_content.py a partire da content-src/courses/. Non modificare a mano.\n'
-              "window.APP_VERSION = '%s';\n" % version + 'window._CATALOG = ' + data + ';\n'
+              "window.APP_VERSION = '%s';\n" % version + 'window.APP_SEC = %d;\n' % SEC + 'window._CATALOG = ' + data + ';\n'
               + ('if (window.KP_DEMO) Object.assign(window._CATALOG, ' + demo_data + ');\n' if DEMO else ''))
 with open(os.path.join(ROOT, 'tools', 'sw.template.js'), encoding='utf-8') as f:
     tpl = f.read()
-sw = tpl.replace('__VERSION__', version).replace('__PREFIX__', 'appianpath-').replace('__ASSETS__', json.dumps(ASSETS))
-outputs = {CONTENT_JS: content_js, os.path.join(ROOT, 'sw.js'): sw}
+sw = tpl.replace('__VERSION__', version).replace('__PREFIX__', 'appianpath-').replace('__ASSETS__', json.dumps(ASSETS)).replace('__SEC__', str(SEC))
+outputs = {CONTENT_JS: content_js, os.path.join(ROOT, 'sw.js'): sw, INDEX: index_new}
 if '--check' in sys.argv:
     # Usato da verify.js: fallisce se content.js o sw.js non sono aggiornati rispetto ai sorgenti.
     stale = [os.path.basename(f) for f, txt in outputs.items()
              if not os.path.exists(f) or open(f, encoding='utf-8').read() != txt]
     if stale:
         sys.exit('DA RIGENERARE: ' + ', '.join(stale) + ' (esegui python3 -I tools/build_content.py)')
-    print('content.js e sw.js aggiornati, versione', version)
+    print('content.js, sw.js e CSP di index.html aggiornati, versione', version)
     sys.exit(0)
 # Percorsi già pubblicati: avvisa se sparisce una lezione, un capitolo o un percorso rispetto al content.js precedente.
 # I progressi sono legati agli id: una lezione tolta non conta più nella percentuale; un id cambiato

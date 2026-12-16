@@ -1,7 +1,8 @@
 /* KP Academy service worker — generato da tools/build_content.py, non modificare sw.js a mano.
    Ogni rilascio cambia VERSION: il browser vede un sw.js diverso, installa la nuova versione
    e l'app mostra l'avviso "Nuova versione disponibile". */
-const VERSION = '2026.12.16-eeccf21f';
+const VERSION = '2026.12.16-23432fdc';
+const SEC = 1;   // livello di sicurezza (tools/livello-sicurezza.txt): se sale, l'app si aggiorna da sola
 const PREFIX = 'appianpath-';
 const CACHE = PREFIX + VERSION;
 const FONT_CACHE = 'appianpath-fonts';
@@ -35,6 +36,7 @@ self.addEventListener('notificationclick', function (e) {
 
 self.addEventListener('message', function (e) {
   if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (e.data && e.data.type === 'INFO' && e.ports && e.ports[0]) e.ports[0].postMessage({ version: VERSION, sec: SEC });
 });
 
 self.addEventListener('fetch', function (e) {

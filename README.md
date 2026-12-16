@@ -115,9 +115,10 @@ Finché `config.js` è vuoto l'app funziona solo in locale. Per attivare login, 
 ## Pubblicare un aggiornamento
 
 1. Modifica `content-src/courses/<percorso>/*.json` o `index.html`. Per un nuovo percorso copia `content-src/courses/_modello-onboarding/` (istruzioni nel suo README).
-2. `python3 -I tools/build_content.py` — rigenera `content.js` e `sw.js` con una nuova versione (data + hash dei file).
-3. `npm test` — deve essere tutto verde (il test fallisce se hai dimenticato il passo 2).
-4. Commit e push: chi ha l'app aperta vede "Nuova versione disponibile" e aggiorna con un tocco.
+2. Se l'aggiornamento corregge una falla di sicurezza, aumenta di 1 il numero in `tools/livello-sicurezza.txt`: le app aperte si aggiornano da sole.
+3. `python3 -I tools/build_content.py` — rigenera `content.js` e `sw.js` con una nuova versione (data + hash dei file).
+4. `npm test` — deve essere tutto verde (il test fallisce se hai dimenticato il passo 3).
+5. Commit e push: chi ha l'app aperta vede "Nuova versione disponibile" e aggiorna con un tocco.
 
 ---
 

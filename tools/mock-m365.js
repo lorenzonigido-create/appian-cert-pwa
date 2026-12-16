@@ -134,7 +134,7 @@ function createMock(opts) {
           return json(route, 201, { id: d[path].id, name: b.name, folder: {} });
         }
         if (m === 'GET') {
-          const kids = Object.keys(d).filter(k => !d[k].folder && k.split('/').slice(0, -1).join('/') === parent).map(k => ({ id: d[k].id, name: d[k].name, lastModifiedDateTime: d[k].mod, lastModifiedBy: who(d[k].by) }));
+          const kids = Object.keys(d).filter(k => !d[k].folder && k.split('/').slice(0, -1).join('/') === parent).map(k => ({ id: d[k].id, name: d[k].name, lastModifiedDateTime: d[k].mod, size: Buffer.byteLength(d[k].body || ''), lastModifiedBy: who(d[k].by) }));
           return json(route, 200, { value: kids });
         }
       }

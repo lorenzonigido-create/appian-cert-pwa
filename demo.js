@@ -27,7 +27,10 @@
     var qs = q.toString();
     history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
   }
-  var active = CFG.demo === true || (local && lsGet(FLAG) === 1);
+  // demo: true in config.js vale solo se il collegamento a Microsoft 365 NON è configurato: se restasse per errore
+  // in produzione, l'app non userebbe mai login finti al posto di quelli veri.
+  if (CFG.demo === true && CFG.clientId) console.warn('config.js: demo ignorata perché clientId è compilato');
+  var active = (CFG.demo === true && !CFG.clientId) || (local && lsGet(FLAG) === 1);
   window.KP_DEMO = active;
   if (!active || !window.Cloud) return;
 
@@ -358,7 +361,7 @@
         save(d); return null;
       });
     },
-    readModeration: function (course) { return later(function () { need(); var j = drive(db(), 'site')[modPath(course)]; return j && Array.isArray(j.hidden) ? clone(j) : { hidden: [] }; }); },
+    readModeration: function (course) { return later(function () { need(); var j = drive(db(), 'site')[modPath(course)]; return { hidden: j && Array.isArray(j.hidden) ? clone(j.hidden) : [], blocked: j && Array.isArray(j.blocked) ? clone(j.blocked) : [], updated: j && j.updated, by: j && j.by }; }); },
     writeModeration: function (course, obj) {
       return later(function () { need(); if (!isAdmin()) throw err('accessDenied', 'Solo l\'amministratore può moderare', 403); var d = db(); drive(d, 'site')[modPath(course)] = clone(obj); save(d); return null; });
     },

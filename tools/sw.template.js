@@ -2,6 +2,7 @@
    Ogni rilascio cambia VERSION: il browser vede un sw.js diverso, installa la nuova versione
    e l'app mostra l'avviso "Nuova versione disponibile". */
 const VERSION = '__VERSION__';
+const SEC = __SEC__;   // livello di sicurezza (tools/livello-sicurezza.txt): se sale, l'app si aggiorna da sola
 const PREFIX = '__PREFIX__';
 const CACHE = PREFIX + VERSION;
 const FONT_CACHE = 'appianpath-fonts';
@@ -35,6 +36,7 @@ self.addEventListener('notificationclick', function (e) {
 
 self.addEventListener('message', function (e) {
   if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (e.data && e.data.type === 'INFO' && e.ports && e.ports[0]) e.ports[0].postMessage({ version: VERSION, sec: SEC });
 });
 
 self.addEventListener('fetch', function (e) {

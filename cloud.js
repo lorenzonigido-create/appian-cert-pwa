@@ -293,13 +293,14 @@
     var by = {};
     items.forEach(function (it) {
       var f = it.fields || {}, d = null, u = (it.createdBy && it.createdBy.user) || {};
-      try { d = JSON.parse(f.Dati || 'null'); } catch (e) {}
+      var big = String(f.Dati || '').length > 200000;   // riepilogo gonfiato apposta: non si legge
+      try { d = big ? null : JSON.parse(f.Dati || 'null'); } catch (e) {}
       if (!d || typeof d !== 'object' || Array.isArray(d)) d = null;
       var title = String(f.Title || '').toLowerCase().trim();
       var upn = String(u.email || u.userPrincipalName || '').toLowerCase().trim() || title;
       var course = String(f.Percorso || 'acd');
       var row = { id: it.id, oid: u.id || '', upn: upn, course: course, name: String(u.displayName || f.Nome || upn), data: d,
-        modified: it.lastModifiedDateTime, suspect: !!(u.email && title && title !== upn) };
+        modified: it.lastModifiedDateTime, suspect: big || !!(u.email && title && title !== upn) };
       var k = (row.oid || upn) + '|' + course, cur = by[k];
       if (!cur || String(row.modified || '') > String(cur.modified || '')) by[k] = row;
     });
@@ -318,27 +319,36 @@
   // Un file della community vale solo se l'ultima modifica l'ha fatta il suo proprietario (il nome del file è il suo
   // id Microsoft): così nessuno può riscrivere o pubblicare domande a nome di un collega. Il nome dell'autore mostrato
   // è quello di Microsoft, non quello scritto nel file. Gli altri file tornano con bad:true (li vede solo l'admin).
+  // Contro l'abuso di volume: autore e dimensione si controllano PRIMA di scaricare; i file manomessi o più grandi di
+  // COMMUNITY_MAX_BYTES non si scaricano (big:true), e di ogni autore si tengono al massimo COMMUNITY_MAX_Q domande.
+  var COMMUNITY_MAX_BYTES = 300000, COMMUNITY_MAX_Q = 300, COMMUNITY_MAX_FILES = 500;
   function readCommunity(course) {
     return siteRoot().then(function (root) {
       var drive = root.replace(/\/root$/, '');
-      return graph(itemUrl(root, communityDir(course), '/children') + '?$select=id,name,lastModifiedDateTime,lastModifiedBy&$top=500', { raw: true })
+      return graph(itemUrl(root, communityDir(course), '/children') + '?$select=id,name,size,lastModifiedDateTime,lastModifiedBy&$top=' + COMMUNITY_MAX_FILES, { raw: true })
         .then(function (r) {
           if (r.status === 404) return [];
           if (!r.ok) throw err('http_' + r.status, 'Lettura della cartella community non riuscita', r.status);
           return r.json().then(function (j) { return (j.value || []).filter(function (f) { return /\.json$/i.test(f.name) && f.name.charAt(0) !== '_'; }); });
         })
         .then(function (files) {
-          var out = [], i = 0;
+          var out = [], todo = [], i = 0;
+          files.forEach(function (f) {
+            var owner = f.name.replace(/\.json$/i, ''), by = (f.lastModifiedBy && f.lastModifiedBy.user) || {};
+            var meta = { owner: owner, author: String(by.displayName || ''), qs: [], by: String(by.displayName || by.email || '') };
+            if (!by.id || String(by.id).toLowerCase() !== owner.toLowerCase()) { meta.bad = true; out.push(meta); }
+            else if (Number(f.size) > COMMUNITY_MAX_BYTES) { meta.bad = meta.big = true; out.push(meta); }
+            else todo.push({ f: f, meta: meta });
+          });
           var worker = function () {
-            if (i >= files.length) return Promise.resolve();
-            var f = files[i++];
-            return graph(drive + '/items/' + f.id + '/content', { raw: true })
+            if (i >= todo.length) return Promise.resolve();
+            var x = todo[i++];
+            return graph(drive + '/items/' + x.f.id + '/content', { raw: true })
               .then(function (r) { return r.ok ? r.text() : null; })
               .then(function (t) {
+                if (t && t.length > COMMUNITY_MAX_BYTES) { x.meta.bad = x.meta.big = true; out.push(x.meta); return; }
                 var j = null; try { j = JSON.parse(t); } catch (e) {}
-                var owner = f.name.replace(/\.json$/i, ''), by = (f.lastModifiedBy && f.lastModifiedBy.user) || {};
-                var ok = !!by.id && String(by.id).toLowerCase() === owner.toLowerCase();
-                if (j && Array.isArray(j.qs)) out.push({ owner: owner, author: String(by.displayName || ''), qs: j.qs, bad: !ok, by: String(by.displayName || by.email || '') });
+                if (j && Array.isArray(j.qs)) { x.meta.qs = j.qs.slice(0, COMMUNITY_MAX_Q); out.push(x.meta); }
               }, function () {})
               .then(worker);
           };
@@ -354,7 +364,7 @@
   }
   // Moderazione e assegnazioni stanno nella cartella admin, che per chi non è amministratore è in sola lettura.
   function moderationPath(course) { return adminDir() + '/moderazione-' + courseId(course) + '.json'; }
-  function readModeration(course) { return siteRoot().then(function (r) { return readJson(r, moderationPath(course)); }).then(function (j) { return j && Array.isArray(j.hidden) ? { hidden: j.hidden.map(String), updated: j.updated, by: j.by } : { hidden: [] }; }); }
+  function readModeration(course) { return siteRoot().then(function (r) { return readJson(r, moderationPath(course)); }).then(function (j) { return { hidden: j && Array.isArray(j.hidden) ? j.hidden.map(String) : [], blocked: j && Array.isArray(j.blocked) ? j.blocked.map(String) : [], updated: j && j.updated, by: j && j.by }; }); }
   function writeModeration(course, obj) { return siteRoot().then(function (r) { return writeJson(r, moderationPath(course), obj); }); }
 
   // ── Gruppi e percorsi assegnati (scritti dall'admin, letti da tutti) ──

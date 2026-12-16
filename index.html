@@ -6,7 +6,7 @@
 <!-- Content Security Policy: l'app carica codice solo da sé stessa e parla solo con Microsoft (login, Graph,
      SharePoint) e con l'API di Anthropic (Tutor AI). Se un testo malevolo riuscisse a eseguire codice, non
      potrebbe comunque inviare dati altrove. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://login.microsoftonline.com https://graph.microsoft.com https://*.sharepoint.com https://api.anthropic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-URn1s4cXO46o435DWYoUSNBvnUKEhJT9mpyP2UC/6yw=' 'sha256-1uL1EataXWr7VQo7efm3On/XZ8n31tUfN2ZxUsWrdX8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://login.microsoftonline.com https://graph.microsoft.com https://*.sharepoint.com https://api.anthropic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'"/>
 <meta name="referrer" content="no-referrer"/>
 <meta name="theme-color" content="#2A327C"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -240,7 +240,7 @@ html[data-theme=dark] .seg button[aria-pressed=true]{background:var(--bg4)}
   <div class="hdr">
     <span class="hdr-logo" role="img" aria-label="KP Academy"><svg viewBox="0 0 105 50"><g fill="#2A327C"><path d="m22.71,25L50.54,1.37c.54-.48.22-1.37-.51-1.37h-14.6c-.16,0-.35.06-.48.16L13.58,16.94c-.19.16-.29.38-.29.61V1.02c0-.58-.45-1.02-1.02-1.02H1.02C.45,0,0,.45,0,1.020v47.95c0,.58.45,1.02,1.02,1.02h11.26c.57,0,1.02-.45,1.020-1.02v-16.5c0,.19.1.38.25.51l21.44,16.85s.25.13.41.13h14.95c.6,0,.89-.77.41-1.18l-28.08-23.82.03.03Z"/><path transform="translate(-110.99 0)" d="m202.94,18.84c-.53.84-1.27,1.49-2.2,1.98s-1.95.74-3.06.74h-13.65v-9.81h13.65c1.14,0,2.2.25,3.16.71.93.46,1.64,1.050,2.17,1.76.46.65.68,1.3.68,2.1,0,.93-.25,1.73-.74,2.51Zm4.67-16.68c-2.54-1.42-5.35-2.17-8.42-2.17h-24.66c-1.39,0-2.54,1.14-2.54,2.54v44.93c0,1.39,1.14,2.54,2.54,2.54h6.93c1.39,0,2.54-1.14,2.54-2.54v-14.14h14.14c3.19,0,6.19-.74,8.88-2.23s4.89-3.53,6.5-6.06c1.64-2.6,2.48-5.51,2.48-8.69s-.8-5.91-2.35-8.38c-1.52-2.41-3.59-4.36-6.1-5.79h.06Z"/></g></svg></span>
     <span class="hdr-c" id="hdr-t">KP Academy</span>
-    <button type="button" class="hdr-crs" id="hdr-crs" hidden onclick="oM(coursesM())"></button>
+    <button type="button" class="hdr-crs" id="hdr-crs" hidden data-a="coursesM"></button>
     <div class="row" style="gap:6px">
       <span class="pill pill-s" id="sp">&#128293;0</span>
       <span class="pill pill-xp" id="xp">0 XP</span>
@@ -254,32 +254,32 @@ html[data-theme=dark] .seg button[aria-pressed=true]{background:var(--bg4)}
   <div class="screen" id="s-contrib"></div>
   <div class="screen" id="s-admin"></div>
   <nav class="nav">
-    <button class="nb on" data-t="home" onclick="go('home')">
+    <button class="nb on" data-t="home" data-a="go" data-x='["home"]'>
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Home
     </button>
-    <button class="nb" data-t="road" onclick="go('road')">
+    <button class="nb" data-t="road" data-a="go" data-x='["road"]'>
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>Percorso
     </button>
-    <button class="nb" data-t="learn" onclick="go('learn')">
+    <button class="nb" data-t="learn" data-a="go" data-x='["learn"]'>
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>Studio
     </button>
-    <button class="nb" data-t="ai" onclick="go('ai')">
+    <button class="nb" data-t="ai" data-a="go" data-x='["ai"]'>
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>Tutor
     </button>
-    <button class="nb" data-t="exam" onclick="go('exam')">
+    <button class="nb" data-t="exam" data-a="go" data-x='["exam"]'>
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>Esame
     </button>
-    <button class="nb" data-t="contrib" onclick="go('contrib')">
+    <button class="nb" data-t="contrib" data-a="go" data-x='["contrib"]'>
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>Condividi
     </button>
-    <button class="nb" data-t="admin" onclick="go('admin')" hidden>
+    <button class="nb" data-t="admin" data-a="go" data-x='["admin"]' hidden>
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z"/><path stroke-linecap="round" d="M9 15v-3M12 15V9M15 15v-5"/></svg>Admin
     </button>
   <div class="nav-brand"><span class="kp-word" role="img" aria-label="Key Partner"></span></div>
   </nav>
 </div>
 <div id="tc"></div>
-<div class="mbg" id="mbg" onclick="if(event.target===this)cM()">
+<div class="mbg" id="mbg" data-a="bgClose">
   <div class="modal"><div class="mh"></div><div id="mb"></div></div>
 </div>
 <script src="config.js"></script>
@@ -287,6 +287,50 @@ html[data-theme=dark] .seg button[aria-pressed=true]{background:var(--bg4)}
 <script src="demo.js"></script>
 <script src="content.js"></script>
 <script>
+// L'app non funziona dentro la pagina di un altro sito (protezione dal clickjacking: GitHub Pages non permette
+// di vietarlo con un'intestazione). Eccezione: la modalità demo, che non tocca dati veri.
+if(window.top!==window.self&&!window.KP_DEMO){
+  document.body.innerHTML='<p style="padding:24px;font-family:system-ui,sans-serif">Per sicurezza KP Academy si apre solo dal suo indirizzo, non dentro un altro sito.</p>';
+  throw new Error('KP Academy: aperta dentro un frame');
+}
+// AZIONI DEI PULSANTI — nessun onclick nell'HTML, così la Content Security Policy può vietare tutto il codice
+// scritto dentro la pagina: un testo che riuscisse a infilare HTML non potrebbe eseguire nulla.
+// act('nome', arg…) scrive data-a="nome" data-x="[arg…]": un clic chiama ACT.nome(arg…, elemento, evento).
+// actCh / actIn fanno lo stesso per change e input (data-ch / data-in). Solo le azioni elencate in ACT si possono chiamare.
+function act(name){const a=[].slice.call(arguments,1);return 'data-a="'+name+'"'+(a.length?' data-x="'+escH(JSON.stringify(a))+'"':'');}
+function actCh(name){return 'data-ch="'+name+'"';}
+function actIn(name){return 'data-in="'+name+'"';}
+const ACT={
+  go:function(t){go(t);}, goCh:function(id){go('learn');setTimeout(function(){oCh(id);},60);},
+  oCh:function(id){oCh(id);}, oLs:function(c,l){oLs(c,l);}, oChQ:function(id){oChQ(id);}, oMapM:function(id){oMapM(id);}, oFlash:function(id){oFlash(id);},
+  lockedTest:function(){toast('🔒','Completa prima tutte le lezioni');},
+  dlMap:function(id){dlMap(id);}, dlSum:function(id){dlSum(id);}, dlMapC:function(id){dlMap(id);cM();}, dlSumC:function(id){dlSum(id);cM();},
+  rLearn:function(){rLearn();}, achM:function(){oM(achM());}, coursesM:function(){oM(coursesM());}, cM:function(){cM();},
+  bgClose:function(el,ev){if(ev.target===el)cM();},
+  setCourse:function(id){setCourse(id);}, theme:function(v){setTheme(v);rHome();},
+  reqNotif:function(){reqNotif();}, setRemH:function(el){setRemH(el.value);}, doInstall:function(){doInstall();},
+  qPick:function(cid,i){qPick(cid,i);}, qNext:function(cid){qNext(cid);},
+  retryQuiz:function(cid){const q=QS[cid];if(q)startQuiz(q.qs,cid,q.onDone,q.title,q.kind,q.d);},
+  fcFlip:function(){FC.flipped=true;renderFlash();}, fcMove:function(d){FC.idx+=d;FC.flipped=false;renderFlash();},
+  fcDone:function(){toast('🎉','Flashcard completate! Vai al Test Capitolo.','var(--green)');oCh(FC.chId);},
+  sAI:function(){sAI();}, aiReset:function(){aiMs=[];renderAIC();}, setAIKey:function(){setAIKey();}, clearAIKey:function(){clearAIKey();},
+  stEX:function(){stEX();}, exP:function(i){exP(i);}, exN:function(d){exN(d);}, subEX:function(){subEX();}, exIntro:function(){EX.ph='intro';renderEX();},
+  cqView:function(v){CQView=v;rContrib();}, cqAns:function(i){cqAns(i);}, submitCQ:function(){submitCQ();}, delCQ:function(i){delCQ(i);},
+  cloudLogin:function(){cloudLogin();}, cloudLogout:function(){cloudLogout();}, logoutKeep:function(){cM();cloudLogoutKeep();},
+  cloudLogoutWipe:function(){cloudLogoutWipe();}, syncNow:function(){cloudSync(true);}, rAdmin:function(){rAdmin();}
+};
+(function(){
+  function run(attr,ev){
+    const el=ev.target&&ev.target.closest?ev.target.closest('['+attr+']'):null;if(!el)return;
+    const fn=Object.prototype.hasOwnProperty.call(ACT,el.getAttribute(attr))?ACT[el.getAttribute(attr)]:null;if(typeof fn!=='function')return;
+    let args=[];try{args=JSON.parse(el.getAttribute('data-x')||'[]');}catch(e){}
+    if(!Array.isArray(args))args=[];
+    fn.apply(null,args.concat([el,ev]));
+  }
+  document.addEventListener('click',function(e){run('data-a',e);});
+  document.addEventListener('change',function(e){run('data-ch',e);});
+  document.addEventListener('input',function(e){run('data-in',e);});
+})();
 
 // PERCORSI — catalogo generato da tools/build_content.py (content-src/courses/<id>/) in content.js.
 // Ogni percorso (certificazione o onboarding) ha capitoli, quiz, traguardi e, se previsto, l'esame.
@@ -510,7 +554,7 @@ function rAdmin(){
   if(window.ADM){ADM.show(sc);return;}
   sc.innerHTML='<div class="fade card"><p class="f13 cm">Caricamento dell\'area amministratore…</p></div>';
   loadAdmin().then(function(){if(sc.classList.contains('active'))ADM.show(sc);})
-    .catch(function(){sc.innerHTML='<div class="fade card"><div class="h3 mb4">📴 Area amministratore non disponibile</div><p class="f13 cm mb12">Serve la connessione per aprirla la prima volta.</p><button class="btn bp" onclick="rAdmin()">RIPROVA</button></div>';});
+    .catch(function(){sc.innerHTML='<div class="fade card"><div class="h3 mb4">📴 Area amministratore non disponibile</div><p class="f13 cm mb12">Serve la connessione per aprirla la prima volta.</p><button class="btn bp" '+act('rAdmin')+'>RIPROVA</button></div>';});
 }
 
 // MODAL
@@ -555,7 +599,7 @@ function renderQ(cid){
     if(s.ok){if(i===q.ans)cls+=' correct';else if(i===s.sel)cls+=' wrong';}
     else if(s.sel===i)cls+=' sel';
     const dis=s.ok?' disabled':'';
-    optsHTML+='<button class="'+cls+'"'+dis+' onclick="qPick(\''+cid+'\','+i+')">'+'<span class="qkey">'+K[i]+'</span>'+o+'</button>';
+    optsHTML+='<button class="'+cls+'"'+dis+' '+act('qPick',cid,i)+'>'+'<span class="qkey">'+K[i]+'</span>'+o+'</button>';
   });
   el.innerHTML='<div class="fade">'
     +'<div class="row-bet mb12"><span class="tag to">'+s.title+'</span>'
@@ -577,7 +621,7 @@ function qPick(cid,i){
     const ok=i===s.qs[s.idx].ans;
     fb.innerHTML='<div class="'+(ok?'alg':'alr')+' mt8 mb8">'
       +(ok?'✅ Corretto!':'❌ Risposta: <strong>'+s.qs[s.idx].opts[s.qs[s.idx].ans]+'</strong>')+'</div>'
-      +'<button class="btn bp" onclick="qNext(\''+cid+'\')">'
+      +'<button class="btn bp" '+act('qNext',cid)+'>'
       +(s.idx<s.qs.length-1?'AVANTI →':'FINE QUIZ ✓')+'</button>';
   }
 }
@@ -605,7 +649,7 @@ function renderQResult(cid){
     +'<div class="cm f13 mb16">'+s.score+'/'+s.qs.length+' corrette · soglia 67%</div>'
     +'<div class="'+(pass?'alg':'alr')+' mb16">'
     +(pass?'✅ Superato!':'❌ Rileggi il contenuto e riprova.')+'</div>'
-    +'<button class="btn bs" onclick="startQuiz(QS[\''+cid+'\'].qs,\''+cid+'\',QS[\''+cid+'\'].onDone,QS[\''+cid+'\'].title,QS[\''+cid+'\'].kind,QS[\''+cid+'\'].d)">🔄 RIPROVA</button></div>';
+    +'<button class="btn bs" '+act('retryQuiz',cid)+'>🔄 RIPROVA</button></div>';
 }
 
 // DOWNLOAD
@@ -673,7 +717,7 @@ function rHome(){
 
   // Daily goal
   const goalDone=S.gDone;
-  blk('m',6,'<div class="card '+(goalDone?'cg':'ca')+' tap" onclick="if(!'+goalDone+')go(\'learn\')">'
+  blk('m',6,'<div class="card '+(goalDone?'cg':'ca')+' tap" '+(goalDone?'':act('go','learn'))+'>'
     +'<div class="row-bet"><div>'
     +'<div class="stit" style="color:'+(goalDone?'var(--green)':'var(--accent)')+'">'+( goalDone?'✅ OBIETTIVO RAGGIUNTO':'🎯 OBIETTIVO GIORNALIERO')+'</div>'
     +'<div class="f14 mt4">'+(goalDone?'Ottimo! Torna domani 🎉':'Completa 1 lezione oggi')+'</div>'
@@ -684,7 +728,7 @@ function rHome(){
   if(nch){
     const ld=nch.lessons.filter(function(l){return S.ls.includes(l.id);}).length;
     blk('m',7,'<div class="stit">CONTINUA DA QUI</div>'
-      +'<div class="card ca tap" onclick="go(\'learn\');setTimeout(function(){oCh('+nch.id+');},60)">'
+      +'<div class="card ca tap" '+act('goCh',nch.id)+'>'
       +'<div class="row mb10"><div style="font-size:32px">'+nch.emoji+'</div>'
       +'<div style="flex:1"><div style="font-weight:600;font-size:15px">'+nch.title+'</div>'
       +'<span class="tag to" style="margin-top:4px">'+nch.tag+'</span></div>'
@@ -697,7 +741,7 @@ function rHome(){
 
   // Achievements
   blk('m',8,'<div class="stit">TRAGUARDI</div>'
-    +'<div class="card tap" onclick="oM(achM())">'
+    +'<div class="card tap" '+act('achM')+'>'
     +'<div class="row-bet mb12"><span class="h3">Obiettivi</span><span class="tag tp">'+S.earned.length+'/'+ACHS_DEF.length+'</span></div>'
     +'<div class="ach-grid">'
     +ACHS_DEF.slice(0,6).map(function(a){
@@ -711,25 +755,25 @@ function rHome(){
   blk('s',9,'<div class="card cb"><div class="row-bet">'
     +'<div><div class="h3 mb4">🔔 Promemoria</div>'
     +'<p class="f12 cm">'+(REM.on?'✅ Alle '+REM.h+':00, solo se quel giorno non hai studiato (con l\'app aperta o in background)':'Spento. Se lo attivi, un avviso all\'ora che scegli per non perdere la serie')+'</p></div>'
-    +'<button class="btn '+(REM.on?'bs':'bb')+' bsm" id="notif-btn" onclick="reqNotif()">'+(REM.on?'SPEGNI':'ATTIVA')+'</button>'
-    +'</div>'+(REM.on?'<label class="row f12 cm mt8" style="gap:8px">Ora <select id="rem-h" class="ci" style="width:auto;min-height:44px;padding:6px 10px" onchange="setRemH(this.value)">'
+    +'<button class="btn '+(REM.on?'bs':'bb')+' bsm" id="notif-btn" '+act('reqNotif')+'>'+(REM.on?'SPEGNI':'ATTIVA')+'</button>'
+    +'</div>'+(REM.on?'<label class="row f12 cm mt8" style="gap:8px">Ora <select id="rem-h" class="ci" style="width:auto;min-height:44px;padding:6px 10px" '+actCh('setRemH')+'>'
     +REM_HOURS.map(function(h){return '<option value="'+h+'"'+(h===REM.h?' selected':'')+'>'+h+':00</option>';}).join('')+'</select></label>':'')+'</div>');
   // Installazione
   if(INSTALL_EVT&&!isStandalone()){
     blk('s',10,'<div class="card cb"><div class="row-bet"><div><div class="h3 mb4">📲 Installa '+APP_NAME+'</div>'
       +'<p class="f12 cm">Aprila come un\'app dal desktop o dalla Home, anche offline.</p></div>'
-      +'<button class="btn bb bsm" onclick="doInstall()">INSTALLA</button></div></div>');
+      +'<button class="btn bb bsm" '+act('doInstall')+'>INSTALLA</button></div></div>');
   }
 
   // Exam CTA
-  if(XC)blk('m',7.5,'<div class="card tap cta" style="text-align:center" onclick="go(\'exam\')">'
+  if(XC)blk('m',7.5,'<div class="card tap cta" style="text-align:center" '+act('go','exam')+'>'
     +'<div style="font-size:38px;margin-bottom:8px">🎯</div>'
     +'<div class="h3 mb4">Simulazione d\'esame</div>'
     +'<p class="f12 cm mb12">'+EXAM_N+' domande · '+(EXAM_SEC/60)+' min · soglia '+PASS+'%</p>'
     +'<span class="tag to">INIZIA ORA</span></div>');
 
   blk('s',12,'<div class="card"><div class="stit mb8" id="theme-l">Aspetto</div><div class="seg" role="group" aria-labelledby="theme-l">'
-    +[['auto','Automatico'],['light','Chiaro'],['dark','Scuro']].map(function(o){return '<button aria-pressed="'+(themePref()===o[0])+'" onclick="setTheme(\''+o[0]+'\');rHome()">'+o[1]+'</button>';}).join('')+'</div></div>');
+    +[['auto','Automatico'],['light','Chiaro'],['dark','Scuro']].map(function(o){return '<button aria-pressed="'+(themePref()===o[0])+'" '+act('theme',o[0])+'>'+o[1]+'</button>';}).join('')+'</div></div>');
   blk('s',13,'<p class="f11 cm tc">'+APP_NAME+' · versione '+APP_VERSION+'</p>');
   const col=function(c){return '<div class="hcol">'+B.filter(function(x){return x.col===c;}).sort(function(x,y){return x.o-y.o;}).map(function(x){return '<div class="hb" style="order:'+Math.round(x.o*10)+'">'+x.h+'</div>';}).join('')+'</div>';};
   const h='<div class="fade hm">'+col('m')+col('s')+'</div>';
@@ -751,7 +795,7 @@ function achM(){
         +'<div class="ach-name">'+a.name+'</div>'
         +'<div style="font-size:12px;color:var(--muted);margin-top:3px">'+a.desc+'</div></div>';
     }).join('')+'</div>'
-    +'<button class="btn bs" style="margin-top:16px" onclick="cM()">CHIUDI</button>';
+    +'<button class="btn bs" style="margin-top:16px" '+act('cM')+'>CHIUDI</button>';
 }
 
 // ROADMAP
@@ -771,7 +815,7 @@ function rRoad(){
       +(k<EXCH.length-1?'<div class="rmd '+(done?'done':'')+'" style="flex:1;min-height:50px"></div>':'')
       +'</div>'
       +'<div class="card '+(done?'cg':active?'ca':'')+' tap" style="flex:1;opacity:'+(un?1:.72)+';margin-bottom:4px"'
-      +' onclick="if('+un+'){go(\'learn\');setTimeout(function(){oCh('+ch.id+');},60)}">'
+      +' '+(un?act('goCh',ch.id):'')+'>'
       +'<div class="row-bet mb8"><span style="font-size:22px">'+ch.emoji+'</span>'
       +'<span class="tag '+(done?'tg':active?'to':'tm')+'">'+(done?'PASS':active?'IN CORSO':'BLOCCATO')+'</span></div>'
       +'<div style="font-weight:600;margin-bottom:4px">'+ch.title+'</div>'
@@ -782,13 +826,13 @@ function rRoad(){
   });
   if(XC)h+='<div class="row" style="gap:14px">'
     +'<div class="rm-dot active" style="font-size:16px">🎯</div>'
-    +'<div class="card ca tap" style="flex:1" onclick="go(\'exam\')">'
+    +'<div class="card ca tap" style="flex:1" '+act('go','exam')+'>'
     +'<div class="h3 mb4">Simulazione d\'esame</div>'
     +'<p class="f12 cm">'+EXAM_N+' domande · '+(EXAM_SEC/60)+' min · soglia '+PASS+'%</p></div></div>';
   CH.filter(function(c){return c.extra;}).forEach(function(ch){
     const ld=ch.lessons.filter(function(l){return S.ls.includes(l.id);}).length;
     h+='<div class="stit mt16">'+(XC?'APPROFONDIMENTI (FUORI ESAME)':'APPROFONDIMENTI (FACOLTATIVI)')+'</div>'
-      +'<div class="card tap" onclick="go(\'learn\');setTimeout(function(){oCh('+ch.id+');},60)">'
+      +'<div class="card tap" '+act('goCh',ch.id)+'>'
       +'<div class="row-bet mb8"><span style="font-size:22px">'+ch.emoji+'</span><span class="tag tb">EXTRA</span></div>'
       +'<div style="font-weight:600;margin-bottom:4px">'+ch.title+'</div>'
       +'<div class="f12 cm">'+ld+'/'+ch.lessons.length+' lezioni · non conta per il completamento</div></div>';
@@ -806,7 +850,7 @@ function rLearn(){
     const un=chU(i);
     const ld=ch.lessons.filter(function(l){return S.ls.includes(l.id);}).length;
     h+='<div class="card '+(done?'cg':un?'ca':'')+' tap" style="opacity:'+(un?1:.72)+';margin-bottom:4px"'
-      +' onclick="if('+un+')oCh('+ch.id+')">'
+      +' '+(un?act('oCh',ch.id):'')+'>'
       +'<div class="row mb8"><div style="font-size:34px">'+ch.emoji+'</div>'
       +'<div style="flex:1">'
       +'<div style="font-weight:600;font-size:15px;margin-bottom:4px">'+ch.title+'</div>'
@@ -825,7 +869,7 @@ function oCh(chId){
   const allDone=ch.lessons.every(function(l){return S.ls.includes(l.id);});
   const ld=ch.lessons.filter(function(l){return S.ls.includes(l.id);}).length;
   let h='<div class="fade rd">'
-    +'<button class="btn bs bsm" style="margin-bottom:16px" onclick="rLearn()">← Capitoli</button>'
+    +'<button class="btn bs bsm" style="margin-bottom:16px" '+act('rLearn')+'>← Capitoli</button>'
     +'<div class="card ca tc">'
     +'<div style="font-size:46px;margin-bottom:8px">'+ch.emoji+'</div>'
     +'<div class="h2 mb4">'+ch.title+'</div>'
@@ -833,16 +877,16 @@ function oCh(chId){
     +'<div class="prog" style="margin-top:12px;margin-bottom:4px"><div class="prog-f" style="width:'+Math.round(ld/ch.lessons.length*100)+'%"></div></div>'
     +'<div class="f12 cm">'+ld+'/'+ch.lessons.length+' lezioni · '+ch.xp+' XP</div></div>'
     +'<div class="row" style="gap:8px;flex-wrap:wrap">'
-    +'<button class="btn bo" style="font-size:12px;flex:1;min-width:60px" onclick="oMapM('+chId+')">🗺️ Mappa</button>'
-    +'<button class="btn bs" style="font-size:12px;flex:1;min-width:60px" onclick="oFlash('+chId+')">⚡ Flash</button>'
-    +(ch.cQuiz.length?'<button class="btn '+(allDone?'bg':'bs')+'" style="font-size:12px;flex:1;min-width:60px" onclick="'+(allDone?'oChQ('+chId+')':'toast(\'🔒\',\'Completa prima tutte le lezioni\')') +'">'+( allDone?'📝 Test':'🔒 Test')+'</button>':'')
+    +'<button class="btn bo" style="font-size:12px;flex:1;min-width:60px" '+act('oMapM',chId)+'>🗺️ Mappa</button>'
+    +'<button class="btn bs" style="font-size:12px;flex:1;min-width:60px" '+act('oFlash',chId)+'>⚡ Flash</button>'
+    +(ch.cQuiz.length?'<button class="btn '+(allDone?'bg':'bs')+'" style="font-size:12px;flex:1;min-width:60px" '+(allDone?act('oChQ',chId):act('lockedTest'))+'>'+( allDone?'📝 Test':'🔒 Test')+'</button>':'')
     +'<a href="'+ch.docs+'" target="_blank" class="btn bb" style="font-size:12px;flex:1;min-width:60px">📖 Docs</a></div>'
     +'<div class="stit">LEZIONI</div>';
 
   ch.lessons.forEach(function(ls,i){
     const done=S.ls.includes(ls.id);
     const un=lU(ch,i);
-    h+='<div class="card '+(done?'cg':'')+' tap" style="opacity:'+(un?1:.72)+'" onclick="if('+un+')oLs('+chId+',\''+ls.id+'\')"><div class="row-bet">'
+    h+='<div class="card '+(done?'cg':'')+' tap" style="opacity:'+(un?1:.72)+'" '+(un?act('oLs',chId,ls.id):'')+'><div class="row-bet">'
       +'<div><div class="f12 cm mb4" style="font-family:var(--sans)">'+ls.id+'</div>'
       +'<div style="font-weight:600;font-size:14px;margin-bottom:4px">'+ls.title+'</div>'
       +'<div class="row" style="gap:8px"><span class="tag tm">'+ls.dur+'</span>'+(done?'<span class="tag tg">✓</span>':'')+'</div></div>'
@@ -854,8 +898,8 @@ function oCh(chId){
     +'<div class="stit mb8" style="color:var(--blue)">📄 RIASSUNTO</div>'
     +'<p class="f13" style="color:var(--text2);line-height:1.7">'+ch.summary+'</p>'
     +'<div class="row" style="gap:8px;margin-top:12px">'
-    +'<button class="btn bo" style="font-size:12px" onclick="dlSum('+chId+')">⬇️ Riassunto</button>'
-    +'<button class="btn bs" style="font-size:12px" onclick="dlMap('+chId+')">⬇️ Mappa</button>'
+    +'<button class="btn bo" style="font-size:12px" '+act('dlSum',chId)+'>⬇️ Riassunto</button>'
+    +'<button class="btn bs" style="font-size:12px" '+act('dlMap',chId)+'>⬇️ Mappa</button>'
     +'</div></div></div>';
 
   document.getElementById('s-learn').innerHTML=h;
@@ -874,19 +918,19 @@ function oMapM(chId){
     +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px">'+nodesHTML+'</div>'
     +'<div class="alb mb12">'+ch.summary.substring(0,200)+'...</div>'
     +'<div class="row mb12">'
-    +'<button class="btn bo" onclick="dlMap('+chId+');cM()">⬇️ Scarica Mappa</button>'
-    +'<button class="btn bg" onclick="dlSum('+chId+');cM()">⬇️ Scarica Riassunto</button></div>'
+    +'<button class="btn bo" '+act('dlMapC',chId)+'>⬇️ Scarica Mappa</button>'
+    +'<button class="btn bg" '+act('dlSumC',chId)+'>⬇️ Scarica Riassunto</button></div>'
     +'<a href="'+ch.docs+'" target="_blank" style="display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;text-decoration:none;color:var(--text);margin-bottom:10px">'
     +'<span style="font-size:18px">📘</span>'
     +'<div><div class="f12" style="font-weight:600">Appian Docs</div><div class="f12 cm">docs.appian.com</div></div>'
     +'<span style="color:var(--blue);margin-left:auto">↗</span></a>'
-    +'<button class="btn bs mt12" onclick="cM()">CHIUDI</button>');
+    +'<button class="btn bs mt12" '+act('cM')+'>CHIUDI</button>');
 }
 
 function oChQ(chId){
   const ch=CH.find(function(c){return c.id===chId;});
   document.getElementById('s-learn').innerHTML='<div class="fade rd">'
-    +'<button class="btn bs bsm" style="margin-bottom:16px" onclick="oCh('+chId+')">← '+ch.emoji+' '+ch.title+'</button>'
+    +'<button class="btn bs bsm" style="margin-bottom:16px" '+act('oCh',chId)+'>← '+ch.emoji+' '+ch.title+'</button>'
     +'<div class="h2 mb4">Test Capitolo</div>'
     +'<p class="cm f13 mb16">Soglia 70% · '+ch.cQuiz.length+' domande</p>'
     +'<div id="cq'+chId+'"></div></div>';
@@ -906,7 +950,7 @@ function oLs(chId,lsId){
   const content=CONTENT[lsId]||'<p>Contenuto non disponibile.</p>';
   document.getElementById('s-learn').innerHTML='<div class="fade rd">'
     +'<div class="row-bet mb16">'
-    +'<button class="btn bs bsm" onclick="oCh('+chId+')">← '+ch.emoji+'</button>'
+    +'<button class="btn bs bsm" '+act('oCh',chId)+'>← '+ch.emoji+'</button>'
     +'<span class="tag tm" style="font-family:var(--sans)">'+ls.id+'</span>'
     +'<span class="tag to">+30 XP</span></div>'
     +'<div class="row mb12"><span class="tag to">'+ch.tag+'</span><span class="tag tm">'+ls.dur+'</span></div>'
@@ -916,7 +960,7 @@ function oLs(chId,lsId){
     +'<span style="font-size:18px">📘</span>'
     +'<div><div class="f12" style="font-weight:600">Approfondisci su Appian Docs</div><div class="f12 cm">docs.appian.com</div></div>'
     +'<span style="color:var(--blue);margin-left:auto">↗</span></a>'
-    +'<div class="card cp tap mb16" onclick="go(\'ai\')">'
+    +'<div class="card cp tap mb16" '+act('go','ai')+'>'
     +'<div class="row"><span style="font-size:24px">🤖</span>'
     +'<div><div class="f13" style="font-weight:600">Chiedi all\'AI Tutor</div>'
     +'<div class="f12 cm">Dubbi su questo argomento?</div></div>'
@@ -980,17 +1024,17 @@ function rAI(){
   const sc=document.getElementById('s-ai');
   sc.style.cssText='flex:1;overflow:hidden;display:flex;flex-direction:column;padding:0;gap:0;padding-bottom:60px';
   const keyBtn=AI_KEY
-    ?'<button class="ib ok" onclick="clearAIKey()">✓ AI LIVE</button>'
-    :'<button class="ib acc" onclick="setAIKey()">+ API KEY</button>';
+    ?'<button class="ib ok" '+act('clearAIKey')+'>✓ AI LIVE</button>'
+    :'<button class="ib acc" '+act('setAIKey')+'>+ API KEY</button>';
   sc.innerHTML='<div style="background:var(--bg3);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;gap:8px;flex-shrink:0">'
-    +'<button class="ib" aria-label="Torna alla Home" onclick="go(\'home\')">←</button>'
+    +'<button class="ib" aria-label="Torna alla Home" '+act('go','home')+'>←</button>'
     +'<span style="font-family:var(--sans);font-size:14px;font-weight:700;flex:1">🤖 AI Tutor</span>'
     +keyBtn
-    +'<button class="ib" aria-label="Nuova conversazione" onclick="aiMs=[];renderAIC()">↺</button></div>'
+    +'<button class="ib" aria-label="Nuova conversazione" '+act('aiReset')+'>↺</button></div>'
     +'<div id="aic" style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px"></div>'
     +'<div style="background:var(--bg2);border-top:1px solid var(--border);padding:10px 14px;display:flex;gap:8px;flex-shrink:0">'
     +'<input class="ai-inp" id="ai-inp" placeholder="Chiedimi qualcosa sul percorso..."/>'
-    +'<button class="ai-send" onclick="sAI()">➤</button></div>';
+    +'<button class="ai-send" '+act('sAI')+'>➤</button></div>';
   document.getElementById('ai-inp').addEventListener('keydown',function(e){
     if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sAI();}
   });
@@ -1019,7 +1063,7 @@ function renderAIC(){
     el.innerHTML='<div class="tc" style="padding:24px 16px;color:var(--muted)">'
       +'<div style="font-size:42px;margin-bottom:10px">🤖</div>'
       +'<div class="h3 mb4" style="color:var(--text)">AI Tutor</div>'
-      +'<p class="f12 mb4" style="color:var(--muted)">'+(AI_KEY?'✅ AI Live (Anthropic API)':'📚 Knowledge Base locale · <span style="color:var(--accent);cursor:pointer" onclick="setAIKey()">+ Aggiungi API key</span>')+'</p>'
+      +'<p class="f12 mb4" style="color:var(--muted)">'+(AI_KEY?'✅ AI Live (Anthropic API)':'📚 Knowledge Base locale · <span style="color:var(--accent);cursor:pointer" '+act('setAIKey')+'>+ Aggiungi API key</span>')+'</p>'
       +'<p class="f13 mb16">Chiedimi qualsiasi cosa su '+escH(COURSE.short||COURSE.title)+'!</p>'
       +'<div style="text-align:left">'
       +qs.map(function(q){
@@ -1155,9 +1199,9 @@ function renderEX(){
         return '<div class="sb"><div class="sn">'+v[0]+'</div><div class="sl">'+v[1]+'</div></div>';
       }).join('')+'</div>'
       +'<div class="alb mb16">📋 '+escH(XC.note||(EXAM_N+' domande, '+(EXAM_SEC/60)+' minuti, soglia '+PASS+'%.'))+'</div>'
-      +(UQ.length+CQX.length>0?'<div class="card mb12" style="border-color:color-mix(in srgb,var(--purple) 30%,var(--bg2));background:color-mix(in srgb,var(--purple) 6%,var(--bg2))"><div class="row-bet"><div class="row" style="gap:8px"><span style="font-size:22px">👥</span><div><div class="f13" style="font-weight:600">'+(UQ.length+CQX.length)+' domande dalla community</div><div class="f12 cm">Incluse nella simulazione</div></div></div><button class="btn bs bsm" style="font-size:12px" onclick="go(\'contrib\')">+ AGGIUNGI</button></div></div>':'')
-      +'<button class="btn bp mb8" onclick="stEX()">🚀 INIZIA SIMULAZIONE</button>'
-      +(UQ.length+CQX.length===0?'<div class="alo mb8" style="font-size:12px">👥 Hai sostenuto il vero esame? <span style="color:var(--accent);cursor:pointer;text-decoration:underline" onclick="go(\'contrib\')">Condividi le domande →</span></div>':'')
+      +(UQ.length+CQX.length>0?'<div class="card mb12" style="border-color:color-mix(in srgb,var(--purple) 30%,var(--bg2));background:color-mix(in srgb,var(--purple) 6%,var(--bg2))"><div class="row-bet"><div class="row" style="gap:8px"><span style="font-size:22px">👥</span><div><div class="f13" style="font-weight:600">'+(UQ.length+CQX.length)+' domande dalla community</div><div class="f12 cm">Incluse nella simulazione</div></div></div><button class="btn bs bsm" style="font-size:12px" '+act('go','contrib')+'>+ AGGIUNGI</button></div></div>':'')
+      +'<button class="btn bp mb8" '+act('stEX')+'>🚀 INIZIA SIMULAZIONE</button>'
+      +(UQ.length+CQX.length===0?'<div class="alo mb8" style="font-size:12px">👥 Hai sostenuto il vero esame? <span style="color:var(--accent);cursor:pointer;text-decoration:underline" '+act('go','contrib')+'>Condividi le domande →</span></div>':'')
       +'<div class="card cb mt12"><div class="stit mb8" style="color:var(--blue)">DOMINI DELL\'ESAME</div>'
       +(function(){const qs=examQuotas();return EXCH.map(function(c){
         const n=(qs.find(function(x){return x.d===c.dom;})||{n:0}).n;
@@ -1172,7 +1216,7 @@ function renderEX(){
     let opts='';
     q.opts.forEach(function(o,i){
       const oTxt=isCom?escH(o):o;
-      opts+='<button class="qopt '+(EX.ans[EX.cur]===i?'sel':'')+'" onclick="exP('+i+')">'
+      opts+='<button class="qopt '+(EX.ans[EX.cur]===i?'sel':'')+'" '+act('exP',i)+'>'
         +'<span class="qkey">'+K[i]+'</span>'+oTxt+'</button>';
     });
     const qTxt=isCom?escH(q.q):q.q;
@@ -1185,10 +1229,10 @@ function renderEX(){
       +(isCom?'<div class="row mb8" style="gap:6px"><span class="ctag">👥 COMMUNITY</span><span class="f11 cm">Proposta dalla community</span></div>':'')
       +'<p class="qtext">'+qTxt+'</p>'+opts
       +'<div class="row" style="margin-top:16px;gap:8px">'
-      +(EX.cur>0?'<button class="btn bs" onclick="exN(-1)">← Prec</button>':'')
+      +(EX.cur>0?'<button class="btn bs" '+act('exN',-1)+'>← Prec</button>':'')
       +(EX.cur<EX.qs.length-1
-        ?'<button class="btn bp" onclick="exN(1)">Succ →</button>'
-        :'<button class="btn bg" onclick="subEX()">✓ CONSEGNA</button>')
+        ?'<button class="btn bp" '+act('exN',1)+'>Succ →</button>'
+        :'<button class="btn bg" '+act('subEX')+'>✓ CONSEGNA</button>')
       +'</div></div>';
   } else {
     const c=EX.qs.filter(function(q,i){return EX.ans[i]===q.ans;}).length;
@@ -1241,9 +1285,9 @@ function renderEX(){
       +wrongHTML
       +(wrong.length>0?'<div class="alo mb12" style="font-size:12px">💡 Ripassate gli argomenti sbagliati su LEARN o chiedi all\'AI Tutor!</div>':'')
       +(comInExam>0?'<div class="card mb12" style="border-color:color-mix(in srgb,var(--purple) 30%,var(--bg2));background:color-mix(in srgb,var(--purple) 6%,var(--bg2))"><div class="row" style="gap:8px"><span style="font-size:18px">👥</span><div><div class="f13" style="font-weight:600;margin-bottom:2px">'+comInExam+' domande dalla community</div><div class="f12 cm">Aggiungi anche tu le domande che ricordi dal vero esame!</div></div></div>'
-        +'<button class="btn bs bsm" style="margin-top:10px;font-size:12px" onclick="go(\'contrib\')">✏️ SHARE</button></div>':'')
-      +'<button class="btn bp mb8" onclick="EX.ph=\'intro\';renderEX()">🔄 NUOVO TENTATIVO</button>'
-      +'<button class="btn bb" onclick="go(\'ai\')">🤖 CHIEDI ALL\'AI TUTOR</button>'
+        +'<button class="btn bs bsm" style="margin-top:10px;font-size:12px" '+act('go','contrib')+'>✏️ SHARE</button></div>':'')
+      +'<button class="btn bp mb8" '+act('exIntro')+'>🔄 NUOVO TENTATIVO</button>'
+      +'<button class="btn bb" '+act('go','ai')+'>🤖 CHIEDI ALL\'AI TUTOR</button>'
       +'</div>';
   }
 }
@@ -1262,7 +1306,7 @@ function oFlash(chId){
   FC.cards=shuf(all).map(shQ);FC.idx=0;FC.flipped=false;
   document.getElementById('s-learn').innerHTML='<div class="fade">'
     +'<div class="row-bet mb16">'
-    +'<button class="btn bs bsm" onclick="oCh('+chId+')">← '+ch.emoji+' '+ch.title+'</button>'
+    +'<button class="btn bs bsm" '+act('oCh',chId)+'>← '+ch.emoji+' '+ch.title+'</button>'
     +'<span class="tag tp">⚡ FLASHCARD</span>'
     +'<span class="tag tm" id="fc-cnt">1/'+FC.cards.length+'</span></div>'
     +'<div id="fc-wrap"></div></div>';
@@ -1275,14 +1319,14 @@ function renderFlash(){
   document.getElementById('fc-cnt').textContent=(FC.idx+1)+'/'+FC.cards.length;
   if(!FC.flipped){
     w.innerHTML='<div class="fade">'
-      +'<div class="card ca tap" onclick="FC.flipped=true;renderFlash()" style="min-height:180px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:var(--accent-soft)">'
+      +'<div class="card ca tap" '+act('fcFlip')+' style="min-height:180px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:var(--accent-soft)">'
       +'<div style="font-size:34px;margin-bottom:12px">❓</div>'
       +'<div class="f14" style="font-weight:600;line-height:1.5;padding:0 8px">'+card.q+'</div>'
       +'<div class="f11 cm mt12">Tocca per vedere la risposta</div></div>'
       +'<div class="row" style="gap:8px;margin-top:12px">'
-      +(FC.idx>0?'<button class="btn bs" style="flex:1" onclick="FC.idx--;FC.flipped=false;renderFlash()">← Prec</button>':'')
-      +'<button class="btn bs" style="flex:1" onclick="FC.flipped=true;renderFlash()">👁️ Mostra</button>'
-      +(FC.idx<FC.cards.length-1?'<button class="btn bp" style="flex:1" onclick="FC.idx++;FC.flipped=false;renderFlash()">Prossima →</button>':'')
+      +(FC.idx>0?'<button class="btn bs" style="flex:1" '+act('fcMove',-1)+'>← Prec</button>':'')
+      +'<button class="btn bs" style="flex:1" '+act('fcFlip')+'>👁️ Mostra</button>'
+      +(FC.idx<FC.cards.length-1?'<button class="btn bp" style="flex:1" '+act('fcMove',1)+'>Prossima →</button>':'')
       +'</div></div>';
   } else {
     const K=['A','B','C','D'];
@@ -1301,10 +1345,10 @@ function renderFlash(){
       +'<div class="alg mt8 f12">✓ Risposta corretta: <strong>'+card.opts[card.ans]+'</strong></div>'
       +'</div>'
       +'<div class="row" style="gap:8px;margin-top:12px">'
-      +(FC.idx>0?'<button class="btn bs" style="flex:1" onclick="FC.idx--;FC.flipped=false;renderFlash()">← Prec</button>':'')
+      +(FC.idx>0?'<button class="btn bs" style="flex:1" '+act('fcMove',-1)+'>← Prec</button>':'')
       +(FC.idx<FC.cards.length-1
-        ?'<button class="btn bp" style="flex:1" onclick="FC.idx++;FC.flipped=false;renderFlash()">Prossima →</button>'
-        :'<button class="btn bg" style="flex:1" onclick="toast(\'🎉\',\'Flashcard completate! Vai al Test Capitolo.\',\'var(--green)\');oCh(FC.chId)">✓ FINE! Vai al Test</button>')
+        ?'<button class="btn bp" style="flex:1" '+act('fcMove',1)+'>Prossima →</button>'
+        :'<button class="btn bg" style="flex:1" '+act('fcDone')+'>✓ FINE! Vai al Test</button>')
       +'</div></div>';
   }
 }
@@ -1327,8 +1371,8 @@ function rContrib(){
     +'<div class="sb"><div class="sn" style="color:var(--blue)">'+totalBank+'</div><div class="sl">IN BANCA</div></div>'
     +'</div>'
     +'<div class="row" style="gap:8px;margin-bottom:16px">'
-    +'<button class="btn '+(CQView==='form'?'bp':'bs')+'" style="flex:1;font-size:11px" onclick="CQView=\'form\';rContrib()">✏️ AGGIUNGI</button>'
-    +'<button class="btn '+(CQView==='list'?'bp':'bs')+'" style="flex:1;font-size:11px" onclick="CQView=\'list\';rContrib()">📋 ELENCO ('+(UQ.length+CQX.length)+')</button>'
+    +'<button class="btn '+(CQView==='form'?'bp':'bs')+'" style="flex:1;font-size:11px" '+act('cqView','form')+'>✏️ AGGIUNGI</button>'
+    +'<button class="btn '+(CQView==='list'?'bp':'bs')+'" style="flex:1;font-size:11px" '+act('cqView','list')+'>📋 ELENCO ('+(UQ.length+CQX.length)+')</button>'
     +'</div>';
   h+=CQView==='form'?_contribForm():_contribList();
   h+='</div>';
@@ -1353,10 +1397,10 @@ function _contribForm(){
   h+='<div class="stit mt16 mb8">RISPOSTA CORRETTA</div>'
     +'<div class="ans-sel mb16">';
   K.forEach(function(k,i){
-    h+='<button class="ans-btn'+(CQ.ans===i?' sel':'')+'" onclick="cqAns('+i+')">'+k+'</button>';
+    h+='<button class="ans-btn'+(CQ.ans===i?' sel':'')+'" '+act('cqAns',i)+'>'+k+'</button>';
   });
   h+='</div>'
-    +'<button class="btn bp" onclick="submitCQ()">➕ AGGIUNGI DOMANDA</button>'
+    +'<button class="btn bp" '+act('submitCQ')+'>➕ AGGIUNGI DOMANDA</button>'
     +'</div>'
     +'<div class="alb mt12 f12">💡 Le domande inserite vengono mescolate al banco ufficiale ('+EXAM.length+' dom.) durante le simulazioni. Grazie per il contributo! 🙏</div>';
   return h;
@@ -1381,7 +1425,7 @@ function _contribList(){
       +'<div style="font-size:42px;margin-bottom:10px">📭</div>'
       +'<div class="h3 mb8">Nessuna domanda ancora</div>'
       +'<p class="cm f13 mb16">Sii il primo a condividere una domanda!</p>'
-      +'<button class="btn bp" onclick="CQView=\'form\';rContrib()">✏️ AGGIUNGI ORA</button></div>';
+      +'<button class="btn bp" '+act('cqView','form')+'>✏️ AGGIUNGI ORA</button></div>';
   }
   const K=['A','B','C','D'];
   let h='';
@@ -1390,7 +1434,7 @@ function _contribList(){
       +'<div class="row-bet mb10">'
       +'<div class="row" style="gap:6px"><span class="ctag">👥 COMMUNITY</span>'
       +(q.date?'<span class="f11 cm">'+escH(q.date)+'</span>':'')+'</div>'
-      +'<button class="ib del" aria-label="Elimina domanda" onclick="delCQ('+i+')">🗑️</button>'
+      +'<button class="ib del" aria-label="Elimina domanda" '+act('delCQ',i)+'>🗑️</button>'
       +'</div>'
       +'<div class="f13" style="font-weight:600;line-height:1.4;margin-bottom:10px">'+escH(q.q)+'</div>';
     q.opts.forEach(function(o,j){
@@ -1452,6 +1496,23 @@ function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60)
 // PWA — service worker, aggiornamento automatico, installazione
 const APP_VERSION = window.APP_VERSION || 'dev';
 let SW_REG = null, INSTALL_EVT = null;
+// Nuova versione pronta: se corregge una falla di sicurezza (livello più alto di quello di questa pagina) si installa
+// subito, dopo aver salvato i progressi; altrimenti compare l'avviso e decide la persona.
+const APP_SEC = window.APP_SEC || 0;
+function onUpdateReady(){
+  const w=SW_REG&&SW_REG.waiting;if(!w){showUpdateBanner();return;}
+  const ch=new MessageChannel();let done=false;
+  const t=setTimeout(function(){if(!done){done=true;showUpdateBanner();}},3000);
+  ch.port1.onmessage=function(e){
+    if(done)return;done=true;clearTimeout(t);
+    if(e.data&&+e.data.sec>APP_SEC){
+      try{flushProgress();}catch(err){}
+      toast('🔒','Aggiornamento di sicurezza: l\'app si riavvia','var(--blue)');
+      setTimeout(function(){w.postMessage({type:'SKIP_WAITING'});},1200);
+    }else showUpdateBanner();
+  };
+  w.postMessage({type:'INFO'},[ch.port2]);
+}
 function showUpdateBanner(){
   if(document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';
@@ -1469,16 +1530,18 @@ if('serviceWorker' in navigator && location.protocol!=='file:'){
   window.addEventListener('load',function(){
     navigator.serviceWorker.register('sw.js').then(function(reg){
       SW_REG=reg;
-      if(reg.waiting&&navigator.serviceWorker.controller)showUpdateBanner();
+      if(reg.waiting&&navigator.serviceWorker.controller)onUpdateReady();
       reg.addEventListener('updatefound',function(){
         const nw=reg.installing;if(!nw)return;
         nw.addEventListener('statechange',function(){
           // Solo se c'era già una versione attiva: al primo avvio non serve avvisare.
-          if(nw.state==='installed'&&navigator.serviceWorker.controller)showUpdateBanner();
+          if(nw.state==='installed'&&navigator.serviceWorker.controller)onUpdateReady();
         });
       });
       // Controllo periodico per chi tiene l'app aperta a lungo
       setInterval(function(){reg.update().catch(function(){});},60*60*1000);
+      // …e quando si torna sull'app (es. telefono sbloccato dopo ore)
+      document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&navigator.onLine)reg.update().catch(function(){});});
     }).catch(function(e){console.warn('Service worker non registrato',e);});
   });
 }
@@ -1516,13 +1579,13 @@ function courseCard(){
   }
   other.forEach(function(a){
     const c=CATALOG[a.course];
-    h+='<div class="card cb tap" onclick="setCourse(\''+a.course+'\')"><div class="row-bet"><div><div class="stit" style="color:var(--blue)">📌 TI È STATO ASSEGNATO</div>'
+    h+='<div class="card cb tap" '+act('setCourse',a.course)+'><div class="row-bet"><div><div class="stit" style="color:var(--blue)">📌 TI È STATO ASSEGNATO</div>'
       +'<div class="f14 mt4">'+(c.icon||'📘')+' '+escH(c.title)+'</div>'
       +(a.due?'<p class="f12 cm mt4">Entro il '+fmtDue(a.due)+'</p>':'')+'</div><span class="btn bb bsm">APRI</span></div></div>';
   });
   if(COURSE_IDS.length>1)
     h+='<div class="row-bet mb12"><span class="f12 cm">Percorso: <strong style="color:var(--text)">'+escH(COURSE.short||COURSE.title)+'</strong></span>'
-      +'<button class="btn bs bsm" id="course-btn" onclick="oM(coursesM())">📚 PERCORSI ('+COURSE_IDS.length+')</button></div>';
+      +'<button class="btn bs bsm" id="course-btn" '+act('coursesM')+'>📚 PERCORSI ('+COURSE_IDS.length+')</button></div>';
   return h;
 }
 function coursesM(){
@@ -1530,14 +1593,14 @@ function coursesM(){
   return '<div class="h2 mb4">Percorsi</div><p class="f12 cm mb12">Ogni percorso ha i suoi progressi.</p>'
     +COURSE_IDS.map(function(id){
       const c=CATALOG[id],a=asg.find(function(x){return x.course===id;}),pc=coursePct(id);
-      return '<div class="card tap '+(id===CID?'ca':'')+'" data-course="'+id+'" onclick="setCourse(\''+id+'\')">'
+      return '<div class="card tap '+(id===CID?'ca':'')+'" data-course="'+id+'" '+act('setCourse',id)+'>'
         +'<div class="row-bet mb4"><span style="font-weight:600">'+(c.icon||'📘')+' '+escH(c.title)+'</span>'
         +'<span class="tag '+(c.kind==='cert'?'to':'tb')+'">'+(c.kind==='cert'?'CERTIFICAZIONE':'ONBOARDING')+'</span></div>'
         +'<p class="f12 cm mb8">'+escH(c.desc)+'</p>'
         +'<div class="prog"><div class="prog-f" style="width:'+pc+'%"></div></div>'
         +'<div class="row-bet f12 cm mt4"><span>'+pc+'%</span><span>'+(id===CID?'IN USO':a?('📌 ASSEGNATO'+(a.due?' · entro il '+fmtDue(a.due):'')):'')+'</span></div></div>';
     }).join('')
-    +'<button class="btn bs mt12" onclick="cM()">CHIUDI</button>';
+    +'<button class="btn bs mt12" '+act('cM')+'>CHIUDI</button>';
 }
 
 // MICROSOFT 365 — login, sincronizzazione OneDrive, riepilogo per l'admin, domande della community
@@ -1606,10 +1669,11 @@ function buildSummary(){
 }
 async function pullCommunity(){
   const res=await Promise.all([Cloud.readCommunity(CID),Cloud.readModeration(CID).catch(function(){return {hidden:[]};})]);
-  const me=(Cloud.account()||{}).oid,hidden=new Set(res[1].hidden||[]);
+  const me=(Cloud.account()||{}).oid,hidden=new Set(res[1].hidden||[]),blocked=new Set(res[1].blocked||[]);
   const seen=new Set(EXAM.concat(UQ).map(function(q){return normQ(q.q);})),out=[];
   res[0].forEach(function(f){
-    if(f.owner===me||f.bad)return;  // bad = file riscritto da qualcuno che non è il suo autore: si ignora
+    // bad = file riscritto da qualcuno che non è il suo autore, o troppo grande; blocked = autore bloccato dall'admin
+    if(f.owner===me||f.bad||blocked.has(f.owner))return;
     f.qs.forEach(function(q){
       if(!validQ(q))return;
       const id=f.owner+':'+q.id,k=normQ(q.q);
@@ -1675,12 +1739,12 @@ function cloudCardInner(){
   if(!Cloud.signedIn())
     return '<div class="card cb"><div class="h3 mb4">☁️ Salva i progressi su OneDrive</div>'
       +'<p class="f12 cm mb12">Accedi con l\'account aziendale Microsoft 365: ritrovi i progressi su tutti i dispositivi e vedi le domande condivise dai colleghi.</p>'
-      +'<button class="btn bb" id="ms-login" onclick="cloudLogin()">ACCEDI CON MICROSOFT</button></div>';
+      +'<button class="btn bb" id="ms-login" '+act('cloudLogin')+'>ACCEDI CON MICROSOFT</button></div>';
   const a=Cloud.account()||{};
   if(Cloud.expired()||(CLOUD&&CLOUD.err==='expired'))
     return '<div class="card ca"><div class="h3 mb4">☁️ Sessione Microsoft scaduta</div>'
       +'<p class="f12 cm mb12">I progressi restano sul dispositivo. Riconnettiti per sincronizzarli.</p>'
-      +'<button class="btn bp" id="ms-login" onclick="cloudLogin()">RICONNETTI</button></div>';
+      +'<button class="btn bp" id="ms-login" '+act('cloudLogin')+'>RICONNETTI</button></div>';
   let st;
   if(CLOUD&&CLOUD.busy)st='🔄 Sincronizzazione in corso…';
   else if(CLOUD&&CLOUD.err==='offline')st='📴 Offline: i progressi restano sul dispositivo e si sincronizzano appena torna la rete';
@@ -1689,9 +1753,9 @@ function cloudCardInner(){
   else st='In attesa di sincronizzazione';
   return '<div class="card cb"><div class="row-bet mb8"><div><div class="h3">☁️ '+escH(a.name||a.upn||'Account Microsoft')+'</div>'
     +'<div class="f11 cm">'+escH(a.upn||'')+'</div></div>'
-    +'<button class="btn bs bsm" onclick="cloudLogout()">ESCI</button></div>'
+    +'<button class="btn bs bsm" '+act('cloudLogout')+'>ESCI</button></div>'
     +'<p class="f12 mb8" id="sync-st">'+st+'</p>'
-    +'<button class="btn bb bsm" id="sync-now" onclick="cloudSync(true)">SINCRONIZZA ORA</button>'
+    +'<button class="btn bb bsm" id="sync-now" '+act('syncNow')+'>SINCRONIZZA ORA</button>'
     +'<p class="f11 cm mt8">Progressi, tempo di studio ed errori sono visibili all\'amministratore del percorso.</p></div>';
 }
 function cloudLogin(){
@@ -1701,9 +1765,9 @@ function cloudLogin(){
 function cloudLogout(){
   oM('<div class="h2 mb4">Esci dall\'account</div>'
     +'<p class="f13 cm mb12">I progressi già sincronizzati restano su OneDrive.</p>'
-    +'<button class="btn bs mb8" id="out-keep" onclick="cM();cloudLogoutKeep()">ESCI</button>'
+    +'<button class="btn bs mb8" id="out-keep" '+act('logoutKeep')+'>ESCI</button>'
     +'<p class="f12 cm mb12">Sul tuo dispositivo: i progressi restano anche qui.</p>'
-    +'<button class="btn bp mb8" id="out-wipe" onclick="cloudLogoutWipe()">ESCI E CANCELLA DA QUESTO DISPOSITIVO</button>'
+    +'<button class="btn bp mb8" id="out-wipe" '+act('cloudLogoutWipe')+'>ESCI E CANCELLA DA QUESTO DISPOSITIVO</button>'
     +'<p class="f12 cm">Su un PC condiviso: salva i progressi su OneDrive, li toglie da questo browser e chiude anche la sessione Microsoft.</p>');
 }
 function cloudLogoutKeep(){
