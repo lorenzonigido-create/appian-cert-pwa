@@ -1,0 +1,5 @@
+[
+{"id":"f","icon":"🎯","name":"PRIMA LEZIONE","desc":"Completa la prima lezione","fn":"s.ls.length>=1"},
+{"id":"all","icon":"🏁","name":"ALLINEATO","desc":"Tutte le lezioni completate","fn":"exDone()===totL()"},
+{"id":"s3","icon":"🔥","name":"STREAK 3","desc":"3 giorni consecutivi","fn":"s.streak>=3"}
+]

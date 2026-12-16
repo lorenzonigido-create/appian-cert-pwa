@@ -1,0 +1,14 @@
+{
+ "id": "onboarding-alfa",
+ "order": 20,
+ "kind": "onboarding",
+ "icon": "🧭",
+ "title": "Onboarding Progetto Alfa (esempio)",
+ "short": "Progetto Alfa",
+ "desc": "Percorso di esempio, visibile solo in modalità demo: come si entra in un progetto Appian del team (persone, ambienti, regole e rilasci).",
+ "roadmapIntro": "Percorso di esempio per la demo: due capitoli per allinearsi sul Progetto Alfa prima di iniziare a sviluppare.",
+ "ai": {
+  "system": "Sei un tutor per l'onboarding sul Progetto Alfa (progetto di esempio della demo). Rispondi in italiano, in modo conciso, usando solo le informazioni del percorso. Se non sai qualcosa, dillo.",
+  "suggestions": ["Che prefisso usano gli oggetti del progetto?", "Come funziona un rilascio in test?"]
+ }
+}

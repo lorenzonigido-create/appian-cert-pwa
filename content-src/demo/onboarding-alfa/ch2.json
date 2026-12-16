@@ -1,0 +1,38 @@
+{
+ "id": 2,
+ "emoji": "🛠️",
+ "title": "Ambienti, regole e rilasci",
+ "tag": "Capitolo 2",
+ "xp": 80,
+ "docs": "https://docs.appian.com/suite/help/26.10/",
+ "summary": "Si sviluppa solo in sviluppo; test e produzione ricevono pacchetti rilasciati dal Tech Lead. Tutti gli oggetti usano il prefisso ALF e i nomi seguono le convenzioni del team. Ogni modifica passa da una revisione prima del rilascio.",
+ "map": {"c": "COME LAVORIAMO", "n": ["Ambienti", "Nomi degli oggetti", "Revisione", "Rilascio"]},
+ "lessons": [
+  {
+   "id": "2.1",
+   "title": "Ambienti e nomi degli oggetti",
+   "dur": "6 min",
+   "docs": "https://docs.appian.com/suite/help/26.10/",
+   "html": "<h4>Tre ambienti</h4><ul><li><strong>Sviluppo</strong>: l'unico in cui si modificano gli oggetti</li><li><strong>Test</strong>: collaudo con il cliente</li><li><strong>Produzione</strong>: usato dagli utenti finali</li></ul><h4>Prefisso e nomi</h4><p>Tutti gli oggetti dell'applicazione iniziano con il prefisso <code>ALF</code>, seguito dal tipo e da un nome chiaro, per esempio <code>ALF_RichiestaRimborso</code> per il record type e <code>ALF_getRichiesteAperte</code> per una expression rule. Il prefisso evita conflitti con le altre applicazioni dello stesso ambiente.</p>",
+   "quiz": [
+    {"q": "In quale ambiente si modificano gli oggetti?", "opts": ["Sviluppo", "Test", "Produzione", "In tutti e tre"], "ans": 0},
+    {"q": "Perché tutti gli oggetti usano il prefisso ALF?", "opts": ["Per evitare conflitti con le altre applicazioni", "Perché Appian lo impone", "Per renderli più veloci", "Per nasconderli agli utenti"], "ans": 0}
+   ]
+  },
+  {
+   "id": "2.2",
+   "title": "Revisione e rilascio",
+   "dur": "6 min",
+   "docs": "https://docs.appian.com/suite/help/26.10/",
+   "html": "<h4>Prima del rilascio</h4><p>Ogni storia completata passa da una <strong>revisione</strong> di un collega: nomi, sicurezza degli oggetti, test delle expression rule.</p><h4>Come si rilascia</h4><p>Le modifiche vanno in test e produzione con un <strong>pacchetto</strong> dell'applicazione, preparato e distribuito dal Tech Lead. Nessuno modifica a mano gli oggetti in test o in produzione.</p>",
+   "quiz": [
+    {"q": "Come arrivano le modifiche in test e produzione?", "opts": ["Con un pacchetto distribuito dal Tech Lead", "Modificando a mano gli oggetti", "Copiando il database", "Inviando i file per email"], "ans": 0},
+    {"q": "Cosa succede a una storia completata prima del rilascio?", "opts": ["Passa dalla revisione di un collega", "Va subito in produzione", "Viene cancellata", "Si aspetta la fine dell'anno"], "ans": 0}
+   ]
+  }
+ ],
+ "cQuiz": [
+  {"q": "Quale nome segue le regole del Progetto Alfa?", "opts": ["ALF_getRichiesteAperte", "getRichieste", "test123", "NuovaRegola"], "ans": 0},
+  {"q": "Si può correggere un errore direttamente in produzione?", "opts": ["No: si corregge in sviluppo e si rilascia un pacchetto", "Sì, se è urgente", "Sì, ma solo di venerdì", "Solo il Product Owner"], "ans": 0}
+ ]
+}

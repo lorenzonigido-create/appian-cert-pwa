@@ -1,14 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#35F1CF"/><stop offset="1" stop-color="#7AF7E0"/>
-    </linearGradient>
-  </defs>
+  <!-- icona dell'app: la "K" del logo Key Partner (brand/kp-mark.svg) bianca su blu #2A327C -->
   <rect width="512" height="512" fill="#2A327C"/>
-  <!-- percorso: tre tappe collegate che salgono -->
-  <path d="M136 368 L256 248 L376 152" fill="none" stroke="url(#g)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 46"/>
-  <circle cx="136" cy="368" r="34" fill="#1F2766" stroke="url(#g)" stroke-width="14"/>
-  <circle cx="256" cy="248" r="34" fill="#1F2766" stroke="url(#g)" stroke-width="14"/>
-  <circle cx="376" cy="152" r="44" fill="url(#g)"/>
-  <path d="M356 152 l14 14 l26 -28" fill="none" stroke="#2A327C" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(131 133) scale(4.9)" fill="#FFFFFF"><path d="m22.71,25L50.54,1.37c.54-.48.22-1.37-.51-1.37h-14.6c-.16,0-.35.06-.48.16L13.58,16.94c-.19.16-.29.38-.29.61V1.02c0-.58-.45-1.02-1.02-1.02H1.02C.45,0,0,.45,0,1.020v47.95c0,.58.45,1.02,1.02,1.02h11.26c.57,0,1.02-.45,1.020-1.02v-16.5c0,.19.1.38.25.51l21.44,16.85s.25.13.41.13h14.95c.6,0,.89-.77.41-1.18l-28.08-23.82.03.03Z"/></g>
+  <rect x="131" y="402" width="250" height="14" rx="7" fill="#35F1CF"/>
 </svg>

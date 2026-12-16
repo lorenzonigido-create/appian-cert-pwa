@@ -17,6 +17,30 @@ PWA mobile-first con percorsi di studio: oggi la certificazione **Appian Certifi
 
 ---
 
+## Prova in modalità demo (senza Microsoft 365)
+
+Per provare o presentare tutta l'app, compresa **KP Academy Admin**, prima di collegare il tenant:
+
+**Windows, senza installare nulla**
+1. Scarica la cartella dell'app (su GitHub: **Code → Download ZIP**) ed estraila.
+2. Doppio click su **`avvia-demo.bat`**. Se Windows mostra "PC protetto", scegli *Ulteriori informazioni → Esegui comunque*.
+3. Si apre il browser su `http://localhost:3456/` in modalità demo. Lascia aperta la finestra nera finché usi l'app.
+
+**Con Node.js o Python** (`npm start` o `python -m http.server 3456`): apri `http://localhost:3456/?demo`.
+
+In demo:
+- "Accedi con Microsoft" apre una scelta tra 6 persone fittizie; **Giulia Rossi** è l'amministratrice.
+- OneDrive e SharePoint sono simulati nel browser: progressi, riepiloghi per l'admin, domande condivise,
+  moderazione, gruppi e assegnazioni funzionano come con il tenant, con dati di esempio già pronti.
+- La fascia gialla in alto permette di passare dall'app all'Admin, cambiare persona, **ricominciare** (dati di esempio
+  ricreati da capo) o uscire dalla demo (`?demo=0`).
+- Nessuna richiesta parte verso Microsoft: la demo mostra le funzioni, non prova il collegamento reale al tenant.
+
+`?demo` funziona solo da questo PC (localhost). Per una demo pubblicata online serve `demo: true` in `config.js`
+(da non usare nella versione per gli sviluppatori).
+
+---
+
 ## Avvio in locale
 
 ### Opzione 1 — Apertura diretta (solo anteprima)

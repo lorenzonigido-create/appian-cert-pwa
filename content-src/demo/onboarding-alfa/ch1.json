@@ -1,0 +1,38 @@
+{
+ "id": 1,
+ "emoji": "🏁",
+ "title": "Il progetto e il team",
+ "tag": "Capitolo 1",
+ "xp": 60,
+ "docs": "https://docs.appian.com/suite/help/26.10/",
+ "summary": "Il Progetto Alfa digitalizza la gestione delle richieste di rimborso di un cliente assicurativo (esempio). Referente funzionale: Product Owner; referente tecnico: Tech Lead. Le domande tecniche passano dal canale del team, le decisioni dal Tech Lead.",
+ "map": {"c": "PROGETTO ALFA", "n": ["Obiettivi", "Persone", "Canali", "Cerimonie"]},
+ "lessons": [
+  {
+   "id": "1.1",
+   "title": "Obiettivi del progetto",
+   "dur": "5 min",
+   "docs": "https://docs.appian.com/suite/help/26.10/",
+   "html": "<h4>Cosa costruiamo</h4><p>Il <strong>Progetto Alfa</strong> (progetto di esempio per la demo) è un'applicazione Appian per gestire le <strong>richieste di rimborso</strong> di un cliente assicurativo: apertura della richiesta, verifica dei documenti, approvazione e pagamento.</p><h4>Obiettivi del primo rilascio</h4><ul><li>Ridurre i tempi di lavorazione di una richiesta</li><li>Dare ai responsabili una vista in tempo reale delle pratiche aperte</li><li>Tracciare ogni decisione (chi, quando, perché)</li></ul>",
+   "quiz": [
+    {"q": "Di cosa si occupa l'applicazione del Progetto Alfa?", "opts": ["Gestione delle richieste di rimborso", "Gestione del personale", "Contabilità generale", "Prenotazione di sale riunioni"], "ans": 0},
+    {"q": "Quale di questi è un obiettivo del primo rilascio?", "opts": ["Tracciare ogni decisione presa su una pratica", "Sostituire l'ERP del cliente", "Creare un'app mobile nativa", "Migrare la posta elettronica"], "ans": 0}
+   ]
+  },
+  {
+   "id": "1.2",
+   "title": "Persone e canali",
+   "dur": "5 min",
+   "docs": "https://docs.appian.com/suite/help/26.10/",
+   "html": "<h4>Chi fa cosa</h4><ul><li><strong>Product Owner</strong>: priorità e requisiti funzionali</li><li><strong>Tech Lead</strong>: scelte tecniche, revisione del codice, rilasci</li><li><strong>Sviluppatori</strong>: storie dello sprint, test, documentazione</li></ul><h4>Dove chiedere</h4><p>Le domande tecniche si fanno nel canale del team, così le risposte restano a tutti. Le decisioni che cambiano l'architettura passano sempre dal Tech Lead.</p>",
+   "quiz": [
+    {"q": "Chi decide una modifica all'architettura?", "opts": ["Il Tech Lead", "Il primo sviluppatore libero", "Il cliente finale", "Nessuno: si procede"], "ans": 0},
+    {"q": "Perché le domande tecniche si fanno nel canale del team?", "opts": ["Così le risposte restano a tutti", "Perché la posta è vietata", "Per avere risposte anonime", "Per evitare il Tech Lead"], "ans": 0}
+   ]
+  }
+ ],
+ "cQuiz": [
+  {"q": "Chi stabilisce le priorità dei requisiti funzionali?", "opts": ["Il Product Owner", "Il Tech Lead", "Lo sviluppatore", "L'amministratore di Appian"], "ans": 0},
+  {"q": "Che cosa deve permettere l'app ai responsabili?", "opts": ["Vedere in tempo reale le pratiche aperte", "Modificare i process model", "Scrivere codice", "Esportare il database"], "ans": 0}
+ ]
+}

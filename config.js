@@ -7,6 +7,11 @@ window.APPIANPATH_CONFIG = {
   // anche il nome scritto in manifest.webmanifest e admin/manifest.webmanifest.
   appName: 'KP Academy',
 
+  // MODALITÀ DEMO: true = login con persone fittizie e Microsoft 365 simulato nel browser, con dati di esempio
+  // (anche KP Academy Admin). Serve solo per provare o presentare l'app: con true non si collega al tenant.
+  // Sul proprio PC non serve cambiarlo: basta aprire l'app con ?demo nell'indirizzo (vedi avvia-demo.bat).
+  demo: false,
+
   // Entra ID → Registrazioni app → KP Academy → Panoramica
   clientId: '',            // "ID applicazione (client)", es. '11111111-2222-3333-4444-555555555555'
   tenantId: '',            // "ID della directory (tenant)" oppure il dominio, es. 'azienda.onmicrosoft.com'
