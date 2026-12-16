@@ -12,7 +12,7 @@ PWA mobile-first con percorsi di studio: oggi la certificazione **Appian Certifi
 - 👥 **Tab SHARE** — aggiungi domande che ricordi dall'esame reale
 - 🤖 **AI Tutor** — knowledge base locale offline + API Anthropic opzionale
 - ☁️ **Microsoft 365** (opzionale) — login aziendale, progressi sincronizzati su OneDrive tra più dispositivi, domande condivise tra colleghi su SharePoint
-- 🛠️ **KP Academy Admin** (`/admin/`) — app separata per l'amministratore: progressi, tempo di studio, errori frequenti, simulazioni, moderazione delle domande, export CSV
+- 🛠️ **Sezione Admin** nella stessa app, visibile solo agli amministratori (ruolo `Admin` in Entra ID): progressi, tempo di studio, errori frequenti, simulazioni, moderazione delle domande, percorsi e assegnazioni, export CSV. Il suo codice (`admin.js`) si scarica solo quando un amministratore la apre
 - 📱 **Installabile** come PWA su Android/Desktop (e iOS da "Aggiungi a Home"), funziona offline, si aggiorna da sola
 
 ---
@@ -98,7 +98,8 @@ manifest.webmanifest   # Manifest PWA (nome, colori, icone)
 icons/                 # Icone 192/512, maskable e apple-touch (da tools/make_icons.js)
 config.js              # Configurazione Microsoft 365 (unico file da compilare per il vostro tenant)
 cloud.js               # Login Microsoft (PKCE) e Microsoft Graph: OneDrive, SharePoint
-admin/                 # KP Academy Admin, app separata per l'amministratore
+admin.js               # Sezione Admin (scaricata solo dagli amministratori)
+admin/                 # Vecchio indirizzo della app Admin separata: porta a index.html#admin
 appian-cert-pwa.html   # Reindirizza a index.html (vecchio indirizzo)
 content-src/courses/   # Un percorso per cartella (capitoli, domande, traguardi); _modello-onboarding = modello
 tools/                 # build_content.py, sw.template.js, icon.svg, make_icons.js, mock-m365.js (solo test)
@@ -109,7 +110,7 @@ appian-cert-app.jsx    # Bozza React originale (riferimento)
 
 ## Collegamento a Microsoft 365
 
-Finché `config.js` è vuoto l'app funziona solo in locale. Per attivare login, sincronizzazione e pannello admin servono una registrazione in Entra ID (piattaforma SPA, permessi delegati `Files.ReadWrite` e `Sites.ReadWrite.All` con consenso amministratore), un sito SharePoint con l'elenco `KPAcademy_Utenti` (colonne `Percorso`, `Nome` e `Dati`, permessi "solo elementi propri") e la cartella `KPAcademy/community`. Poi si compila `config.js` e si pubblica.
+Finché `config.js` è vuoto l'app funziona solo in locale. Per attivare login, sincronizzazione e sezione Admin servono una registrazione in Entra ID (piattaforma SPA, permessi delegati `Files.ReadWrite` e `Sites.ReadWrite.All` con consenso amministratore, ruolo dell'app `Admin` assegnato agli amministratori), un sito SharePoint con l'elenco `KPAcademy_Utenti` (colonne `Percorso`, `Nome` e `Dati`, permessi "solo elementi propri") e la cartella `KPAcademy/community`. Poi si compila `config.js` e si pubblica.
 
 ## Pubblicare un aggiornamento
 

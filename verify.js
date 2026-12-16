@@ -466,18 +466,28 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     if (cacheName.length === 1 && cacheName[0] === 'appianpath-test-update') ok('AGGIORNAMENTO: nuova versione attiva, cache vecchia rimossa');
     else ko('AGGIORNAMENTO: cache', JSON.stringify(cacheName));
   }
-  // KP Academy Admin: service worker suo, cache separata, non cancella quella dell'app (e viceversa)
+  // Area Admin dentro l'app: admin.js non è precaricato né scaricato da chi non è amministratore
+  const swTxt = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
+  const pre = await pp.evaluate(async () => { const k = (await caches.keys()).find(x => x.startsWith('appianpath-') && x !== 'appianpath-fonts'); return (await (await caches.open(k)).keys()).map(r => new URL(r.url).pathname); });
+  const admLoaded = await pp.evaluate(() => !!window.ADM || [...document.scripts].some(s => /admin\.js/.test(s.src)) || performance.getEntriesByType('resource').some(r => /admin\.js/.test(r.name)));
+  if (!/admin\.js/.test(swTxt.match(/const ASSETS = (.*);/)[1]) && !pre.some(u => /admin/.test(u)) && !admLoaded && await pp.evaluate(() => document.querySelector('[data-t="admin"]').hidden)) ok('ADMIN: senza accesso da amministratore niente sezione Admin, e il suo codice non viene scaricato');
+  else ko('ADMIN: codice Admin precaricato o scaricato', JSON.stringify({ pre, admLoaded }));
+  // chi aveva installato la vecchia app separata: il suo service worker si disinstalla e cancella la sua cache
+  const oldSw = await pp.evaluate(async () => {
+    await (await caches.open('appianpath-admin-vecchia')).put('x', new Response('x'));
+    await navigator.serviceWorker.register('admin/sw.js', { scope: 'admin/' });
+    for (let i = 0; i < 50; i++) {
+      const regs = await navigator.serviceWorker.getRegistrations(), keys = await caches.keys();
+      if (!regs.some(x => /\/admin\/$/.test(x.scope)) && !keys.some(k => k.startsWith('appianpath-admin-'))) break;
+      await new Promise(z => setTimeout(z, 100));
+    }
+    return { regs: (await navigator.serviceWorker.getRegistrations()).map(x => x.scope), keys: await caches.keys() };
+  });
+  if (!oldSw.regs.some(s => /\/admin\/$/.test(s)) && !oldSw.keys.some(k => k.startsWith('appianpath-admin-'))) ok('ADMIN: il service worker della vecchia app Admin si rimuove da solo con la sua cache');
+  else ko('ADMIN: vecchio service worker', JSON.stringify(oldSw));
   await pp.goto(BASE + 'admin/', { waitUntil: 'networkidle' });
-  const adm = await pp.evaluate(async () => { const r = await navigator.serviceWorker.ready; return { scope: r.scope, keys: await caches.keys() }; });
-  if (/\/admin\/$/.test(adm.scope) && adm.keys.some(k => k.startsWith('appianpath-admin-')) && adm.keys.includes('appianpath-test-update')) ok('ADMIN: app installabile separata (service worker e cache propri)');
-  else ko('ADMIN: service worker', JSON.stringify(adm));
-  const amf = await pp.evaluate(async () => (await (await fetch('manifest.webmanifest')).json()));
-  if (amf.name === 'KP Academy Admin' && amf.scope === './' && amf.display === 'standalone') ok('ADMIN: manifest "KP Academy Admin"'); else ko('ADMIN: manifest', JSON.stringify(amf));
-  await pctx.setOffline(true);
-  await pp.reload({ waitUntil: 'domcontentloaded' });
-  await pp.waitForTimeout(500);
-  if (await pp.evaluate(() => typeof A !== 'undefined' && document.getElementById('main').innerText.length > 20)) ok('ADMIN: si apre offline'); else ko('ADMIN: offline');
-  await pctx.setOffline(false);
+  const red = await pp.evaluate(() => location.pathname + location.hash);
+  if (/\/index\.html#admin$/.test(red)) ok('ADMIN: il vecchio indirizzo admin/ porta all\'app'); else ko('ADMIN: indirizzo admin/', red);
   if (perr.length === 0) ok('PWA: nessun errore JS'); else ko('PWA: errori JS', perr.join(' | '));
   if (v1 === fs.readFileSync(path.join(__dirname, 'content.js'), 'utf8').match(/APP_VERSION = '([^']+)'/)[1]) ok('VERSIONE: ' + v1);
   await pctx.close();
@@ -628,63 +638,69 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     t(mock.st.items.filter(i => i.createdBy === 'oid-luca').length === 1 && mock.st.items.length === 2, 'un elemento SharePoint per utente');
 
     // h) KP Academy Admin
-    const a1 = await d1.p.goto(BASE + 'admin/', { waitUntil: 'networkidle' });
-    t((await html(d1.p, '#main')).includes('non è tra gli amministratori'), 'admin: un account non amministratore non vede i dati');
+    await d1.p.goto(BASE, { waitUntil: 'networkidle' });
+    t(await d1.p.evaluate(() => document.querySelector('[data-t="admin"]').hidden && !window.ADM && ![...document.scripts].some(s => /admin\.js/.test(s.src))), 'admin: chi non è amministratore non vede la sezione Admin e non ne scarica il codice');
+    await d1.p.evaluate(() => go('admin'));
+    t((await html(d1.p, '#s-admin')).includes('solo agli amministratori') && !(await d1.p.evaluate(() => !!window.ADM)), 'admin: aprendo la sezione a mano compare solo "Sezione riservata"');
+    await d1.p.evaluate(() => go('home'));
     const ad = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 900 } });
     await mock.attach(ad);
     const ap = await ad.newPage();
     ap.on('pageerror', e => mErr.push('admin: ' + e.message));
-    await ap.goto(BASE + 'admin/', { waitUntil: 'networkidle' });
+    await ap.goto(BASE, { waitUntil: 'networkidle' });
     mock.st.user = ADMIN;
     await Promise.all([ap.waitForURL(/[?&]code=/, { timeout: 15000 }), ap.click('#ms-login')]);
     await ap.waitForLoadState('networkidle');
-    await ap.waitForFunction(() => typeof A !== 'undefined' && A.loaded, null, { timeout: 15000 });
-    const ov = await html(ap, '#main');
-    t(/Persone/.test(ov) && (await ap.$$('.tile')).length >= 5 && (await ap.$$('.cols .slot')).length === 14 && (await ap.$$('.hb')).length === 7, 'admin: panoramica con indicatori e grafici (14 giorni, 7 domini)');
+    t(await ap.evaluate(() => !document.querySelector('[data-t="admin"]').hidden && !window.ADM), 'admin: voce "Admin" nel menu dell\'amministratore (codice scaricato solo quando la apre)');
+    await ap.click('[data-t="admin"]');
+    await ap.waitForFunction(() => window.ADM && ADM.A.loaded, null, { timeout: 15000 });
+    const ov = await html(ap, '#adm-main');
+    t(/Persone/.test(ov) && (await ap.$$('#s-admin .tile')).length >= 5 && (await ap.$$('.cols .slot')).length === 14 && (await ap.$$('#s-admin .ahb')).length === 7, 'admin: panoramica con indicatori e grafici (14 giorni, 7 domini)');
     await ss(ap, '08-admin-panoramica');
-    t(await ap.evaluate(() => getComputedStyle(document.querySelector('header')).backgroundColor === 'rgb(42, 50, 124)' && getComputedStyle(document.body).fontFamily.includes('Plus Jakarta Sans')), 'admin: tema Keypartner e font caricati');
-    await ap.evaluate(() => goV('users'));
+    t(await ap.evaluate(() => { const b = document.querySelector('#adm-main .btn'), hb = document.querySelector('#s-admin .ahb');
+      return b.getBoundingClientRect().width < 300 && getComputedStyle(hb).display === 'grid' && getComputedStyle(document.body).fontFamily.includes('Plus Jakarta Sans') && document.querySelector('[data-t="admin"]').classList.contains('on'); }), 'admin: area Admin dentro l\'app, con il suo stile e la voce di menu attiva');
+    await ap.evaluate(() => ADM.goV('users'));
     const rows = await ap.$$eval('#users tbody tr', trs => trs.map(tr => tr.innerText));
-    t(rows.length === 2 && rows.some(r => r.includes('Anna Rossi') && r.includes('2/27')) && rows.some(r => r.includes('Luca Bianchi')), 'admin: elenco utenti con lezioni completate', JSON.stringify(rows));
-    await ap.evaluate(() => openUser('anna@contoso.com'));
-    const det = await html(ap, '#main');
+    t(rows.length === 3 && rows.some(r => r.includes('Anna Rossi') && r.includes('2/27')) && rows.some(r => r.includes('Luca Bianchi')) && rows.some(r => r.includes('admin@contoso.com')), 'admin: elenco utenti con lezioni completate (anche l\'amministratore, che studia dalla stessa app)', JSON.stringify(rows));
+    await ap.evaluate(() => ADM.openUser('anna@contoso.com'));
+    const det = await html(ap, '#adm-main');
     t(det.includes('Anna Rossi') && /test non superato/.test(det) && /Domande sbagliate più spesso/.test(det) && !/Domanda non più presente/.test(det), 'admin: dettaglio utente con lezioni, date ed errori ricondotti al testo della domanda');
     await ss(ap, '09-admin-utente');
-    await ap.evaluate(() => goV('errors'));
-    t((await ap.$$('#main tbody tr')).length === 1, 'admin: errori frequenti aggregati');
-    await ap.evaluate(() => goV('community'));
-    t((await ap.$$('#main img')).length === 0 && (await html(ap, '#main')).includes('Domanda di Marco'), 'admin: domande community mostrate come testo');
+    await ap.evaluate(() => ADM.goV('errors'));
+    t((await ap.$$('#adm-main tbody tr')).length === 1, 'admin: errori frequenti aggregati');
+    await ap.evaluate(() => ADM.goV('community'));
+    t((await ap.$$('#adm-main img')).length === 0 && (await html(ap, '#adm-main')).includes('Domanda di Marco'), 'admin: domande community mostrate come testo');
     await ap.click('button[data-qid="oid-marco:m1"]');
-    await ap.waitForFunction(() => (A.mod.hidden || []).includes('oid-marco:m1'));
+    await ap.waitForFunction(() => (ADM.A.mod.hidden || []).includes('oid-marco:m1'));
     const mod = mock.file('site', 'KPAcademy/community/acd/_moderazione.json');
     t(mod && mod.hidden.includes('oid-marco:m1') && mod.by === 'admin@contoso.com', 'admin: domanda nascosta salvata in moderazione.json');
-    const csv = await Promise.all([ap.waitForEvent('download'), ap.evaluate(() => { goV('users'); exportCsv(); })]).then(([dl]) => dl.path()).then(p => fs.readFileSync(p, 'utf8')).catch(e => '');
-    t(csv.includes('Anna Rossi') && csv.split('\r\n').length === 3, 'admin: esportazione CSV');
+    const csv = await Promise.all([ap.waitForEvent('download'), ap.evaluate(() => { ADM.goV('users'); ADM.exportCsv(); })]).then(([dl]) => dl.path()).then(p => fs.readFileSync(p, 'utf8')).catch(e => '');
+    t(csv.includes('Anna Rossi') && csv.split('\r\n').length === 4, 'admin: esportazione CSV');
     await d1.p.goto(BASE, { waitUntil: 'networkidle' });
     await synced(d1.p); await syncNow(d1.p);
     t(!(await d1.p.evaluate(() => CQX.some(q => q.id === 'oid-marco:m1'))), 'domanda nascosta dall\'admin non più usata nell\'app');
 
     // i) PIÙ PERCORSI: gruppi, assegnazioni con scadenza, percorso senza esame, dati separati
-    await ap.evaluate(() => goV('courses'));
-    t((await ap.$$('#main table')).length >= 1 && (await html(ap, '#main')).includes('Onboarding Progetto X'), 'admin: elenco dei percorsi del catalogo');
+    await ap.evaluate(() => ADM.goV('courses'));
+    t((await ap.$$('#adm-main table')).length >= 1 && (await html(ap, '#adm-main')).includes('Onboarding Progetto X'), 'admin: elenco dei percorsi del catalogo');
     await ap.fill('#gr-name', 'Team Progetto X');
     await ap.fill('#gr-members', 'anna@contoso.com');
     await ap.click('#gr-add');
-    await ap.waitForFunction(() => A.asg.groups.length === 1);
-    const gid = await ap.evaluate(() => A.asg.groups[0].id);
+    await ap.waitForFunction(() => ADM.A.asg.groups.length === 1);
+    const gid = await ap.evaluate(() => ADM.A.asg.groups[0].id);
     await ap.selectOption('#as-course', 'onb-test');
     await ap.selectOption('#as-to', 'group:' + gid);
     await ap.fill('#as-due', '2026-01-15');
     await ap.click('#as-add');
-    await ap.waitForFunction(() => A.asg.assignments.length === 1);
+    await ap.waitForFunction(() => ADM.A.asg.assignments.length === 1);
     await ap.selectOption('#as-course', 'onb-test');
     await ap.selectOption('#as-to', 'user');
     await ap.fill('#as-user', 'luca@contoso.com');
     await ap.click('#as-add');
-    await ap.waitForFunction(() => A.asg.assignments.length === 2);
+    await ap.waitForFunction(() => ADM.A.asg.assignments.length === 2);
     const asgDoc = mock.file('site', 'KPAcademy/assegnazioni.json');
     t(asgDoc && asgDoc.groups[0].members[0] === 'anna@contoso.com' && asgDoc.assignments.length === 2 && asgDoc.assignments[0].due === '2026-01-15', 'admin: gruppo e assegnazioni salvati in assegnazioni.json');
-    await ap.evaluate(() => { setCourseA('onb-test'); goV('users'); });
+    await ap.evaluate(() => { ADM.setCourseA('onb-test'); ADM.goV('users'); });
     const urows = await ap.$$eval('#users tbody tr', trs => trs.map(tr => tr.innerText.replace(/\s+/g, ' ')));
     t(urows.length === 2 && urows.every(r => /non iniziato/.test(r)) && urows.some(r => /Anna Rossi/.test(r) && /in ritardo/.test(r)) && urows.some(r => /luca@contoso\.com/.test(r)),
       'admin: chi ha il percorso assegnato compare anche se non ha iniziato, con scadenza e ritardo', JSON.stringify(urows));
@@ -711,11 +727,24 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     await Promise.all([d1.p.waitForNavigation({ waitUntil: 'networkidle' }), d1.p.click('[data-course="acd"]')]);
     const back = await d1.p.evaluate(() => ({ cid: CID, ls: S.ls.slice().sort().join(), exam: getComputedStyle(document.querySelector('[data-t="exam"]')).display }));
     t(back.cid === 'acd' && back.ls === acdBefore && back.exam !== 'none', 'app: tornando al percorso d\'esame i progressi sono quelli di prima', JSON.stringify(back));
-    await ap.evaluate(() => load());
-    await ap.waitForFunction(() => !A.loading);
-    const annaOnb = await ap.evaluate(() => { const r = A.rows.find(x => x.upn === 'anna@contoso.com'); return r ? metrics(r) : null; });
+    await ap.evaluate(() => ADM.load());
+    await ap.waitForFunction(() => !ADM.A.loading);
+    const annaOnb = await ap.evaluate(() => { const r = ADM.A.rows.find(x => x.upn === 'anna@contoso.com'); return r ? ADM.metrics(r) : null; });
     t(annaOnb && !annaOnb.pending && annaOnb.prg === 50 && annaOnb.late, 'admin: avanzamento sul percorso di onboarding (50%) e ritardo sulla scadenza', JSON.stringify(annaOnb));
     await ss(ap, '10-admin-percorsi');
+
+    // j) ruolo "Admin" dell'app in Entra ID (claim roles del token), senza essere nella voce admins di config.js
+    const MARIA = { oid: 'oid-maria', name: 'Maria Verdi', upn: 'maria@contoso.com' };
+    mock.st.roles[MARIA.oid] = ['Admin']; mock.st.admins.add(MARIA.oid);  // nel tenant: ruolo assegnato + permesso di lettura sull'elenco
+    const d3 = await device();
+    await loginAs(d3.p, MARIA);
+    t(await d3.p.evaluate(() => Cloud.account().roles.includes('Admin') && !Cloud.cfg.admins.includes('maria@contoso.com') && !document.querySelector('[data-t="admin"]').hidden), 'ruolo Admin di Entra ID: voce "Admin" visibile senza la voce admins di config.js');
+    await d3.p.click('[data-t="admin"]');
+    await d3.p.waitForFunction(() => window.ADM && ADM.A.loaded, null, { timeout: 15000 });
+    const mob3 = await d3.p.evaluate(() => ({ rows: ADM.A.rows.length, over: document.documentElement.scrollWidth > innerWidth, nav: [...document.querySelectorAll('.nb')].filter(b => getComputedStyle(b).display !== 'none').every(b => b.getBoundingClientRect().right <= innerWidth + 1) }));
+    t(mob3.rows >= 2 && !mob3.over && mob3.nav, 'ruolo Admin: dati di tutti caricati; su telefono la barra con la voce in più resta dentro lo schermo', JSON.stringify(mob3));
+    await ss(d3.p, '10b-admin-telefono');
+    await d3.c.close();
 
     t(mErr.length === 0, 'nessun errore JS (app e admin)', mErr.join(' | '));
     await Promise.all([d1.c.close(), d2.c.close(), ad.close()]);
@@ -788,30 +817,31 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     const mob = await p.evaluate(() => { const n = document.querySelector('.nav').getBoundingClientRect(); return { bottom: Math.round(innerHeight - n.bottom), w: Math.round(n.width), h: Math.round(n.height) }; });
     t(mob.bottom === 0 && mob.w === 390 && mob.h < 90, 'mobile: barra di navigazione in basso come prima', JSON.stringify(mob));
     await p.evaluate(() => setCourse('acd')).catch(() => {}); await p.waitForLoadState('networkidle');
-    // KP Academy Admin nello stesso browser: Sara non è admin, Giulia sì
+    // Sezione Admin nella stessa app: Sara non è admin, Giulia sì
     await p.setViewportSize({ width: 1280, height: 900 });
-    await p.goto(BASE + 'admin/', { waitUntil: 'networkidle' });
-    t((await p.evaluate(() => document.getElementById('main').innerText)).includes('non è tra gli amministratori') && !!(await p.$('#demo-who')), 'Admin: chi non è amministratore non vede i dati, e può cambiare persona');
+    await p.waitForFunction(() => document.querySelector('[data-t="admin"]') && typeof CLOUD !== 'undefined' && CLOUD && CLOUD.last > 0 && !CLOUD.busy, null, { timeout: 15000 });
+    t(await p.evaluate(() => document.querySelector('[data-t="admin"]').hidden && !window.ADM) && !!(await p.$('#demo-who')), 'Admin: chi non è amministratore non vede la sezione Admin, e può cambiare persona');
     await p.click('#demo-who');
     await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.click('[data-oid="demo-giulia"]')]);
-    await p.waitForFunction(() => A.loaded && !A.loading, null, { timeout: 15000 });
+    await p.click('[data-t="admin"]');
+    await p.waitForFunction(() => window.ADM && ADM.A.loaded && !ADM.A.loading, null, { timeout: 15000 });
     const adm = await p.evaluate(() => {
-      const ms = A.rows.map(metrics), by = n => ms.find(x => x.name.startsWith(n) || x.upn.startsWith(n));
-      const er = {}; A.rows.forEach(r => Object.keys((r.data || {}).er || {}).forEach(k => { er[k] = 1; }));
+      const ms = ADM.A.rows.map(ADM.metrics), by = n => ms.find(x => x.name.startsWith(n) || x.upn.startsWith(n));
+      const er = {}; ADM.A.rows.forEach(r => Object.keys((r.data || {}).er || {}).forEach(k => { er[k] = 1; }));
       const keys = Object.keys(er);
-      return { n: ms.length, luca: by('Luca'), davide: by('davide'), marco: by('Marco'), elena: by('Elena'), mapped: keys.filter(k => QMAP[k] || CQMAP[k]).length, keys: keys.length,
-        com: A.community.reduce((a, f) => a + f.qs.length, 0), hidden: A.mod.hidden.length, groups: A.asg.groups.length };
+      return { n: ms.length, giulia: !!by('Giulia'), luca: by('Luca'), davide: by('davide'), marco: by('Marco'), elena: by('Elena'), mapped: keys.filter(k => ADM.QMAP[k] || ADM.CQMAP[k]).length, keys: keys.length,
+        com: ADM.A.community.reduce((a, f) => a + f.qs.length, 0), hidden: ADM.A.mod.hidden.length, groups: ADM.A.asg.groups.length };
     });
-    t(adm.n === 5 && adm.davide.pending && adm.luca.late && adm.marco.ep && adm.elena.prg === 100, 'Admin: 5 persone di esempio (una non iniziata, una in ritardo, simulazioni superate, percorso completato)', JSON.stringify(adm));
+    t(adm.n === 6 && adm.giulia && adm.davide.pending && adm.luca.late && adm.marco.ep && adm.elena.prg === 100, 'Admin: 5 persone di esempio (una non iniziata, una in ritardo, simulazioni superate, percorso completato) più Giulia, che studia dalla stessa app', JSON.stringify(adm));
     t(adm.keys > 10 && adm.mapped === adm.keys, 'Admin: errori di esempio collegati alle domande vere del percorso', adm.mapped + '/' + adm.keys);
     t(adm.com === 6 && adm.hidden === 1 && adm.groups === 1, 'Admin: domande community da moderare (una già nascosta) e un gruppo', JSON.stringify(adm));
-    const onb = await p.evaluate(() => { setCourseA('onboarding-alfa'); const ms = A.rows.map(metrics); const r = { opts: document.querySelectorAll('#course-sel option').length, n: ms.length, prg: ms.map(x => x.prg).sort().join() }; setCourseA('acd'); return r; });
+    const onb = await p.evaluate(() => { ADM.setCourseA('onboarding-alfa'); const ms = ADM.A.rows.map(ADM.metrics); const r = { opts: document.querySelectorAll('#course-sel option').length, n: ms.length, prg: ms.map(x => x.prg).sort().join() }; ADM.setCourseA('acd'); return r; });
     t(onb.opts === 2 && onb.n >= 2 && /100/.test(onb.prg), 'Admin: anche il percorso di onboarding di esempio, con i suoi progressi', JSON.stringify(onb));
     await ss(p, '13-demo-admin');
     // moderazione e assegnazione salvate nel SharePoint simulato
-    await p.evaluate(() => toggleHide('demo-sara:hdemo1'));
+    await p.evaluate(() => ADM.toggleHide('demo-sara:hdemo1'));
     await p.waitForFunction(() => KPDemo.db().files.site['KPAcademy/community/acd/_moderazione.json'].hidden.includes('demo-sara:hdemo1'));
-    await p.evaluate(() => goV('courses'));
+    await p.evaluate(() => ADM.goV('courses'));
     await p.selectOption('#as-to', 'user'); await p.fill('#as-user', 'elena.galli@keypartner.example');
     await p.click('#as-add');
     await p.waitForFunction(() => KPDemo.db().files.site['KPAcademy/assegnazioni.json'].assignments.length === 4);
@@ -821,8 +851,8 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
       await p.setViewportSize({ width: w, height: h });
       const over = [];
       for (const v of ['overview', 'users', 'errors', 'community', 'courses', 'user']) {
-        await p.evaluate(v => { if (v === 'user') openUser('marco.bianchi@keypartner.example'); else goV(v); }, v);
-        const bad = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll('main table')].some(t => { const box = (t.closest('.wide') || t.closest('.card')).getBoundingClientRect(), r = t.getBoundingClientRect(); return !t.closest('.wide') && r.right > box.right + 1; })
+        await p.evaluate(v => { if (v === 'user') ADM.openUser('marco.bianchi@keypartner.example'); else ADM.goV(v); }, v);
+        const bad = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll('#s-admin table')].some(t => { const box = (t.closest('.wide') || t.closest('.card')).getBoundingClientRect(), r = t.getBoundingClientRect(); return !t.closest('.wide') && r.right > box.right + 1; })
           || (document.querySelector('#users') && document.querySelector('#users').closest('.wide').scrollWidth > document.querySelector('#users').closest('.wide').clientWidth + 1));
         if (bad) over.push(w + ':' + v);
       }
@@ -832,7 +862,7 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     // Ricomincia: dati di esempio ricreati, accesso e progressi locali cancellati
     await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.click('#demo-reset')]);
     const rs = await p.evaluate(() => ({ signed: Cloud.signedIn(), asg: KPDemo.db().files.site['KPAcademy/assegnazioni.json'].assignments.length, v9: localStorage.getItem('apc_v9'), theme: localStorage.getItem('apc_theme') }));
-    t(!rs.signed && rs.asg === 3 && rs.v9 === null, '"Ricomincia la demo" ripristina i dati di esempio', JSON.stringify(rs));
+    t(!rs.signed && rs.asg === 3 && (rs.v9 === null || (JSON.parse(rs.v9).ls.length === 0 && JSON.parse(rs.v9).xp === 0)), '"Ricomincia la demo" ripristina i dati di esempio', JSON.stringify(rs));
     await p.goto(BASE + '?demo=0', { waitUntil: 'networkidle' });
     t(await p.evaluate(() => window.KP_DEMO === false && !document.getElementById('demo-bar') && !document.getElementById('cloud-card')), '?demo=0 spegne la demo: l\'app torna solo locale');
     t(msReq.length === 0, 'nessuna richiesta a Microsoft', msReq.slice(0, 3).join(' '));
