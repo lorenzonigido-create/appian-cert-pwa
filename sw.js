@@ -1,7 +1,7 @@
 /* KP Academy service worker — generato da tools/build_content.py, non modificare sw.js a mano.
    Ogni rilascio cambia VERSION: il browser vede un sw.js diverso, installa la nuova versione
    e l'app mostra l'avviso "Nuova versione disponibile". */
-const VERSION = '2026.12.16-6676f276';
+const VERSION = '2026.12.16-748006b6';
 const PREFIX = 'appianpath-';
 const CACHE = PREFIX + VERSION;
 const FONT_CACHE = 'appianpath-fonts';

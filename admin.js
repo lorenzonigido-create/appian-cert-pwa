@@ -362,24 +362,28 @@ function vCourses(){
     :'<p class="muted f12">Nessuna assegnazione.</p>';
   h+='</div>';
   // gruppi
+  const EG=A.editG?G.find(function(g){return g.id===A.editG;}):null;
+  // testo del modulo: quello appena scritto (se il salvataggio non è riuscito), altrimenti il gruppo in modifica
+  const GD=A.gDraft||(EG?{n:EG.name,m:(EG.members||[]).join('\n')}:{n:'',m:''});A.gDraft=null;
   h+='<div class="card"><h2>Gruppi</h2><p class="sub">Per assegnare un percorso a più persone insieme (es. il team di un progetto).</p>'
     +'<div class="grform" style="display:grid;grid-template-columns:200px 1fr auto;gap:8px;align-items:start;margin-bottom:12px">'
-    +'<input type="search" id="gr-name" placeholder="Nome del gruppo">'
-    +'<textarea id="gr-members" rows="2" placeholder="Indirizzi, separati da virgola o a capo"></textarea>'
-    +'<button class="btn bp" id="gr-add" onclick="ADM.saveGroup()">Salva gruppo</button></div>';
+    +'<input type="search" id="gr-name" placeholder="Nome del gruppo" value="'+escH(GD.n)+'">'
+    +'<textarea id="gr-members" rows="2" placeholder="Indirizzi, separati da virgola o a capo">'+escH(GD.m)+'</textarea>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn bp" id="gr-add" onclick="ADM.saveGroup()">'+(EG?'Salva modifiche':'Salva gruppo')+'</button>'
+    +(EG?'<button class="btn" id="gr-cancel" onclick="ADM.editGroup(null)">Annulla</button>':'')+'</div></div>';
   h+=G.length?'<div class="wide"><table><tbody>'+G.map(function(g){return '<tr><td><strong>'+escH(g.name)+'</strong></td><td class="f12">'+(g.members||[]).map(function(m){return escH(known[m]||m);}).join(', ')+'</td>'
       +'<td><button class="btn sm" data-id="'+escH(g.id)+'" onclick="ADM.editGroup(this.getAttribute(\'data-id\'))">Modifica</button> <button class="btn sm" data-id="'+escH(g.id)+'" onclick="ADM.delGroup(this.getAttribute(\'data-id\'))">Elimina</button></td></tr>';}).join('')+'</tbody></table></div>'
     :'<p class="muted f12">Nessun gruppo.</p>';
   return h+'</div>';
 }
 // Ogni modifica rilegge il file, applica il cambiamento e lo riscrive (due admin non si cancellano a vicenda le modifiche)
-async function mutateAsg(fn){
+async function mutateAsg(fn,onOk){
   try{
     const doc=await Cloud.readAssignments();
     fn(doc);
     doc.v=1;doc.updated=new Date().toISOString();doc.by=(Cloud.account()||{}).upn;
     await Cloud.writeAssignments(doc);
-    A.asg=doc;A.err='';selectRows();
+    A.asg=doc;A.err='';selectRows();if(onOk)onOk();
   }catch(e){A.err='Modifica non salvata: '+(e.message||e);}
   render();
 }
@@ -393,19 +397,34 @@ function addAssign(){
   else t={type:'group',id:to.slice(6)};
   mutateAsg(function(doc){doc.assignments.push({id:newId(),course:course,to:t,due:due,at:new Date().toISOString(),by:(Cloud.account()||{}).upn});});
 }
-function delAssign(id){mutateAsg(function(doc){doc.assignments=doc.assignments.filter(function(a){return a.id!==id;});});}
+function delAssign(id){
+  const a=A.asg.assignments.find(function(x){return x.id===id;});if(!a)return;
+  const who=a.to&&a.to.type==='all'?'tutti':a.to&&a.to.type==='group'?'il gruppo "'+((A.asg.groups.find(function(g){return g.id===a.to.id;})||{}).name||'?')+'"':(a.to||{}).id;
+  if(!confirm('Togliere "'+(CAT[a.course]?CAT[a.course].title:a.course)+'" a '+who+'?\n\nI progressi già fatti restano salvati e il percorso resta disponibile nell\'app; sparisce solo l\'assegnazione (con la scadenza).'))return;
+  mutateAsg(function(doc){doc.assignments=doc.assignments.filter(function(a){return a.id!==id;});});}
 function saveGroup(){
-  const name=document.getElementById('gr-name').value.trim();
-  const members=document.getElementById('gr-members').value.split(/[\s,;]+/).map(function(x){return x.trim().toLowerCase();}).filter(Boolean);
+  const name=document.getElementById('gr-name').value.trim(),mText=document.getElementById('gr-members').value;
+  A.gDraft={n:name,m:mText};
+  const members=mText.split(/[\s,;]+/).map(function(x){return x.trim().toLowerCase();}).filter(Boolean);
   const bad=members.filter(function(m){return !EMAIL.test(m);});
   if(!name||!members.length||bad.length){A.err=!name?'Manca il nome del gruppo':bad.length?'Indirizzi non validi: '+bad.join(', '):'Aggiungi almeno un indirizzo';render();return;}
+  const editId=A.editG;
+  const clash=A.asg.groups.find(function(x){return x.name.toLowerCase()===name.toLowerCase()&&x.id!==editId;});
+  if(clash&&editId){A.err='Esiste già un gruppo "'+clash.name+'"';render();return;}
   mutateAsg(function(doc){
-    const g=doc.groups.find(function(x){return x.name.toLowerCase()===name.toLowerCase();});
-    if(g)g.members=Array.from(new Set(members));else doc.groups.push({id:newId(),name:name,members:Array.from(new Set(members))});
-  });
+    // In modifica si aggiorna lo stesso gruppo (anche se cambia nome: le sue assegnazioni restano);
+    // da nuovo, un nome già usato aggiorna quel gruppo invece di crearne un doppione.
+    const g=editId?doc.groups.find(function(x){return x.id===editId;}):doc.groups.find(function(x){return x.name.toLowerCase()===name.toLowerCase();});
+    if(g){g.name=name;g.members=Array.from(new Set(members));}else doc.groups.push({id:newId(),name:name,members:Array.from(new Set(members))});
+  },function(){A.editG=null;A.gDraft=null;});
 }
-function editGroup(id){const g=A.asg.groups.find(function(x){return x.id===id;});if(!g)return;document.getElementById('gr-name').value=g.name;document.getElementById('gr-members').value=(g.members||[]).join('\n');}
-function delGroup(id){mutateAsg(function(doc){doc.groups=doc.groups.filter(function(g){return g.id!==id;});doc.assignments=doc.assignments.filter(function(a){return !(a.to&&a.to.type==='group'&&a.to.id===id);});});}
+function editGroup(id){A.editG=id&&A.asg.groups.some(function(x){return x.id===id;})?id:null;render();const el=document.getElementById('gr-name');if(el&&A.editG)el.focus();}
+function delGroup(id){
+  const g=A.asg.groups.find(function(x){return x.id===id;});if(!g)return;
+  const n=A.asg.assignments.filter(function(a){return a.to&&a.to.type==='group'&&a.to.id===id;}).length;
+  if(!confirm('Eliminare il gruppo "'+g.name+'"?'+(n?'\n\nSi tolgono anche le sue '+(n===1?'assegnazione':n+' assegnazioni')+' (i membri tengono i progressi; chi ha il percorso assegnato anche in altro modo lo conserva).':'')))return;
+  if(A.editG===id)A.editG=null;
+  mutateAsg(function(doc){doc.groups=doc.groups.filter(function(g){return g.id!==id;});doc.assignments=doc.assignments.filter(function(a){return !(a.to&&a.to.type==='group'&&a.to.id===id);});});}
 // Mostra l'area Admin nella schermata #s-admin dell'app (la prima volta carica i dati da SharePoint)
 function show(sc){
   if(!document.getElementById('adm-main'))sc.innerHTML='<div class="adm fade"><div class="adm-bar" id="adm-nav"></div><div id="adm-main"></div></div>';

@@ -647,6 +647,7 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     await mock.attach(ad);
     const ap = await ad.newPage();
     ap.on('pageerror', e => mErr.push('admin: ' + e.message));
+    ap.on('dialog', d => d.accept());  // conferme di "Rimuovi" ed "Elimina"
     await ap.goto(BASE, { waitUntil: 'networkidle' });
     mock.st.user = ADMIN;
     await Promise.all([ap.waitForURL(/[?&]code=/, { timeout: 15000 }), ap.click('#ms-login')]);
@@ -732,6 +733,36 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     const annaOnb = await ap.evaluate(() => { const r = ADM.A.rows.find(x => x.upn === 'anna@contoso.com'); return r ? ADM.metrics(r) : null; });
     t(annaOnb && !annaOnb.pending && annaOnb.prg === 50 && annaOnb.late, 'admin: avanzamento sul percorso di onboarding (50%) e ritardo sulla scadenza', JSON.stringify(annaOnb));
     await ss(ap, '10-admin-percorsi');
+
+    // i2) MODIFICA E RIMOZIONE: gruppo rinominato (stesso gruppo), assegnazione tolta, gruppo eliminato
+    await ap.evaluate(() => ADM.goV('courses'));
+    await ap.evaluate(gid => ADM.editGroup(gid), gid);
+    t((await ap.inputValue('#gr-name')) === 'Team Progetto X' && /anna@contoso\.com/.test(await ap.inputValue('#gr-members')) && (await ap.textContent('#gr-add')) === 'Salva modifiche', 'admin: "Modifica" carica il gruppo nel modulo');
+    await ap.fill('#gr-name', 'Team X rinominato');
+    await ap.click('#gr-add');
+    await ap.waitForFunction(() => ADM.A.asg.groups[0].name === 'Team X rinominato');
+    const ren = mock.file('site', 'KPAcademy/assegnazioni.json');
+    t(ren.groups.length === 1 && ren.groups[0].id === gid && ren.assignments.some(a => a.to.type === 'group' && a.to.id === gid) && (await ap.textContent('#gr-add')) === 'Salva gruppo',
+      'admin: rinominare un gruppo non crea un doppione e le sue assegnazioni restano', JSON.stringify(ren.groups));
+    const lucaAsg = await ap.evaluate(() => ADM.A.asg.assignments.find(a => a.to.type === 'user').id);
+    await ap.evaluate(id => ADM.delAssign(id), lucaAsg);
+    await ap.waitForFunction(() => ADM.A.asg.assignments.length === 1);
+    await ap.evaluate(() => { ADM.setCourseA('onb-test'); ADM.goV('users'); });
+    const afterDel = await ap.evaluate(() => ADM.A.rows.map(r => r.upn + (r.pending ? ':pending' : '') + ':' + (r.due || '')));
+    t(afterDel.length === 1 && /^anna@contoso\.com:2026-01-15$/.test(afterDel[0]), 'admin: tolta l\'assegnazione, chi non aveva iniziato sparisce dall\'elenco del percorso', JSON.stringify(afterDel));
+    await ap.evaluate(() => ADM.goV('courses'));
+    await ap.evaluate(gid => ADM.delGroup(gid), gid);
+    await ap.waitForFunction(() => ADM.A.asg.groups.length === 0 && ADM.A.asg.assignments.length === 0);
+    await ap.evaluate(() => ADM.goV('users'));
+    const afterGrp = await ap.evaluate(() => ADM.A.rows.map(r => ({ upn: r.upn, pending: !!r.pending, due: r.due, prg: ADM.metrics(r).prg })));
+    t(afterGrp.length === 1 && afterGrp[0].upn === 'anna@contoso.com' && !afterGrp[0].pending && afterGrp[0].due === null && afterGrp[0].prg === 50,
+      'admin: eliminato il gruppo, chi aveva iniziato resta con i suoi progressi ma senza scadenza', JSON.stringify(afterGrp));
+    await syncNow(d1.p);
+    await d1.p.evaluate(() => go('home'));
+    const annaAfter = await d1.p.evaluate(() => ({ asg: myAssign().map(a => a.course), inCatalog: COURSE_IDS.includes('onb-test'), pct: coursePct('onb-test'), home: document.querySelector('#s-home').innerText }));
+    t(annaAfter.asg.length === 0 && annaAfter.inCatalog && annaAfter.pct === 50 && !/TI È STATO ASSEGNATO/.test(annaAfter.home) && mock.file('me:oid-anna', 'KPAcademy/progressi/onb-test.json').s.ls.join() === '1.1',
+      'app: senza assegnazione il percorso resta disponibile, con i progressi intatti (OneDrive compreso), senza avviso né scadenza', JSON.stringify(annaAfter.asg) + ' ' + annaAfter.pct);
+    await ap.evaluate(() => ADM.setCourseA('acd'));
 
     // j) ruolo "Admin" dell'app in Entra ID (claim roles del token), senza essere nella voce admins di config.js
     const MARIA = { oid: 'oid-maria', name: 'Maria Verdi', upn: 'maria@contoso.com' };
