@@ -361,7 +361,7 @@
         save(d); return null;
       });
     },
-    readModeration: function (course) { return later(function () { need(); var j = drive(db(), 'site')[modPath(course)]; return { hidden: j && Array.isArray(j.hidden) ? clone(j.hidden) : [], blocked: j && Array.isArray(j.blocked) ? clone(j.blocked) : [], updated: j && j.updated, by: j && j.by }; }); },
+    readModeration: function (course) { return later(function () { need(); var j = drive(db(), 'site')[modPath(course)]; return { hidden: j && Array.isArray(j.hidden) ? clone(j.hidden) : [], blocked: j && Array.isArray(j.blocked) ? clone(j.blocked) : [], approved: j && Array.isArray(j.approved) ? clone(j.approved) : [], updated: j && j.updated, by: j && j.by }; }); },
     writeModeration: function (course, obj) {
       return later(function () { need(); if (!isAdmin()) throw err('accessDenied', 'Solo l\'amministratore può moderare', 403); var d = db(); drive(d, 'site')[modPath(course)] = clone(obj); save(d); return null; });
     },

@@ -6,7 +6,7 @@
 <!-- Content Security Policy: l'app carica codice solo da sé stessa e parla solo con Microsoft (login, Graph,
      SharePoint) e con l'API di Anthropic (Tutor AI). Se un testo malevolo riuscisse a eseguire codice, non
      potrebbe comunque inviare dati altrove. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-URn1s4cXO46o435DWYoUSNBvnUKEhJT9mpyP2UC/6yw=' 'sha256-1uL1EataXWr7VQo7efm3On/XZ8n31tUfN2ZxUsWrdX8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://login.microsoftonline.com https://graph.microsoft.com https://*.sharepoint.com https://api.anthropic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-URn1s4cXO46o435DWYoUSNBvnUKEhJT9mpyP2UC/6yw=' 'sha256-ATaCg8VHIHjHitYOs703bBclZFmsLeKgO0fXDNJSXGQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://login.microsoftonline.com https://graph.microsoft.com https://*.sharepoint.com https://api.anthropic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'"/>
 <meta name="referrer" content="no-referrer"/>
 <meta name="theme-color" content="#2A327C"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -462,14 +462,24 @@ function toast(icon,msg,col){
 // ACHIEVEMENTS
 function chkACH(){
   ACHS_DEF.forEach(function(a){
-    if(!S.earned.includes(a.id)&&evalFn(a.fn)){
+    if(!S.earned.includes(a.id)&&achOk(a.rule)){
       S.earned.push(a.id);saveS();
       setTimeout(function(){toast(a.icon,'Traguardo: '+a.name,'var(--accent)');},400);
     }
   });
 }
-function evalFn(fn){
-  try{return Function('s','return '+fn)(S);}catch(e){return false;}
+// Regole dei traguardi già tradotte da build_content.py (niente eval: la CSP rigorosa lo vieta).
+function achOk(r){
+  if(!r)return false;
+  switch(r.k){
+    case 'n':return (r.f==='ls'?S.ls.length:(+S[r.f]||0))>=r.min;
+    case 'ch':return S.ch.includes(r.id);
+    case 'ep':return !!S.ep;
+    case 'lessons':return totL()>0&&exDone()>=Math.ceil(totL()*r.frac);
+    case 'examCh':return EXCH.every(function(c){return S.ch.includes(c.id);});
+    case 'extra':return CH.filter(function(c){return c.extra;}).every(function(c){return c.lessons.every(function(l){return S.ls.includes(l.id);});});
+  }
+  return false;
 }
 
 // PROMEMORIA (su questo dispositivo). Spento finché la persona non lo attiva dalla Home, dove sceglie anche l'ora.
@@ -880,7 +890,7 @@ function oCh(chId){
     +'<button class="btn bo" style="font-size:12px;flex:1;min-width:60px" '+act('oMapM',chId)+'>🗺️ Mappa</button>'
     +'<button class="btn bs" style="font-size:12px;flex:1;min-width:60px" '+act('oFlash',chId)+'>⚡ Flash</button>'
     +(ch.cQuiz.length?'<button class="btn '+(allDone?'bg':'bs')+'" style="font-size:12px;flex:1;min-width:60px" '+(allDone?act('oChQ',chId):act('lockedTest'))+'>'+( allDone?'📝 Test':'🔒 Test')+'</button>':'')
-    +'<a href="'+ch.docs+'" target="_blank" class="btn bb" style="font-size:12px;flex:1;min-width:60px">📖 Docs</a></div>'
+    +'<a href="'+ch.docs+'" target="_blank" rel="noopener noreferrer" class="btn bb" style="font-size:12px;flex:1;min-width:60px">📖 Docs</a></div>'
     +'<div class="stit">LEZIONI</div>';
 
   ch.lessons.forEach(function(ls,i){
@@ -920,7 +930,7 @@ function oMapM(chId){
     +'<div class="row mb12">'
     +'<button class="btn bo" '+act('dlMapC',chId)+'>⬇️ Scarica Mappa</button>'
     +'<button class="btn bg" '+act('dlSumC',chId)+'>⬇️ Scarica Riassunto</button></div>'
-    +'<a href="'+ch.docs+'" target="_blank" style="display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;text-decoration:none;color:var(--text);margin-bottom:10px">'
+    +'<a href="'+ch.docs+'" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;text-decoration:none;color:var(--text);margin-bottom:10px">'
     +'<span style="font-size:18px">📘</span>'
     +'<div><div class="f12" style="font-weight:600">Appian Docs</div><div class="f12 cm">docs.appian.com</div></div>'
     +'<span style="color:var(--blue);margin-left:auto">↗</span></a>'
@@ -956,7 +966,7 @@ function oLs(chId,lsId){
     +'<div class="row mb12"><span class="tag to">'+ch.tag+'</span><span class="tag tm">'+ls.dur+'</span></div>'
     +'<div class="h2 mb16">'+ls.title+'</div>'
     +'<div class="lb mb16">'+content+'</div>'
-    +'<a href="'+ls.docs+'" target="_blank" style="display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;text-decoration:none;color:var(--text);margin-bottom:10px;transition:border-color .2s">'
+    +'<a href="'+ls.docs+'" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;text-decoration:none;color:var(--text);margin-bottom:10px;transition:border-color .2s">'
     +'<span style="font-size:18px">📘</span>'
     +'<div><div class="f12" style="font-weight:600">Approfondisci su Appian Docs</div><div class="f12 cm">docs.appian.com</div></div>'
     +'<span style="color:var(--blue);margin-left:auto">↗</span></a>'
@@ -1670,6 +1680,8 @@ function buildSummary(){
 async function pullCommunity(){
   const res=await Promise.all([Cloud.readCommunity(CID),Cloud.readModeration(CID).catch(function(){return {hidden:[]};})]);
   const me=(Cloud.account()||{}).oid,hidden=new Set(res[1].hidden||[]),blocked=new Set(res[1].blocked||[]);
+  // Approvazione preventiva (config.js communityApproval): arrivano solo le domande approvate da un amministratore
+  const approved=Cloud.cfg.communityApproval?new Set(res[1].approved||[]):null;
   const seen=new Set(EXAM.concat(UQ).map(function(q){return normQ(q.q);})),out=[];
   res[0].forEach(function(f){
     // bad = file riscritto da qualcuno che non è il suo autore, o troppo grande; blocked = autore bloccato dall'admin
@@ -1677,7 +1689,7 @@ async function pullCommunity(){
     f.qs.forEach(function(q){
       if(!validQ(q))return;
       const id=f.owner+':'+q.id,k=normQ(q.q);
-      if(hidden.has(id)||seen.has(k))return;
+      if(hidden.has(id)||seen.has(k)||(approved&&!approved.has(id)))return;
       seen.add(k);
       out.push({id:id,q:q.q,opts:q.opts.slice(),ans:q.ans,d:q.d,author:f.author.slice(0,80)});
     });
@@ -1777,11 +1789,28 @@ function cloudLogoutKeep(){
 }
 // PC condiviso: prima si salvano i progressi (se non si riesce, non si cancella nulla), poi si tolgono dal browser
 // tutti i dati dell'app (tranne tema e preferenze del dispositivo) e si chiude la sessione Microsoft.
+// Prima di cancellare: i progressi di TUTTI i percorsi presenti in questo browser (di questo account) vengono uniti a
+// quelli su OneDrive e salvati, non solo quelli del percorso aperto.
+async function saveAllCourses(){
+  const me=(Cloud.account()||{}).oid;
+  for(const id of Object.keys(CATALOG)){
+    const k=function(b){return id==='acd'?b:b+'_'+id;};
+    let st=null,uq=[];
+    if(id===CID){st=S;uq=UQ;}
+    else{try{st=JSON.parse(localStorage.getItem(k('apc_v9'))||'null');uq=JSON.parse(localStorage.getItem(k('apc_uq'))||'[]')||[];}catch(e){st=null;}}
+    if(!st||(id!==CID&&st.owner!==me))continue;   // nessun dato, o dati di un altro account
+    const remote=await Cloud.readProgress(id);
+    const merged=remote&&remote.s?mergeS(st,remote.s):normS(Object.assign({},st));
+    const del=new Set(merged.uqDel||[]),seen=new Set(),allQ=[];
+    (Array.isArray(uq)?uq:[]).concat(remote&&Array.isArray(remote.uq)?remote.uq:[]).forEach(function(q){if(validQ(q)&&q.id&&!seen.has(q.id)&&!del.has(q.id)){seen.add(q.id);allQ.push(cleanQ(q));}});
+    await Cloud.writeProgress(id,{v:1,course:id,app:APP_VERSION,updated:new Date().toISOString(),dev:DEV,s:stripLocal(merged),uq:allQ});
+  }
+}
 async function cloudLogoutWipe(){
   const b=document.getElementById('out-wipe');if(b){b.disabled=true;b.textContent='Salvataggio su OneDrive…';}
   try{
     if(!navigator.onLine)throw new Error('offline');
-    await Cloud.writeProgress(CID,progressDoc());
+    await saveAllCourses();
     if(CLOUD.uqDirty)await Cloud.writeMyCommunity(CID,UQ.map(cleanQ));
   }catch(e){
     cM();toast('⚠️','Progressi non salvati su OneDrive: non cancello nulla. Riprova con la connessione.','var(--red)');return;

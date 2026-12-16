@@ -130,6 +130,8 @@
       return Promise.resolve({ error: e, description: q.get('error_description') || '', silent: !!(pk && pk.silent) });
     }
     if (!pk || pk.s !== q.get('state')) return Promise.resolve({ error: 'state_mismatch', description: 'Risposta di login non attesa: riprova.' });
+    // Un login lasciato a metà vale al massimo 10 minuti
+    if (!(Date.now() - (pk.t || 0) < 600000)) return Promise.resolve({ error: 'login_expired', description: 'Login scaduto: riprova.' });
     return tokenRequest({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: redirectUri(), code_verifier: pk.v })
       .then(function (j) {
         var prev = auth();
@@ -175,12 +177,15 @@
   // opts: { method, body (oggetto → JSON, stringa → testo), type, raw (restituisce Response), keepalive }
   function graph(path, opts, _try) {
     opts = opts || {}; _try = _try || 0;
+    // Il token si manda solo a Microsoft Graph: un indirizzo completo diverso (es. un nextLink manomesso) viene rifiutato.
+    if (/^https?:/i.test(path) && path.indexOf(GRAPH + '/') !== 0) return Promise.reject(err('bad_url', 'Indirizzo non di Microsoft Graph: ' + path.slice(0, 60)));
     return getToken(_try === 1).then(function (tok) {
       var h = { Authorization: 'Bearer ' + tok };
+      Object.keys(opts.headers || {}).forEach(function (k) { h[k] = opts.headers[k]; });
       var body = opts.body;
       if (body !== undefined && typeof body !== 'string') { body = JSON.stringify(body); h['Content-Type'] = 'application/json'; }
       else if (body !== undefined) h['Content-Type'] = opts.type || 'application/json';
-      return fetch(path.indexOf('https://') === 0 ? path : GRAPH + path, { method: opts.method || 'GET', headers: h, body: body, keepalive: !!opts.keepalive })
+      return fetch(path.indexOf(GRAPH + '/') === 0 ? path : GRAPH + path, { method: opts.method || 'GET', headers: h, body: body, keepalive: !!opts.keepalive })
         .catch(function () { throw err('offline', 'Rete non disponibile'); });
     }).then(function (r) {
       if (r.status === 401 && _try === 0) return graph(path, opts, 1);
@@ -233,6 +238,26 @@
       if (e.status !== 404 && e.status !== 409) throw e;
       var dir = path.split('/').slice(0, -1).join('/');
       return ensureFolders(root, dir).then(put);
+    });
+  }
+
+  // File modificati da più amministratori (assegnazioni, moderazione): si legge anche la versione (eTag) e si scrive
+  // solo se nel frattempo nessuno l'ha cambiato (If-Match). Se è cambiato: errore 'conflict', chi chiama rilegge e riprova.
+  function readTagged(root, path) {
+    return graph(itemUrl(root, path, '') + '?$select=id,eTag', { raw: true }).then(function (r) {
+      if (r.status === 404) return { doc: null, etag: null };
+      if (!r.ok) throw err('http_' + r.status, 'Lettura di ' + path + ' non riuscita (HTTP ' + r.status + ')', r.status);
+      return r.json().then(function (m) { return readJson(root, path).then(function (doc) { return { doc: doc, etag: m.eTag || null }; }); });
+    });
+  }
+  function writeTagged(root, path, obj) {
+    var etag = obj && obj._etag, body = Object.assign({}, obj); delete body._etag;
+    var url = itemUrl(root, path, '/content') + (etag ? '' : '?@microsoft.graph.conflictBehavior=fail');
+    var put = function () { return graph(url, { method: 'PUT', body: JSON.stringify(body), type: 'application/json', headers: etag ? { 'If-Match': etag } : {} }); };
+    return put().catch(function (e) {
+      if (e.status === 409 || e.status === 412) throw err('conflict', 'Il file è stato modificato da un altro amministratore: riprova', e.status);
+      if (e.status !== 404) throw e;
+      return ensureFolders(root, path.split('/').slice(0, -1).join('/')).then(put);
     });
   }
 
@@ -290,7 +315,7 @@
   // (chiunque può creare un elemento con l'indirizzo di un collega). Elementi doppi della stessa persona e percorso:
   // vale il più recente. suspect = Title diverso dal vero autore (elemento creato a nome di un altro).
   function summariesFrom(items) {
-    var by = {};
+    var by = Object.create(null);
     items.forEach(function (it) {
       var f = it.fields || {}, d = null, u = (it.createdBy && it.createdBy.user) || {};
       var big = String(f.Dati || '').length > 200000;   // riepilogo gonfiato apposta: non si legge
@@ -364,22 +389,28 @@
   }
   // Moderazione e assegnazioni stanno nella cartella admin, che per chi non è amministratore è in sola lettura.
   function moderationPath(course) { return adminDir() + '/moderazione-' + courseId(course) + '.json'; }
-  function readModeration(course) { return siteRoot().then(function (r) { return readJson(r, moderationPath(course)); }).then(function (j) { return { hidden: j && Array.isArray(j.hidden) ? j.hidden.map(String) : [], blocked: j && Array.isArray(j.blocked) ? j.blocked.map(String) : [], updated: j && j.updated, by: j && j.by }; }); }
-  function writeModeration(course, obj) { return siteRoot().then(function (r) { return writeJson(r, moderationPath(course), obj); }); }
+  // hidden = domande nascoste, blocked = autori bloccati, approved = domande approvate (usate solo con communityApproval)
+  function readModeration(course) {
+    return siteRoot().then(function (r) { return readTagged(r, moderationPath(course)); }).then(function (t) {
+      var j = t.doc, arr = function (k) { return j && Array.isArray(j[k]) ? j[k].map(String) : []; };
+      return { hidden: arr('hidden'), blocked: arr('blocked'), approved: arr('approved'), updated: j && j.updated, by: j && j.by, _etag: t.etag };
+    });
+  }
+  function writeModeration(course, obj) { return siteRoot().then(function (r) { return writeTagged(r, moderationPath(course), obj); }); }
 
   // ── Gruppi e percorsi assegnati (scritti dall'admin, letti da tutti) ──
   function readAssignments() {
-    return siteRoot().then(function (r) { return readJson(r, assignmentsPath()); })
-      .then(function (j) { j = j || {}; return { v: 1, groups: Array.isArray(j.groups) ? j.groups : [], assignments: Array.isArray(j.assignments) ? j.assignments : [], updated: j.updated, by: j.by }; });
+    return siteRoot().then(function (r) { return readTagged(r, assignmentsPath()); })
+      .then(function (t) { var j = t.doc || {}; return { v: 1, groups: Array.isArray(j.groups) ? j.groups : [], assignments: Array.isArray(j.assignments) ? j.assignments : [], updated: j.updated, by: j.by, _etag: t.etag }; });
   }
   function assignmentsPath() { return CFG.assignmentsFile || adminDir() + '/assegnazioni.json'; }
-  function writeAssignments(obj) { return siteRoot().then(function (r) { return writeJson(r, assignmentsPath(), obj); }); }
+  function writeAssignments(obj) { return siteRoot().then(function (r) { return writeTagged(r, assignmentsPath(), obj); }); }
   function validDue(d) { return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null; }
   // Percorsi assegnati a un utente: direttamente, tramite un gruppo o a tutti. Uno per percorso, con la scadenza più vicina.
   function assignmentsFor(doc, upn) {
     upn = String(upn || '').toLowerCase();
     var myGroups = (doc.groups || []).filter(function (g) { return (g.members || []).map(function (m) { return String(m).toLowerCase(); }).indexOf(upn) >= 0; }).map(function (g) { return g.id; });
-    var by = {};
+    var by = Object.create(null);
     (doc.assignments || []).forEach(function (a) {
       var t = a.to || {};
       var hit = t.type === 'all' || (t.type === 'user' && String(t.id || '').toLowerCase() === upn) || (t.type === 'group' && myGroups.indexOf(t.id) >= 0);

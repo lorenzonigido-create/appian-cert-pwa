@@ -29,6 +29,10 @@ window.APPIANPATH_CONFIG = {
   adminFolder: 'KPAcademy/admin',          // in "Documenti": assegnazioni.json e moderazione-<percorso>.json.
                                            // SOLA LETTURA per chi non è amministratore (vedi la guida)
 
+  // Domande della community: false = arrivano subito ai colleghi (l'admin può nasconderle dopo);
+  // true = arrivano solo dopo che un amministratore le ha approvate nella sezione Admin → Community.
+  communityApproval: false,
+
   // OneDrive di ciascun utente: cartella dell'app (App/KP Academy), un file di progressi per percorso
   progressFolder: 'progressi',
 

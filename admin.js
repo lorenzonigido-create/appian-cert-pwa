@@ -59,6 +59,9 @@ function setCourseA(id){
 
 function escH(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function num(x){x=Number(x);return isFinite(x)?x:0;}
+// Chiavi degli errori: tipo (L lezione, C capitolo, E esame, X community) + impronta. Altre chiavi scritte apposta
+// nei riepiloghi (es. constructor, __proto__) si ignorano, così non falsano i conteggi.
+const SAFEKEY=/^[LCEX][0-9a-z]{1,13}$/;
 function fmtDur(sec){const m=Math.round(num(sec)/60);if(m<60)return m+' min';return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0');}
 function dayKey(t){const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function lastDays(n){const out=[];for(let i=n-1;i>=0;i--)out.push(dayKey(Date.now()-i*86400000));return out;}
@@ -225,7 +228,7 @@ function sortBy(k){if(A.sort.k===k)A.sort.dir*=-1;else A.sort={k:k,dir:k==='name
 function openUser(upn){A.sel=upn;render();const s=document.getElementById('s-admin');if(s)s.scrollTop=0;}
 
 function errList(er,limit){
-  const keys=Object.keys(er||{}).sort(function(a,b){return num(er[b])-num(er[a]);}).slice(0,limit);
+  const keys=Object.keys(er||{}).filter(function(k){return SAFEKEY.test(k);}).sort(function(a,b){return num(er[b])-num(er[a]);}).slice(0,limit);
   if(!keys.length)return '<p class="muted f12">Nessun errore registrato.</p>';
   return '<div class="wide"><table><thead><tr><th class="nosort">Domanda</th><th class="nosort">Dove</th><th class="nosort n">Errori</th></tr></thead><tbody>'
     +keys.map(function(k){const q=QMAP[k]||CQMAP[k];
@@ -267,8 +270,8 @@ function vUser(upn){
 }
 
 function vErrors(){
-  const tot={},users={};
-  A.rows.forEach(function(r){const er=(r.data||{}).er||{};Object.keys(er).forEach(function(k){tot[k]=(tot[k]||0)+num(er[k]);users[k]=(users[k]||0)+1;});});
+  const tot=Object.create(null),users=Object.create(null);
+  A.rows.forEach(function(r){const er=(r.data||{}).er||{};Object.keys(er).forEach(function(k){if(!SAFEKEY.test(k))return;tot[k]=(tot[k]||0)+num(er[k]);users[k]=(users[k]||0)+1;});});
   let keys=Object.keys(tot);
   if(A.errDom)keys=keys.filter(function(k){const q=QMAP[k]||CQMAP[k];return q&&q.d===A.errDom;});
   keys.sort(function(a,b){return users[b]-users[a]||tot[b]-tot[a];});
@@ -285,9 +288,10 @@ function vErrors(){
 
 let CQMAP={};
 function vCommunity(){
-  const hidden=new Set(A.mod.hidden||[]),blocked=new Set(A.mod.blocked||[]);
+  const hidden=new Set(A.mod.hidden||[]),blocked=new Set(A.mod.blocked||[]),approved=new Set(A.mod.approved||[]),needOk=!!Cloud.cfg.communityApproval;
   const all=[],bad=A.community.filter(function(f){return f.bad;});A.community.filter(function(f){return !f.bad;}).forEach(function(f){(f.qs||[]).forEach(function(q){if(q&&typeof q.q==='string'&&Array.isArray(q.opts))all.push({f:f,q:q,id:f.owner+':'+q.id});});});
-  let h='<div class="card"><h2>Domande condivise dagli sviluppatori ('+all.length+')</h2><p class="sub">Le domande nascoste non compaiono più nelle simulazioni degli altri (dalla prossima sincronizzazione).</p>';
+  let h='<div class="card"><h2>Domande condivise dagli sviluppatori ('+all.length+')</h2><p class="sub">'+(needOk?'Approvazione preventiva attiva: una domanda arriva agli altri solo dopo "Approva". ':'')+'Le domande nascoste non compaiono più nelle simulazioni degli altri (dalla prossima sincronizzazione).</p>';
+  if(needOk){const n=all.filter(function(x){return !approved.has(x.id)&&!hidden.has(x.id)&&!blocked.has(x.f.owner);}).length;if(n)h+='<div class="alert">'+n+(n===1?' domanda in attesa':' domande in attesa')+' di approvazione.</div>';}
   // File riscritti da una persona diversa dal loro autore: l'app li ignora; qui si segnalano all'amministratore
   if(bad.length)h+='<div class="alert err">⚠️ '+bad.length+(bad.length===1?' file della community è stato modificato':' file della community sono stati modificati')+' da una persona diversa dall\'autore e vengono ignorati dall\'app: '
     +bad.map(function(f){return escH(f.owner)+'.json'+(f.big?' (troppo grande)':f.by?' (modificato da '+escH(f.by)+')':'');}).join(', ')+'. Controlla la cronologia delle versioni del file in SharePoint.</div>';
@@ -300,6 +304,7 @@ function vCommunity(){
     h+='<div class="card'+(isH?' hidden-q':'')+'" style="background:var(--bg3)"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap">'
       +'<span class="tag">'+escH(x.f.author||'—')+'</span>'+(DOM[x.q.d]?'<span class="tag">'+escH(DOM[x.q.d].title)+'</span>':'<span class="tag">dominio mancante</span>')
       +(x.q.date?'<span class="f12 muted">'+escH(x.q.date)+'</span>':'')+'<span style="flex:1"></span>'
+      +(needOk?'<span class="tag'+(approved.has(x.id)?' ok':'')+'">'+(approved.has(x.id)?'approvata':'in attesa')+'</span><button class="btn sm" data-qid="'+escH(x.id)+'" '+act('admApprove')+'>'+(approved.has(x.id)?'Revoca approvazione':'Approva')+'</button>':'')
       +'<button class="btn sm" data-qid="'+escH(x.id)+'" '+act('admHide')+'>'+(isH?'Mostra di nuovo':'Nascondi')+'</button>'
       +'<button class="btn sm" data-oid="'+escH(x.f.owner)+'" '+act('admBlock')+' title="Nasconde tutte le domande di questo autore, anche quelle future">'+(blocked.has(x.f.owner)?'Sblocca autore':'Blocca autore')+'</button></div>'
       +'<div class="q">'+escH(x.q.q)+'</div>'
@@ -307,24 +312,20 @@ function vCommunity(){
   });
   return h+'</div>';
 }
-async function toggleHide(id){
+// Moderazione: hidden (domande nascoste), blocked (autori bloccati), approved (domande approvate, con communityApproval)
+async function toggleMod(list,id){
+  const c=A.course;
   try{
-    const mod=await Cloud.readModeration(A.course);
-    const s=new Set(mod.hidden||[]);if(s.has(id))s.delete(id);else s.add(id);
-    A.mod={hidden:Array.from(s),blocked:mod.blocked||[],updated:new Date().toISOString(),by:(Cloud.account()||{}).upn};
-    await Cloud.writeModeration(A.course,A.mod);A.err='';
+    A.mod=await withRetry(function(){return Cloud.readModeration(c);},function(d){return Cloud.writeModeration(c,d);},function(mod){
+      const s=new Set(mod[list]||[]);if(s.has(id))s.delete(id);else s.add(id);
+      mod[list]=Array.from(s);mod.updated=new Date().toISOString();mod.by=(Cloud.account()||{}).upn;});
+    A.err='';
   }catch(e){A.err='Moderazione non salvata: '+(e.message||e);}
   render();
 }
-async function toggleBlock(oid){
-  try{
-    const mod=await Cloud.readModeration(A.course);
-    const b=new Set(mod.blocked||[]);if(b.has(oid))b.delete(oid);else b.add(oid);
-    A.mod={hidden:mod.hidden||[],blocked:Array.from(b),updated:new Date().toISOString(),by:(Cloud.account()||{}).upn};
-    await Cloud.writeModeration(A.course,A.mod);A.err='';
-  }catch(e){A.err='Moderazione non salvata: '+(e.message||e);}
-  render();
-}
+function toggleHide(id){return toggleMod('hidden',id);}
+function toggleBlock(oid){return toggleMod('blocked',oid);}
+function toggleApprove(id){return toggleMod('approved',id);}
 
 function exportCsv(){
   const head=['Percorso','Nome','Indirizzo','Stato','Ultima attività','Scadenza','Percorso %','Lezioni','Risposte corrette %','Studio 7 giorni (min)','Studio totale (min)','Simulazioni','Migliore %','Superata','XP'];
@@ -403,12 +404,19 @@ function vCourses(){
   return h+'</div>';
 }
 // Ogni modifica rilegge il file, applica il cambiamento e lo riscrive (due admin non si cancellano a vicenda le modifiche)
+// Legge, modifica e scrive con controllo di versione: se un altro amministratore ha salvato nel frattempo,
+// si rilegge il file e si riapplica la modifica (fino a 3 volte), così nessuna modifica va persa.
+async function withRetry(read,write,fn){
+  for(let i=0;;i++){
+    const doc=await read();fn(doc);
+    try{await write(doc);return doc;}
+    catch(e){if(e.code!=='conflict'||i>=2)throw e;}
+  }
+}
 async function mutateAsg(fn,onOk){
   try{
-    const doc=await Cloud.readAssignments();
-    fn(doc);
-    doc.v=1;doc.updated=new Date().toISOString();doc.by=(Cloud.account()||{}).upn;
-    await Cloud.writeAssignments(doc);
+    const doc=await withRetry(Cloud.readAssignments,Cloud.writeAssignments,function(doc){
+      fn(doc);doc.v=1;doc.updated=new Date().toISOString();doc.by=(Cloud.account()||{}).upn;});
     A.asg=doc;A.err='';selectRows();if(onOk)onOk();
   }catch(e){A.err='Modifica non salvata: '+(e.message||e);}
   render();
@@ -467,6 +475,7 @@ Object.assign(ACT,{
   admSaveGroup:function(){saveGroup();}, admNewGroup:function(){editGroup(null);}, admEditGroup:function(el){editGroup(el.getAttribute('data-id'));},
   admDelGroup:function(el){delGroup(el.getAttribute('data-id'));},
   admBlock:function(el){toggleBlock(el.getAttribute('data-oid'));},
+  admApprove:function(el){toggleApprove(el.getAttribute('data-qid'));},
   admFilter:function(el){A.filter=el.value;render();const f=document.querySelector('#adm-main input[type=search]');if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length);}}
 });
 window.ADM={show:show,render:render,load:load,goV:goV,setCourseA:setCourseA,openUser:openUser,sortBy:sortBy,exportCsv:exportCsv,toggleHide:toggleHide,

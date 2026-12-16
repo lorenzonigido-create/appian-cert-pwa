@@ -11,7 +11,8 @@ Le cartelle che iniziano con `_` vengono controllate dalla build ma non pubblica
 4. Facoltativo, solo per le certificazioni: blocco `exam` in `course.json` (`n` domande, `sec` secondi, `pass` soglia %),
    campi `dom` (dominio) e `w` (peso %) in ogni capitolo d'esame, e uno o più file `exam*.json` con domande `{q, opts, ans, d}`.
    Senza `exam` il percorso non ha la simulazione d'esame.
-5. Facoltativo: `achievements.json` (traguardi) e il blocco `ai` (istruzioni e domande suggerite per l'AI Tutor;
+5. Facoltativo: `achievements.json` (traguardi; la regola `fn` deve avere una delle forme di `ACH_PATTERNS` in
+   `tools/build_content.py`, che la traduce in `rule` perché l'app non esegue codice) e il blocco `ai` (istruzioni e domande suggerite per l'AI Tutor;
    `kb` = parole chiave → lezioni per la risposta offline).
 6. `python3 -I tools/build_content.py` poi `npm test`, poi commit e push. Il nuovo percorso compare nell'app
    e in KP Academy Admin, dove si può assegnare a persone o gruppi.

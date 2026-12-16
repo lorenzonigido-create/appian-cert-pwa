@@ -115,12 +115,20 @@ function createMock(opts) {
         if (m === 'GET') return d[path] && !d[path].folder ? route.fulfill({ status: 200, headers: Object.assign({ 'content-type': 'application/octet-stream' }, CORS), body: d[path].body }) : gErr(route, 404, 'itemNotFound');
         if (m === 'PUT') {
           if (denied(path)) return gErr(route, 403, 'accessDenied', 'Access denied');
+          // controllo di versione come Graph: If-Match (eTag) e conflictBehavior=fail
+          const ifm = req.headers()['if-match'];
+          if (ifm && (!d[path] || d[path].etag !== ifm)) return gErr(route, 412, 'resourceModified', 'ETag does not match');
+          if (url.searchParams.get('@microsoft.graph.conflictBehavior') === 'fail' && d[path]) return gErr(route, 409, 'nameAlreadyExists');
           const dir = path.split('/').slice(0, -1).join('/');
           if (!folderExists(dir)) return gErr(route, 404, 'itemNotFound', 'parent folder missing');   // obbliga l'app a creare le cartelle
           const it = d[path] || { id: newId(), name: path.split('/').pop() };
-          it.body = req.postData() || ''; it.mod = new Date().toISOString(); it.by = u.oid; d[path] = it;
+          it.body = req.postData() || ''; it.mod = new Date().toISOString(); it.by = u.oid; it.etag = '"' + it.id + ',' + (st.nextId++) + '"'; d[path] = it;
           return json(route, 201, { id: it.id, name: it.name });
         }
+      }
+      if ((mm = rest.match(/^\/root:\/(.+):$/)) && m === 'GET') {
+        const it = d[mm[1]];
+        return it ? json(route, 200, { id: it.id, name: it.name, eTag: it.etag || '"' + it.id + ',0"' }) : gErr(route, 404, 'itemNotFound');
       }
       if ((mm = rest.match(/^\/root(?::\/(.+):)?\/children$/))) {
         const parent = mm[1] || '';
@@ -179,7 +187,8 @@ function createMock(opts) {
   function putFile(dkey, path, obj, by) {
     const d = drive(dkey), parts = path.split('/');
     for (let i = 1; i < parts.length; i++) { const f = parts.slice(0, i).join('/'); if (!d[f]) d[f] = { id: newId(), name: parts[i - 1], folder: true }; }
-    d[path] = { id: newId(), name: parts[parts.length - 1], body: JSON.stringify(obj), mod: new Date().toISOString(), by: by || parts[parts.length - 1].replace(/\.json$/, '') };
+    const nid = newId();
+    d[path] = { id: nid, etag: '"' + nid + ',' + (st.nextId++) + '"', name: parts[parts.length - 1], body: JSON.stringify(obj), mod: new Date().toISOString(), by: by || parts[parts.length - 1].replace(/\.json$/, '') };
   }
   return { st, attach, file, putFile };
 }
