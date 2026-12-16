@@ -1,4 +1,4 @@
-/* KP Academy — MODALITÀ DEMO: tutta l'app (e KP Academy Admin) senza un tenant Microsoft 365.
+/* KP Academy — MODALITÀ DEMO: tutta l'app (compresa la sezione Admin) senza un tenant Microsoft 365.
    Si attiva in uno di questi modi:
    - config.js: demo: true (vale ovunque l'app sia pubblicata: usare solo per presentazioni);
    - aprendo l'app da questo PC (localhost, 127.0.0.1 o doppio click sul file) con ?demo nell'indirizzo:
@@ -6,7 +6,7 @@
    In demo:
    - "Accedi con Microsoft" apre una scelta tra persone fittizie (una è l'amministratore);
    - OneDrive, l'elenco SharePoint, le domande community, la moderazione e le assegnazioni sono simulati
-     nel browser (localStorage, chiave kpa_demo_db), condivisi tra l'app e KP Academy Admin dello stesso PC;
+     nel browser (localStorage, chiave kpa_demo_db), condivisi da tutte le persone fittizie dello stesso browser;
    - all'avvio ci sono già dati di esempio (progressi, tempi di studio, errori, simulazioni, domande da moderare,
      un gruppo e due assegnazioni), creati sulle domande vere del percorso.
    Non parte nessuna richiesta verso Microsoft. Il collegamento reale a Microsoft 365 va comunque provato a parte. */
@@ -35,7 +35,7 @@
   var DOMAIN = 'keypartner.example';
   // Persone fittizie. Solo Giulia è amministratrice (come la voce admins di config.js).
   var USERS = [
-    { oid: 'demo-giulia', name: 'Giulia Rossi', upn: 'giulia.rossi@' + DOMAIN, admin: true, role: 'Amministratrice: può aprire KP Academy Admin' },
+    { oid: 'demo-giulia', name: 'Giulia Rossi', upn: 'giulia.rossi@' + DOMAIN, admin: true, role: 'Amministratrice: vede anche la sezione Admin' },
     { oid: 'demo-marco', name: 'Marco Bianchi', upn: 'marco.bianchi@' + DOMAIN, role: 'Quasi alla fine, ha superato una simulazione' },
     { oid: 'demo-sara', name: 'Sara Conti', upn: 'sara.conti@' + DOMAIN, role: 'A metà percorso' },
     { oid: 'demo-elena', name: 'Elena Galli', upn: 'elena.galli@' + DOMAIN, role: 'Percorso completato' },
@@ -252,7 +252,6 @@
   }
 
   // ── fascia "Modalità demo" ──
-  var inAdmin = /\/admin\/(index\.html)?$/.test(location.pathname);
   function banner() {
     if (document.getElementById('demo-bar')) return;
     var b = document.createElement('div');
@@ -260,7 +259,6 @@
     b.style.cssText = 'background:var(--kp-yellow,#F4F91C);color:#2A327C;font:600 12px/1.3 var(--sans,system-ui);padding:6px 12px;display:flex;gap:6px 12px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center;position:relative;z-index:150';
     var link = 'color:#2A327C;font-weight:800;text-decoration:underline;background:none;border:0;padding:0;font:inherit;cursor:pointer';
     b.innerHTML = '<style>@media(max-width:560px){#demo-bar .dsc{display:none}}</style><span><strong>MODALITÀ DEMO</strong><span class="dsc"> · dati di esempio, solo in questo browser</span></span>'
-      + '<a style="' + link + '" href="' + (inAdmin ? '../index.html' : 'admin/index.html') + '">' + (inAdmin ? 'App' : 'Admin') + '</a>'
       + (acct() ? '<button type="button" id="demo-who" style="' + link + '">Cambia persona</button>' : '')
       + '<button type="button" id="demo-reset" style="' + link + '">Ricomincia</button>'
       + (CFG.demo === true ? '' : '<button type="button" id="demo-off" style="' + link + '">Esci</button>');

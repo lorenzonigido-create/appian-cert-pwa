@@ -1,7 +1,7 @@
 /* KP Academy service worker — generato da tools/build_content.py, non modificare sw.js a mano.
    Ogni rilascio cambia VERSION: il browser vede un sw.js diverso, installa la nuova versione
    e l'app mostra l'avviso "Nuova versione disponibile". */
-const VERSION = '2026.12.16-d6c59a4d';
+const VERSION = '2026.12.16-6676f276';
 const PREFIX = 'appianpath-';
 const CACHE = PREFIX + VERSION;
 const FONT_CACHE = 'appianpath-fonts';
@@ -16,10 +16,9 @@ self.addEventListener('install', function (e) {
 
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    // Ogni app (studio e admin) cancella solo le proprie cache vecchie
+    // Cancella le cache delle versioni precedenti (anche quelle della vecchia app Admin separata, appianpath-admin-*)
     return Promise.all(keys.filter(function (k) {
-      if (k === CACHE || k === FONT_CACHE || k.indexOf(PREFIX) !== 0) return false;
-      return PREFIX !== 'appianpath-' || k.indexOf('appianpath-admin-') !== 0;
+      return k !== CACHE && k !== FONT_CACHE && k.indexOf(PREFIX) === 0;
     })
       .map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
@@ -45,10 +44,16 @@ self.addEventListener('fetch', function (e) {
   }
   // Tutto ciò che non è dell'app (Microsoft Graph, login, API) passa direttamente in rete
   if (url.origin !== self.location.origin) return;
-  // File dell'app: dalla cache della versione installata, altrimenti rete
+  // File dell'app: dalla cache della versione installata, altrimenti rete.
+  // admin.js (area Admin) non è precaricato, così chi non è amministratore non lo scarica: la prima volta che
+  // un amministratore lo apre viene salvato nella cache di questa versione e funziona poi anche offline.
+  const lazy = /\/admin\.js$/.test(url.pathname);
   e.respondWith(caches.match(req, { ignoreSearch: req.mode === 'navigate' }).then(function (hit) {
     if (hit) return hit;
-    return fetch(req).catch(function () {
+    return fetch(req).then(function (r) {
+      if (lazy && r.ok) { const copy = r.clone(); caches.open(CACHE).then(function (c) { return c.put(req, copy); }); }
+      return r;
+    }).catch(function () {
       if (req.mode === 'navigate') return caches.match('./index.html');  // relativo alla cartella del service worker
       return Response.error();
     });

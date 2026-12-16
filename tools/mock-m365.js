@@ -9,6 +9,7 @@ function createMock(opts) {
   const st = {
     user: null,                 // utente che "accede" alla prossima authorize
     admins: new Set(opts.adminOids || []),
+    roles: {},                  // oid → ruoli dell'app assegnati in Entra ID (claim roles del token), es. ['Admin']
     noSession: false,           // prompt=none → login_required
     expireRefresh: false,       // refresh token scaduto → invalid_grant
     codes: {}, tokens: {}, refresh: {},
@@ -24,7 +25,7 @@ function createMock(opts) {
   function newId() { return 'id' + (st.nextId++); }
   function idToken(u) {
     const h = b64url(JSON.stringify({ alg: 'none', typ: 'JWT' }));
-    const p = b64url(JSON.stringify({ oid: u.oid, tid: 'tid-contoso', name: u.name, preferred_username: u.upn, aud: opts.clientId }));
+    const p = b64url(JSON.stringify({ oid: u.oid, tid: 'tid-contoso', name: u.name, preferred_username: u.upn, aud: opts.clientId, roles: st.roles[u.oid] }));
     return h + '.' + p + '.sig';
   }
   function issue(u) {

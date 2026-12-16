@@ -3,12 +3,12 @@
    Finché clientId è vuoto, l'app funziona solo in locale (nessun login, nessuna sincronizzazione).
    Dopo ogni modifica: python3 -I tools/build_content.py (crea una nuova versione dell'app). */
 window.APPIANPATH_CONFIG = {
-  // Nome mostrato nell'app e nell'Admin (titoli, intestazione, notifiche). Le icone installate usano
-  // anche il nome scritto in manifest.webmanifest e admin/manifest.webmanifest.
+  // Nome mostrato nell'app (titoli, intestazione, notifiche). L'icona installata usa
+  // anche il nome scritto in manifest.webmanifest.
   appName: 'KP Academy',
 
   // MODALITÀ DEMO: true = login con persone fittizie e Microsoft 365 simulato nel browser, con dati di esempio
-  // (anche KP Academy Admin). Serve solo per provare o presentare l'app: con true non si collega al tenant.
+  // (anche la sezione Admin). Serve solo per provare o presentare l'app: con true non si collega al tenant.
   // Sul proprio PC non serve cambiarlo: basta aprire l'app con ?demo nell'indirizzo (vedi avvia-demo.bat).
   demo: false,
 
@@ -23,11 +23,16 @@ window.APPIANPATH_CONFIG = {
   // Nomi usati dentro il sito (lasciare così se si seguono le istruzioni)
   usersList: 'KPAcademy_Utenti',                  // elenco con colonne Percorso, Nome e Dati
   communityFolder: 'KPAcademy/community',          // in "Documenti": una cartella per percorso, un file per autore
-  assignmentsFile: 'KPAcademy/assegnazioni.json',  // gruppi e percorsi assegnati (lo scrive KP Academy Admin)
+  assignmentsFile: 'KPAcademy/assegnazioni.json',  // gruppi e percorsi assegnati (lo scrive la sezione Admin)
 
   // OneDrive di ciascun utente: un file di progressi per percorso
   progressFolder: 'KPAcademy/progressi',
 
-  // Account che possono usare KP Academy Admin (indirizzi di accesso Microsoft 365)
+  // CHI VEDE LA SEZIONE ADMIN dell'app. Modo consigliato: il ruolo dell'app "Admin" in Entra ID
+  // (Registrazioni app → KP Academy → Ruoli app), assegnato alle persone o a un gruppo in
+  // Applicazioni aziendali → KP Academy → Utenti e gruppi. Qui sotto il nome (Valore) del ruolo.
+  adminRole: 'Admin',
+  // In alternativa (per la prova, o finché il ruolo non è pronto): indirizzi di accesso Microsoft 365, es. ['mario.rossi@azienda.it'].
+  // Con il ruolo configurato si può lasciare vuoto.
   admins: []
 };

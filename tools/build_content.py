@@ -114,12 +114,11 @@ CONTENT_JS = os.path.join(ROOT, 'content.js')
 # Versione = data + impronta dei file dell'app: cambia solo se cambia qualcosa.
 ASSETS = ['./', './index.html', './content.js', './config.js', './cloud.js', './demo.js', './theme.css', './brand/kp-logo.svg', './fonts/plus-jakarta-sans-latin.woff2', './manifest.webmanifest',
           './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png']
-# KP Academy Admin: app separata in admin/, con il suo service worker (percorsi relativi a admin/)
-ADMIN_ASSETS = ['./', './index.html', './manifest.webmanifest', '../content.js', '../config.js', '../cloud.js', '../demo.js', '../theme.css', '../brand/kp-logo.svg', '../fonts/plus-jakarta-sans-latin.woff2',
-                '../icons/icon-192.png', '../icons/icon-512.png', '../icons/maskable-512.png', '../icons/apple-touch-icon.png']
+# Area Admin (admin.js): fa parte della versione ma non è precaricata dal service worker (la scaricano solo gli amministratori)
+LAZY = ['./admin.js']
 h = hashlib.sha256(data.encode('utf-8'))
 h.update(demo_data.encode('utf-8'))
-for a in ASSETS[1:] + ['./admin/index.html', './admin/manifest.webmanifest']:
+for a in ASSETS[1:] + LAZY:
     if a == './content.js':
         continue
     with open(os.path.join(ROOT, a[2:]), 'rb') as f:
@@ -139,8 +138,7 @@ content_js = ('// Generato da tools/build_content.py a partire da content-src/co
 with open(os.path.join(ROOT, 'tools', 'sw.template.js'), encoding='utf-8') as f:
     tpl = f.read()
 sw = tpl.replace('__VERSION__', version).replace('__PREFIX__', 'appianpath-').replace('__ASSETS__', json.dumps(ASSETS))
-sw_admin = tpl.replace('__VERSION__', version).replace('__PREFIX__', 'appianpath-admin-').replace('__ASSETS__', json.dumps(ADMIN_ASSETS))
-outputs = {CONTENT_JS: content_js, os.path.join(ROOT, 'sw.js'): sw, os.path.join(ROOT, 'admin', 'sw.js'): sw_admin}
+outputs = {CONTENT_JS: content_js, os.path.join(ROOT, 'sw.js'): sw}
 if '--check' in sys.argv:
     # Usato da verify.js: fallisce se content.js o sw.js non sono aggiornati rispetto ai sorgenti.
     stale = [os.path.basename(f) for f, txt in outputs.items()

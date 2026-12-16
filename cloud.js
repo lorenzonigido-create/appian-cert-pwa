@@ -88,7 +88,8 @@
   function saveTokens(j, prev) {
     var claims = j.id_token ? jwtClaims(j.id_token) : {};
     var acct = (prev && prev.acct) || {};
-    if (claims.oid) acct = { oid: claims.oid, tid: claims.tid, name: claims.name || claims.preferred_username || '', upn: (claims.preferred_username || '').toLowerCase() };
+    // roles = ruoli dell'app assegnati in Entra ID (Applicazioni aziendali → Utenti e gruppi), es. ['Admin']
+    if (claims.oid) acct = { oid: claims.oid, tid: claims.tid, name: claims.name || claims.preferred_username || '', upn: (claims.preferred_username || '').toLowerCase(), roles: Array.isArray(claims.roles) ? claims.roles.map(String) : [] };
     var a = { at: j.access_token, exp: Date.now() + (Number(j.expires_in) || 3600) * 1000, rt: j.refresh_token || (prev && prev.rt), acct: acct };
     lsSet(AUTH_KEY, a);
     lsSet(SILENT_KEY, null);
@@ -335,9 +336,15 @@
     return Object.keys(by).map(function (k) { return by[k]; });
   }
 
+  // Amministratore = ruolo "Admin" dell'app in Entra ID (nel token di accesso, si aggiorna a ogni rinnovo del token)
+  // oppure indirizzo nella voce admins di config.js (per la prova, o finché il ruolo non è configurato).
+  // Decide solo cosa mostra l'app: i dati di tutti restano protetti dai permessi di SharePoint.
+  var ADMIN_ROLE = String(CFG.adminRole || 'Admin').toLowerCase();
   function isAdmin() {
     var a = account();
-    return !!a && (CFG.admins || []).map(function (x) { return String(x).toLowerCase(); }).indexOf(a.upn) >= 0;
+    if (!a) return false;
+    if ((a.roles || []).some(function (r) { return String(r).toLowerCase() === ADMIN_ROLE; })) return true;
+    return (CFG.admins || []).map(function (x) { return String(x).toLowerCase(); }).indexOf(a.upn) >= 0;
   }
 
   window.Cloud = {

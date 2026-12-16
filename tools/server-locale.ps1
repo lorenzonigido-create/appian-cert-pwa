@@ -27,7 +27,7 @@ $url = "http://localhost:$Port/$Open"
 Write-Host ''
 Write-Host '  KP Academy - server locale avviato' -ForegroundColor Green
 Write-Host "  App:    $url"
-Write-Host "  Admin:  http://localhost:$Port/admin/"
+Write-Host '  Admin:  nell''app, accedendo come Giulia Rossi (amministratrice)'
 Write-Host ''
 Write-Host '  Lascia aperta questa finestra mentre usi l''app. Per fermare: chiudila o premi Ctrl+C.'
 Write-Host ''
