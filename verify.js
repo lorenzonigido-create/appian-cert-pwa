@@ -520,16 +520,17 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     const rem = await up.evaluate(async () => {
       // Chromium headless nega sempre le notifiche: si usa un Notification finto che registra gli avvisi
       const shown = []; window.Notification = function (t, o) { shown.push(o.body); }; window.Notification.permission = 'granted';
-      S.notif = true; saveS(); schedN();
-      const r = { timer: !!NOTIF_T, text: reminderText() };
+      const r = { offByDefault: !REM.on && !NOTIF_T && document.getElementById('notif-btn').textContent === 'ATTIVA' };
+      remSet({ on: true }); r.timer = !!NOTIF_T; r.text = reminderText();
+      go('home'); setRemH(18); r.h = REM.h === 18 && JSON.parse(localStorage.getItem('apc_rem')).h === 18 && document.getElementById('rem-h').value === '18';
       r.sent = await showReminder() && shown.length === 1;
       S.gd = new Date().toDateString();
       r.after = await showReminder();
       go('home'); r.btn = document.getElementById('notif-btn').textContent;
-      await reqNotif(); r.off = !S.notif && document.getElementById('notif-btn').textContent === 'ATTIVA';
+      await reqNotif(); r.off = !REM.on && document.getElementById('notif-btn').textContent === 'ATTIVA';
       return r;
     });
-    if (rem.timer && rem.sent && !rem.after && rem.btn === 'SPEGNI' && rem.off && /lezione/.test(rem.text)) ok('PROMEMORIA: programmato alle 20, non arriva se oggi hai già studiato, si spegne dal bottone');
+    if (rem.offByDefault && rem.h && rem.timer && rem.sent && !rem.after && rem.btn === 'SPEGNI' && rem.off && /lezione/.test(rem.text)) ok('PROMEMORIA: spento finché la persona non lo attiva, ora a scelta, non arriva se oggi ha già studiato, si spegne dal bottone');
     else ko('PROMEMORIA', JSON.stringify(rem));
     if (uErr.length === 0) ok('AGGIORNAMENTO PERCORSO E PROMEMORIA: nessun errore JS'); else ko('AGGIORNAMENTO PERCORSO: errori', uErr.join(' | '));
     await uc.close();

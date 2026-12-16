@@ -422,18 +422,27 @@ function evalFn(fn){
   try{return Function('s','return '+fn)(S);}catch(e){return false;}
 }
 
-// PROMEMORIA alle 20:00 (su questo dispositivo).
-// Limite del web senza server: parte solo se l'app è aperta o in background a quell'ora (scheda o app installata
-// non chiusa). Non arriva se oggi si è già studiato. Il bottone in Home lo accende e lo spegne.
-const NOTIF_H=20;
+// PROMEMORIA (su questo dispositivo). Spento finché la persona non lo attiva dalla Home, dove sceglie anche l'ora.
+// Vale per tutti i percorsi (chiave apc_rem). Limite del web senza server: parte solo se l'app è aperta o in
+// background a quell'ora (scheda o app installata non chiusa). Non arriva se oggi si è già studiato.
+const REM_KEY='apc_rem',REM_HOURS=[8,12,13,18,19,20,21,22];
+function remGet(){
+  let r=null;try{r=JSON.parse(localStorage.getItem(REM_KEY)||'null');}catch(e){}
+  if(!r)r={on:!!S.notif,h:20};  // chi l'aveva già attivato con la versione precedente lo ritrova acceso
+  if(REM_HOURS.indexOf(+r.h)<0)r.h=20;
+  return {on:!!r.on,h:+r.h};
+}
+let REM=remGet();
+function remSet(p){REM=Object.assign({},REM,p);try{localStorage.setItem(REM_KEY,JSON.stringify(REM));}catch(e){}schedN();}
 let NOTIF_T=null;
 async function reqNotif(){
-  if(S.notif){S.notif=false;saveS();clearTimeout(NOTIF_T);toast('🔕','Promemoria spento');rHome();return;}
+  if(REM.on){remSet({on:false});toast('🔕','Promemoria spento');rHome();return;}
   if(!('Notification'in window)){toast('❌','Notifiche non supportate da questo browser','var(--red)');return;}
   const p=await Notification.requestPermission();
-  if(p==='granted'){S.notif=true;saveS();toast('🔔','Promemoria attivo alle '+NOTIF_H+':00','var(--green)');schedN();rHome();}
+  if(p==='granted'){remSet({on:true});toast('🔔','Promemoria attivo alle '+REM.h+':00','var(--green)');rHome();}
   else toast('❌','Permesso negato: si riattiva dalle impostazioni del browser','var(--red)');
 }
+function setRemH(h){remSet({h:+h});toast('🔔','Promemoria alle '+REM.h+':00','var(--green)');rHome();}
 function studiedToday(){return S.gd===new Date().toDateString()||studySec(1)>=300;}
 function reminderText(){
   // Scadenza vicina (entro 3 giorni) di un percorso assegnato e non finito: ha la precedenza
@@ -443,7 +452,7 @@ function reminderText(){
   return S.streak>1?'Non perdere la serie di '+S.streak+' giorni: una lezione e sei a posto 🔥':'Una lezione oggi? Bastano 10 minuti ⚡';
 }
 async function showReminder(){
-  if(!S.notif||!('Notification'in window)||Notification.permission!=='granted'||studiedToday())return false;
+  if(!REM.on||!('Notification'in window)||Notification.permission!=='granted'||studiedToday())return false;
   const opt={body:reminderText(),icon:'icons/icon-192.png',badge:'icons/icon-192.png',tag:'kpa-reminder'};
   // Su Android "new Notification" non è permesso: si passa dal service worker quando c'è
   try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg){await reg.showNotification(APP_NAME,opt);return true;}}catch(e){}
@@ -451,12 +460,12 @@ async function showReminder(){
 }
 function schedN(){
   clearTimeout(NOTIF_T);
-  if(!S.notif)return;
+  if(!REM.on)return;
   const now=new Date(),t=new Date(now);
-  t.setHours(NOTIF_H,0,0,0);if(now>=t)t.setDate(t.getDate()+1);
+  t.setHours(REM.h,0,0,0);if(now>=t)t.setDate(t.getDate()+1);
   NOTIF_T=setTimeout(function(){showReminder();schedN();},t-now);
 }
-if(S.notif)schedN();
+if(REM.on)schedN();
 
 // NAV
 const TT={home:COURSE.short||APP_NAME,road:'Roadmap',learn:'Capitoli',ai:'AI Tutor',exam:'Simulazione',contrib:'Domande Reali',admin:'Admin'};
@@ -695,9 +704,10 @@ function rHome(){
   // Reminder
   blk('s',9,'<div class="card cb"><div class="row-bet">'
     +'<div><div class="h3 mb4">🔔 Promemoria</div>'
-    +'<p class="f12 cm">'+(S.notif?'✅ Alle '+NOTIF_H+':00 se oggi non hai studiato (con l\'app aperta o in background)':'Un avviso alle '+NOTIF_H+':00 per non perdere la serie')+'</p></div>'
-    +'<button class="btn '+(S.notif?'bs':'bb')+' bsm" id="notif-btn" onclick="reqNotif()">'+(S.notif?'SPEGNI':'ATTIVA')+'</button>'
-    +'</div></div>');
+    +'<p class="f12 cm">'+(REM.on?'✅ Alle '+REM.h+':00, solo se quel giorno non hai studiato (con l\'app aperta o in background)':'Spento. Se lo attivi, un avviso all\'ora che scegli per non perdere la serie')+'</p></div>'
+    +'<button class="btn '+(REM.on?'bs':'bb')+' bsm" id="notif-btn" onclick="reqNotif()">'+(REM.on?'SPEGNI':'ATTIVA')+'</button>'
+    +'</div>'+(REM.on?'<label class="row f12 cm mt8" style="gap:8px">Ora <select id="rem-h" class="ci" style="width:auto;min-height:44px;padding:6px 10px" onchange="setRemH(this.value)">'
+    +REM_HOURS.map(function(h){return '<option value="'+h+'"'+(h===REM.h?' selected':'')+'>'+h+':00</option>';}).join('')+'</select></label>':'')+'</div>');
   // Installazione
   if(INSTALL_EVT&&!isStandalone()){
     blk('s',10,'<div class="card cb"><div class="row-bet"><div><div class="h3 mb4">📲 Installa '+APP_NAME+'</div>'
