@@ -1012,16 +1012,63 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     await ap.evaluate(() => ADM.load());
     await ap.waitForFunction(() => !ADM.A.loading);
     await ap.evaluate(() => { ADM.setCourseA('acd'); ADM.goV('community'); });
-    await ap.waitForSelector('button[data-a="admApprove"][data-qid="oid-tanti:q0"]');
+    await ap.waitForSelector('button[data-a="admApprove"][data-qid^="oid-tanti:q0#"]');
     t(/in attesa/.test(await html(ap, '#adm-main')), 'approvazione: l\'admin vede le domande in attesa');
-    await ap.click('button[data-a="admApprove"][data-qid="oid-tanti:q0"]');
-    for (let i = 0; i < 50 && !((mock.file('site', 'KPAcademy/admin/moderazione-acd.json') || {}).approved || []).includes('oid-tanti:q0'); i++) await ap.waitForTimeout(100);
+    await ap.click('button[data-a="admApprove"][data-qid^="oid-tanti:q0#"]');
+    for (let i = 0; i < 50 && !((mock.file('site', 'KPAcademy/admin/moderazione-acd.json') || {}).approved || []).some(k => k.indexOf('oid-tanti:q0#') === 0); i++) await ap.waitForTimeout(100);
     await d1.p.evaluate(() => localStorage.removeItem('apc_lastsync'));
     await syncNow(d1.p);
     const appr = await d1.p.evaluate(() => CQX.map(q => q.id));
     t(pend === 0 && appr.length === 1 && appr[0] === 'oid-tanti:q0' && (mock.file('site', 'KPAcademy/admin/moderazione-acd.json').blocked || []).includes('oid-marco'),
       'approvazione: senza ok nessuna domanda arriva ai colleghi; dopo "Approva" arriva solo quella', JSON.stringify({ pend, appr }));
+    // L'approvazione vale per il contenuto: se l'autore cambia la domanda dopo l'ok, torna in attesa
+    const tanti = mock.file('site', 'KPAcademy/community/acd/oid-tanti.json');
+    tanti.qs[0] = Object.assign({}, tanti.qs[0], { q: 'Domanda approvata e poi cambiata dall\'autore?', ans: 2 });
+    mock.putFile('site', 'KPAcademy/community/acd/oid-tanti.json', tanti);
+    await syncNow(d1.p);
+    const apprEdit = await d1.p.evaluate(() => CQX.map(q => q.id));
+    await ap.evaluate(() => ADM.load());
+    await ap.waitForFunction(() => !ADM.A.loading);
+    await ap.evaluate(() => { ADM.setCourseA('acd'); ADM.goV('community'); });
+    await ap.waitForSelector('button[data-a="admApprove"][data-qid^="oid-tanti:q0#"]');
+    const apprAdm = await ap.$eval('button[data-a="admApprove"][data-qid^="oid-tanti:q0#"]', b => b.textContent);
+    t(apprEdit.length === 0 && apprAdm === 'Approva',
+      'approvazione: domanda modificata dopo l\'ok non arriva ai colleghi e torna in attesa', JSON.stringify(apprEdit));
     await Promise.all([d1.p, ap].map(p => p.evaluate(() => { Cloud.cfg.communityApproval = false; })));
+    // Elementi doppi della stessa persona nell'elenco: segnalati all'admin (uno potrebbe essere scritto da un altro)
+    const dupRows = await ap.evaluate(() => Cloud.summariesFrom([
+      { id: '1', lastModifiedDateTime: '2026-12-01T00:00:00Z', createdBy: { user: { id: 'oid-x', email: 'x@contoso.com' } }, fields: { Title: 'x@contoso.com', Percorso: 'acd', Dati: '{"xp":1}' } },
+      { id: '2', lastModifiedDateTime: '2026-12-02T00:00:00Z', createdBy: { user: { id: 'oid-x', email: 'x@contoso.com' } }, fields: { Title: 'x@contoso.com', Percorso: 'acd', Dati: '{"xp":999}' } },
+      { id: '3', lastModifiedDateTime: '2026-12-02T00:00:00Z', createdBy: { user: { id: 'oid-y', email: 'y@contoso.com' } }, fields: { Title: 'y@contoso.com', Percorso: 'acd', Dati: '{"xp":5}' } }]));
+    t(dupRows.length === 2 && dupRows.find(r => r.oid === 'oid-x').suspect && dupRows.find(r => r.oid === 'oid-x').dup && !dupRows.find(r => r.oid === 'oid-y').suspect,
+      'admin: più elementi della stessa persona segnalati come sospetti', JSON.stringify(dupRows.map(r => [r.oid, r.suspect, r.dup])));
+    // Il riepilogo dell'admin si cerca per autore Microsoft, non per Title (l'admin vede gli elementi di tutti)
+    const evilItem = { id: 'evil', createdBy: 'oid-luca', mod: new Date().toISOString(), fields: { Title: 'admin@contoso.com', Percorso: 'acd', Nome: 'Luca', Dati: '{"esca":1}' } };
+    mock.st.items.unshift(evilItem);
+    await ap.evaluate(() => { localStorage.removeItem('apc_spitems'); return Cloud.upsertSummary('acd', { v: 1, xp: 7 }); });
+    t(evilItem.fields.Dati === '{"esca":1}' && mock.st.items.some(it => it.createdBy === 'oid-admin' && /"xp":7/.test(it.fields.Dati || '')),
+      'riepilogo: un elemento creato da un collega con l\'indirizzo dell\'admin non viene usato', evilItem.fields.Dati);
+    mock.st.items.splice(mock.st.items.indexOf(evilItem), 1);
+    // File community proprio riscritto da un altro (o cancellato): l'app lo ripubblica alla sincronizzazione
+    await d1.p.evaluate(() => { UQ.push({ id: 'rip1', q: 'Domanda da ripubblicare se il file sparisce?', opts: ['a', 'b', 'c', 'd'], ans: 1, d: 3, date: '' }); saveUQ(); });
+    await syncNow(d1.p);
+    mock.putFile('site', 'KPAcademy/community/acd/oid-anna.json', { v: 1, qs: [] }, 'oid-marco');
+    await syncNow(d1.p);
+    const annaF = mock.st.drives.site['KPAcademy/community/acd/oid-anna.json'];
+    const okRewrite = annaF && annaF.by === 'oid-anna' && JSON.parse(annaF.body).qs.some(q => q.id === 'rip1');
+    delete mock.st.drives.site['KPAcademy/community/acd/oid-anna.json'];
+    await syncNow(d1.p);
+    const annaF2 = mock.st.drives.site['KPAcademy/community/acd/oid-anna.json'];
+    t(okRewrite && annaF2 && JSON.parse(annaF2.body).qs.some(q => q.id === 'rip1'), 'community: file proprio riscritto da altri o cancellato viene ripubblicato', JSON.stringify({ okRewrite, by: annaF && annaF.by }));
+    await d1.p.evaluate(() => { S.uqDel.push('rip1'); saveS(); UQ = UQ.filter(q => q.id !== 'rip1'); saveUQ(); });
+    await syncNow(d1.p);
+    // Messaggio di errore di login in un link preparato da altri (senza un login partito dall'app): non compare
+    const sp = await d1.c.newPage();
+    await sp.goto(BASE + '?error=access_denied&error_description=CHIAMA-IL-NUMERO-123&state=falso');
+    await sp.waitForTimeout(1500);
+    const spTxt = await sp.evaluate(() => document.body.innerText + ' ' + location.search);
+    t(!/CHIAMA-IL-NUMERO/.test(spTxt), 'login: errore con testo scritto da altri (state non valido) non mostrato', spTxt.slice(0, 120));
+    await sp.close();
     // PC condiviso: "Esci e cancella da questo dispositivo" (salva su OneDrive TUTTI i percorsi, non solo quello aperto)
     await d2.p.evaluate(() => localStorage.setItem('apc_v9_onb-test', JSON.stringify({ xp: 30, streak: 1, ls: ['1.1'], ch: [], earned: [], owner: 'oid-luca' })));
     await doLesson(d2.p, 1, '1.1', false);

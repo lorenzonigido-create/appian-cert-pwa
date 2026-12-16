@@ -6,7 +6,7 @@
 <!-- Content Security Policy: l'app carica codice solo da sé stessa e parla solo con Microsoft (login, Graph,
      SharePoint) e con l'API di Anthropic (Tutor AI). Se un testo malevolo riuscisse a eseguire codice, non
      potrebbe comunque inviare dati altrove. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-URn1s4cXO46o435DWYoUSNBvnUKEhJT9mpyP2UC/6yw=' 'sha256-ATaCg8VHIHjHitYOs703bBclZFmsLeKgO0fXDNJSXGQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://login.microsoftonline.com https://graph.microsoft.com https://*.sharepoint.com https://api.anthropic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-URn1s4cXO46o435DWYoUSNBvnUKEhJT9mpyP2UC/6yw=' 'sha256-/RHRBhmJQsUvkj2IduCB8x3j1TMwCQKVmUj1i4Kr5Z4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://login.microsoftonline.com https://graph.microsoft.com https://*.sharepoint.com https://api.anthropic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'"/>
 <meta name="referrer" content="no-referrer"/>
 <meta name="theme-color" content="#2A327C"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -1689,12 +1689,16 @@ async function pullCommunity(){
     f.qs.forEach(function(q){
       if(!validQ(q))return;
       const id=f.owner+':'+q.id,k=normQ(q.q);
-      if(hidden.has(id)||seen.has(k)||(approved&&!approved.has(id)))return;
+      if(hidden.has(id)||seen.has(k)||(approved&&!approved.has(Cloud.approvalKey(f.owner,q))))return;
       seen.add(k);
       out.push({id:id,q:q.q,opts:q.opts.slice(),ans:q.ans,d:q.d,author:f.author.slice(0,80)});
     });
   });
   CQX=out;
+  // Il proprio file nella cartella community è sparito (cancellato da qualcuno) o è stato riscritto da un altro:
+  // si ripubblica subito com'è su questo dispositivo, senza aspettare che la persona cambi una domanda.
+  const mine=res[0].find(function(f){return me&&String(f.owner).toLowerCase()===String(me).toLowerCase();});
+  if((!mine&&UQ.length)||(mine&&mine.bad&&!mine.big)){await Cloud.writeMyCommunity(CID,UQ.map(cleanQ));}
   try{localStorage.setItem(CQX_KEY,JSON.stringify(CQX));localStorage.setItem(ckey('apc_cqsync'),String(Date.now()));}catch(e){}
 }
 // Percorsi assegnati dall'admin a questo utente (direttamente, tramite gruppo o a tutti)
