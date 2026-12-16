@@ -126,8 +126,10 @@
     var pk = lsGet(PKCE_KEY); lsSet(PKCE_KEY, null);
     history.replaceState(null, '', redirectUri() + location.hash);
     if (q.has('error')) {
-      var e = q.get('error');
-      return Promise.resolve({ error: e, description: q.get('error_description') || '', silent: !!(pk && pk.silent) });
+      // Un errore conta solo se risponde a un login partito da qui (stesso state): un link preparato da altri con
+      // ?error=…&error_description=… non deve far comparire nell'app un messaggio scritto da loro.
+      if (!pk || pk.s !== q.get('state')) return Promise.resolve(null);
+      return Promise.resolve({ error: q.get('error'), description: q.get('error_description') || '', silent: !!pk.silent });
     }
     if (!pk || pk.s !== q.get('state')) return Promise.resolve({ error: 'state_mismatch', description: 'Risposta di login non attesa: riprova.' });
     // Un login lasciato a metà vale al massimo 10 minuti
@@ -293,9 +295,12 @@
     return listBase().then(function (base) {
       var all = lsGet(ITEM_KEY); if (!all || all.oid !== acct.oid) all = { oid: acct.oid, ids: {} };
       var findOrCreate = function () {
-        return pageAll(base + '/items?$expand=fields($select=Title,Percorso)&$top=200').then(function (items) {
+        // Il proprio elemento si riconosce dall'autore Microsoft (createdBy), non dal Title: un amministratore vede
+        // tutti gli elementi, e un collega potrebbe crearne uno con il suo indirizzo.
+        return pageAll(base + '/items?$select=id,createdBy&$expand=fields($select=Title,Percorso)&$top=200').then(function (items) {
           var mine = items.filter(function (it) {
-            return it.fields && String(it.fields.Title || '').toLowerCase() === acct.upn && (it.fields.Percorso || 'acd') === course;
+            var by = (it.createdBy && it.createdBy.user) || {};
+            return it.fields && String(by.id || '').toLowerCase() === String(acct.oid || '').toLowerCase() && (it.fields.Percorso || 'acd') === course;
           })[0];
           if (mine) return mine.id;
           return graph(base + '/items', { method: 'POST', body: { fields: fields } }).then(function (it) { return it.id; });
@@ -313,7 +318,8 @@
   }
   // Identità di chi ha scritto un elemento: si usa il "creato da" di SharePoint, non Title/Nome scritti dall'utente
   // (chiunque può creare un elemento con l'indirizzo di un collega). Elementi doppi della stessa persona e percorso:
-  // vale il più recente. suspect = Title diverso dal vero autore (elemento creato a nome di un altro).
+  // vale il più recente, ma la riga viene segnalata (dup): l'app ne crea uno solo, quindi un doppione può voler dire
+  // un elemento scritto a nome di un altro. suspect = Title diverso dal vero autore, riepilogo gonfiato o doppione.
   function summariesFrom(items) {
     var by = Object.create(null);
     items.forEach(function (it) {
@@ -327,6 +333,7 @@
       var row = { id: it.id, oid: u.id || '', upn: upn, course: course, name: String(u.displayName || f.Nome || upn), data: d,
         modified: it.lastModifiedDateTime, suspect: big || !!(u.email && title && title !== upn) };
       var k = (row.oid || upn) + '|' + course, cur = by[k];
+      if (cur) { row.dup = cur.dup = true; row.suspect = cur.suspect = true; }
       if (!cur || String(row.modified || '') > String(cur.modified || '')) by[k] = row;
     });
     return Object.keys(by).map(function (k) { return by[k]; });
@@ -405,6 +412,10 @@
   }
   function assignmentsPath() { return CFG.assignmentsFile || adminDir() + '/assegnazioni.json'; }
   function writeAssignments(obj) { return siteRoot().then(function (r) { return writeTagged(r, assignmentsPath(), obj); }); }
+  // Impronta del contenuto di una domanda della community: l'approvazione vale per questo testo, queste opzioni,
+  // questa risposta e questo dominio. Se l'autore cambia qualcosa dopo l'approvazione, la domanda torna in attesa.
+  function qSig(q) { return hash(JSON.stringify([String(q.q || ''), Array.isArray(q.opts) ? q.opts.map(String) : [], q.ans, q.d])); }
+  function approvalKey(owner, q) { return owner + ':' + q.id + '#' + qSig(q); }
   function validDue(d) { return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null; }
   // Percorsi assegnati a un utente: direttamente, tramite un gruppo o a tutti. Uno per percorso, con la scadenza più vicina.
   function assignmentsFor(doc, upn) {
@@ -441,6 +452,6 @@
     upsertSummary: upsertSummary, listSummaries: listSummaries,
     readCommunity: readCommunity, writeMyCommunity: writeMyCommunity, readModeration: readModeration, writeModeration: writeModeration,
     readAssignments: readAssignments, writeAssignments: writeAssignments, assignmentsFor: assignmentsFor,
-    hash: hash, validDue: validDue, summariesFrom: summariesFrom
+    hash: hash, validDue: validDue, summariesFrom: summariesFrom, approvalKey: approvalKey
   };
 })();

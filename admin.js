@@ -88,7 +88,7 @@ function metrics(r){
   // conta solo le lezioni che esistono ancora, anche per chi non ha ancora aperto la nuova versione dell'app.
   const pc=progressOf(D,d);
   const late=!!(r.due&&r.due!=='—'&&r.due<dayKey(Date.now())&&pc.prg<100);
-  return {pending:!!r.pending,suspect:!!r.suspect,due:r.due||null,late:late,name:r.name||d.name||r.upn,upn:r.upn,last:d.last||null,prg:pc.prg,ls:pc.ls,tot:pc.tot,
+  return {pending:!!r.pending,suspect:!!r.suspect,dup:!!r.dup,due:r.due||null,late:late,name:r.name||d.name||r.upn,upn:r.upn,last:d.last||null,prg:pc.prg,ls:pc.ls,tot:pc.tot,
     xp:num(d.xp),streak:num(d.streak),s7:d7,stot:num(d.tmTot),ea:Math.max(num(d.ea),ex.length),best:best,lastEx:lastEx,ep:!!d.ep,
     acc:tot?Math.round(ok/tot*100):null,answers:tot,app:d.app||'',upd:d.upd||r.modified};
 }
@@ -214,7 +214,7 @@ function vUsers(){
     +'<button class="btn" '+act('admCsv')+'>⬇ Esporta CSV</button></div><div class="wide"><table id="users"><thead><tr>'
     +ucols().map(function(c){return '<th class="'+(c[2]||'')+'" '+act('admSort',c[0])+'>'+c[1]+(A.sort.k===c[0]?(A.sort.dir>0?' ▲':' ▼'):'')+'</th>';}).join('')+'</tr></thead><tbody>';
   ms.forEach(function(x){
-    h+='<tr class="'+(x.pending?'':'click')+'"'+(x.pending?'':' data-upn="'+escH(x.upn)+'" '+act('admOpenUser')+'')+'><td><div>'+escH(x.name)+(x.suspect?' <span class="tag ko" title="Elemento dell\'elenco scritto con l\'indirizzo di un\'altra persona">⚠️ dati sospetti</span>':'')+'</div><div class="f12 muted">'+escH(x.upn)+'</div></td>'
+    h+='<tr class="'+(x.pending?'':'click')+'"'+(x.pending?'':' data-upn="'+escH(x.upn)+'" '+act('admOpenUser')+'')+'><td><div>'+escH(x.name)+(x.suspect?' <span class="tag ko" title="'+(x.dup?'Più elementi dell\'elenco per questa persona: controllali in SharePoint (uno potrebbe essere scritto da un altro)':'Elemento dell\'elenco scritto con l\'indirizzo di un\'altra persona')+'">⚠️ dati sospetti</span>':'')+'</div><div class="f12 muted">'+escH(x.upn)+'</div></td>'
       +'<td data-l="Ultima attività">'+(x.pending?'<span class="tag">non iniziato</span>':fmtDay(x.last))+'</td>'
       +'<td data-l="Scadenza">'+(x.due&&x.due!=='—'?'<span class="'+(x.late?'ko':'')+'">'+fmtDay(x.due)+(x.late?' · in ritardo':'')+'</span>':(x.due?'assegnato':'<span class="muted">—</span>'))+'</td>'
       +'<td class="n" data-l="Percorso">'+x.prg+'%</td><td class="n" data-l="Lezioni">'+x.ls+'/'+x.tot+'</td>'
@@ -289,9 +289,9 @@ function vErrors(){
 let CQMAP={};
 function vCommunity(){
   const hidden=new Set(A.mod.hidden||[]),blocked=new Set(A.mod.blocked||[]),approved=new Set(A.mod.approved||[]),needOk=!!Cloud.cfg.communityApproval;
-  const all=[],bad=A.community.filter(function(f){return f.bad;});A.community.filter(function(f){return !f.bad;}).forEach(function(f){(f.qs||[]).forEach(function(q){if(q&&typeof q.q==='string'&&Array.isArray(q.opts))all.push({f:f,q:q,id:f.owner+':'+q.id});});});
+  const all=[],bad=A.community.filter(function(f){return f.bad;});A.community.filter(function(f){return !f.bad;}).forEach(function(f){(f.qs||[]).forEach(function(q){if(q&&typeof q.q==='string'&&Array.isArray(q.opts))all.push({f:f,q:q,id:f.owner+':'+q.id,ak:Cloud.approvalKey(f.owner,q)});});});
   let h='<div class="card"><h2>Domande condivise dagli sviluppatori ('+all.length+')</h2><p class="sub">'+(needOk?'Approvazione preventiva attiva: una domanda arriva agli altri solo dopo "Approva". ':'')+'Le domande nascoste non compaiono più nelle simulazioni degli altri (dalla prossima sincronizzazione).</p>';
-  if(needOk){const n=all.filter(function(x){return !approved.has(x.id)&&!hidden.has(x.id)&&!blocked.has(x.f.owner);}).length;if(n)h+='<div class="alert">'+n+(n===1?' domanda in attesa':' domande in attesa')+' di approvazione.</div>';}
+  if(needOk){const n=all.filter(function(x){return !approved.has(x.ak)&&!hidden.has(x.id)&&!blocked.has(x.f.owner);}).length;if(n)h+='<div class="alert">'+n+(n===1?' domanda in attesa':' domande in attesa')+' di approvazione.</div>';}
   // File riscritti da una persona diversa dal loro autore: l'app li ignora; qui si segnalano all'amministratore
   if(bad.length)h+='<div class="alert err">⚠️ '+bad.length+(bad.length===1?' file della community è stato modificato':' file della community sono stati modificati')+' da una persona diversa dall\'autore e vengono ignorati dall\'app: '
     +bad.map(function(f){return escH(f.owner)+'.json'+(f.big?' (troppo grande)':f.by?' (modificato da '+escH(f.by)+')':'');}).join(', ')+'. Controlla la cronologia delle versioni del file in SharePoint.</div>';
@@ -304,7 +304,7 @@ function vCommunity(){
     h+='<div class="card'+(isH?' hidden-q':'')+'" style="background:var(--bg3)"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap">'
       +'<span class="tag">'+escH(x.f.author||'—')+'</span>'+(DOM[x.q.d]?'<span class="tag">'+escH(DOM[x.q.d].title)+'</span>':'<span class="tag">dominio mancante</span>')
       +(x.q.date?'<span class="f12 muted">'+escH(x.q.date)+'</span>':'')+'<span style="flex:1"></span>'
-      +(needOk?'<span class="tag'+(approved.has(x.id)?' ok':'')+'">'+(approved.has(x.id)?'approvata':'in attesa')+'</span><button class="btn sm" data-qid="'+escH(x.id)+'" '+act('admApprove')+'>'+(approved.has(x.id)?'Revoca approvazione':'Approva')+'</button>':'')
+      +(needOk?'<span class="tag'+(approved.has(x.ak)?' ok':'')+'">'+(approved.has(x.ak)?'approvata':'in attesa')+'</span><button class="btn sm" data-qid="'+escH(x.ak)+'" '+act('admApprove')+'>'+(approved.has(x.ak)?'Revoca approvazione':'Approva')+'</button>':'')
       +'<button class="btn sm" data-qid="'+escH(x.id)+'" '+act('admHide')+'>'+(isH?'Mostra di nuovo':'Nascondi')+'</button>'
       +'<button class="btn sm" data-oid="'+escH(x.f.owner)+'" '+act('admBlock')+' title="Nasconde tutte le domande di questo autore, anche quelle future">'+(blocked.has(x.f.owner)?'Sblocca autore':'Blocca autore')+'</button></div>'
       +'<div class="q">'+escH(x.q.q)+'</div>'
@@ -318,6 +318,8 @@ async function toggleMod(list,id){
   try{
     A.mod=await withRetry(function(){return Cloud.readModeration(c);},function(d){return Cloud.writeModeration(c,d);},function(mod){
       const s=new Set(mod[list]||[]);if(s.has(id))s.delete(id);else s.add(id);
+      // Approvazioni: si tiene solo l'impronta attuale di ogni domanda (quelle di versioni precedenti non servono più)
+      if(list==='approved'&&id.indexOf('#')>0){const pre=id.slice(0,id.lastIndexOf('#')+1);Array.from(s).forEach(function(k){if(k!==id&&k.indexOf(pre)===0)s.delete(k);});}
       mod[list]=Array.from(s);mod.updated=new Date().toISOString();mod.by=(Cloud.account()||{}).upn;});
     A.err='';
   }catch(e){A.err='Moderazione non salvata: '+(e.message||e);}
