@@ -66,6 +66,12 @@ function fmtDay(k){if(!k)return '—';const p=String(k).split('-');return p.leng
 function fmtTs(t){return t?new Date(num(t)).toLocaleDateString('it-IT'):'—';}
 function daysSince(k){if(!k)return Infinity;return Math.floor((Date.now()-Date.parse(k+'T00:00:00'))/86400000);}
 
+// Lezioni completate e percentuale di un riepilogo, contando solo le lezioni presenti oggi nel percorso c
+function progressOf(c,d){
+  const ids=new Set();c.CHAPTERS.forEach(function(x){if(!x.extra)x.lessons.forEach(function(l){ids.add(l.id);});});
+  const ls=(Array.isArray(d&&d.ls)?d.ls:[]).filter(function(id){return ids.has(id);}).length;
+  return {ls:ls,tot:ids.size,prg:ids.size?Math.round(ls/ids.size*100):0};
+}
 // Indicatori di un utente calcolati dal suo riepilogo
 function metrics(r){
   const d=r.data||{};const tm=d.tm||{};
@@ -74,8 +80,11 @@ function metrics(r){
   const best=ex.reduce(function(a,e){return Math.max(a,num(e.p));},-1);
   const lastEx=ex.length?ex[ex.length-1]:null;
   const da=d.da||{};let ok=0,tot=0;Object.keys(da).forEach(function(k){if(Array.isArray(da[k])){ok+=num(da[k][0]);tot+=num(da[k][1]);}});
-  const late=!!(r.due&&r.due!=='—'&&r.due<dayKey(Date.now())&&num(d.prg)<100);
-  return {pending:!!r.pending,due:r.due||null,late:late,name:r.name||d.name||r.upn,upn:r.upn,last:d.last||null,prg:num(d.prg),ls:Array.isArray(d.ls)?d.ls.length:0,tot:num(d.tot)||ALL_LESSONS.length,
+  // Avanzamento ricalcolato sul percorso di oggi: se il percorso è stato aggiornato (lezioni aggiunte o tolte)
+  // conta solo le lezioni che esistono ancora, anche per chi non ha ancora aperto la nuova versione dell'app.
+  const pc=progressOf(D,d);
+  const late=!!(r.due&&r.due!=='—'&&r.due<dayKey(Date.now())&&pc.prg<100);
+  return {pending:!!r.pending,due:r.due||null,late:late,name:r.name||d.name||r.upn,upn:r.upn,last:d.last||null,prg:pc.prg,ls:pc.ls,tot:pc.tot,
     xp:num(d.xp),streak:num(d.streak),s7:d7,stot:num(d.tmTot),ea:Math.max(num(d.ea),ex.length),best:best,lastEx:lastEx,ep:!!d.ep,
     acc:tot?Math.round(ok/tot*100):null,answers:tot,app:d.app||'',upd:d.upd||r.modified};
 }
@@ -344,7 +353,7 @@ function vCourses(){
     const c=CAT[id],rows=A.all.filter(function(r){return r.course===id;}),asg=Object.keys(assignees(id)).length;
     const nl=c.CHAPTERS.filter(function(x){return !x.extra;}).reduce(function(a,x){return a+x.lessons.length;},0);
     h+='<tr class="click" onclick="ADM.setCourseA(\''+id+'\');ADM.goV(\'users\')"><td>'+escH((c.icon||'')+' '+c.title)+'</td><td>'+(c.kind==='cert'?'Certificazione':'Onboarding')+'</td><td class="n">'+nl+'</td>'
-      +'<td>'+(c.exam?c.exam.n+' dom. · '+c.exam.pass+'%':'—')+'</td><td class="n">'+asg+'</td><td class="n">'+rows.length+'</td><td class="n">'+rows.filter(function(r){return num((r.data||{}).prg)>=100;}).length+'</td></tr>';
+      +'<td>'+(c.exam?c.exam.n+' dom. · '+c.exam.pass+'%':'—')+'</td><td class="n">'+asg+'</td><td class="n">'+rows.length+'</td><td class="n">'+rows.filter(function(r){return progressOf(c,r.data).prg>=100;}).length+'</td></tr>';
   });
   h+='</tbody></table></div></div>';
   // assegnazioni

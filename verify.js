@@ -492,6 +492,35 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
   if (v1 === fs.readFileSync(path.join(__dirname, 'content.js'), 'utf8').match(/APP_VERSION = '([^']+)'/)[1]) ok('VERSIONE: ' + v1);
   await pctx.close();
 
+  // ── 12b. PERCORSO AGGIORNATO: lezione nuova in un capitolo già fatto, lezione tolta ──
+  {
+    const src = fs.readFileSync(path.join(__dirname, 'content.js'), 'utf8');
+    const m = src.match(/window\._CATALOG = (.*);\n/);
+    const cat = JSON.parse(m[1]);
+    const ch1 = cat.acd.CHAPTERS[0];
+    ch1.lessons.splice(1, 0, Object.assign({}, ch1.lessons[1], { id: '1.9', title: 'Lezione nuova' }));
+    cat.acd.CONTENT['1.9'] = '<p>Nuova</p>';
+    contentOverride = src.slice(0, m.index) + 'window._CATALOG = ' + JSON.stringify(cat) + ';\n' + src.slice(m.index + m[0].length);
+    const uc = await browser.newContext({ serviceWorkers: 'block' });
+    await uc.addInitScript(() => {
+      if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1');
+      localStorage.setItem('apc_v9', JSON.stringify({ xp: 500, streak: 1, lastActive: new Date().toDateString(), ls: ['1.1', '1.2', '1.3', '2.1', '2.2', '2.3', '3.1', '0.9'], ch: [1, 2], earned: [], ea: 0, ep: false }));
+    });
+    const up = await uc.newPage();
+    const uErr = []; up.on('pageerror', e => uErr.push(e.message));
+    await up.goto(BASE, { waitUntil: 'networkidle' });
+    const st = await up.evaluate(() => {
+      const c1 = CH[0], c3 = EXCH[2], c4 = EXCH[3];
+      return { ch3: chU(CH.indexOf(c3)), ch4: chU(CH.indexOf(c4)), newL: lU(c1, 1), after: lU(c1, 2), done: exDone(), tot: totL(), prg: prg(), ls: S.ls.length };
+    });
+    if (st.ch3 && !st.ch4 && st.newL && st.after && st.done === 7 && st.tot === 28 && st.prg === 25 && st.ls === 8)
+      ok('AGGIORNAMENTO PERCORSO: lezione nuova in un capitolo già fatto non blocca chi è più avanti; lezioni tolte non contano; progressi intatti');
+    else ko('AGGIORNAMENTO PERCORSO', JSON.stringify(st));
+    if (uErr.length === 0) ok('AGGIORNAMENTO PERCORSO: nessun errore JS'); else ko('AGGIORNAMENTO PERCORSO: errori', uErr.join(' | '));
+    await uc.close();
+    contentOverride = null;
+  }
+
   // ── 13. MICROSOFT 365 (simulato): login PKCE, OneDrive, SharePoint, due dispositivi, admin ──
   {
     const { createMock } = require('./tools/mock-m365.js');
@@ -663,6 +692,8 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     await ap.evaluate(() => ADM.goV('users'));
     const rows = await ap.$$eval('#users tbody tr', trs => trs.map(tr => tr.innerText));
     t(rows.length === 3 && rows.some(r => r.includes('Anna Rossi') && r.includes('2/27')) && rows.some(r => r.includes('Luca Bianchi')) && rows.some(r => r.includes('admin@contoso.com')), 'admin: elenco utenti con lezioni completate (anche l\'amministratore, che studia dalla stessa app)', JSON.stringify(rows));
+    const stale = await ap.evaluate(() => ADM.metrics({ upn: 'x@contoso.com', name: 'X', data: { ls: ['1.1', '1.2', 'vecchia.1'], prg: 99, tot: 20 } }));
+    t(stale.ls === 2 && stale.tot === 27 && stale.prg === 7, 'admin: avanzamento ricalcolato sul percorso di oggi (lezioni tolte non contano, anche da riepiloghi vecchi)', JSON.stringify({ ls: stale.ls, tot: stale.tot, prg: stale.prg }));
     await ap.evaluate(() => ADM.openUser('anna@contoso.com'));
     const det = await html(ap, '#adm-main');
     t(det.includes('Anna Rossi') && /test non superato/.test(det) && /Domande sbagliate più spesso/.test(det) && !/Domanda non più presente/.test(det), 'admin: dettaglio utente con lezioni, date ed errori ricondotti al testo della domanda');

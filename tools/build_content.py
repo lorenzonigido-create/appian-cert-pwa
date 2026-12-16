@@ -147,6 +147,30 @@ if '--check' in sys.argv:
         sys.exit('DA RIGENERARE: ' + ', '.join(stale) + ' (esegui python3 -I tools/build_content.py)')
     print('content.js e sw.js aggiornati, versione', version)
     sys.exit(0)
+# Percorsi già pubblicati: avvisa se sparisce una lezione, un capitolo o un percorso rispetto al content.js precedente.
+# I progressi sono legati agli id: una lezione tolta non conta più nella percentuale; un id cambiato
+# (es. lezioni rinumerate) fa perdere quella lezione a chi l'aveva completata. Per aggiungere lezioni usare id nuovi.
+def ids_of(cat):
+    out = {}
+    for cid, co in cat.items():
+        out[cid] = ({ls['id'] for ch in co['CHAPTERS'] for ls in ch['lessons']}, {ch['id'] for ch in co['CHAPTERS']})
+    return out
+if os.path.exists(CONTENT_JS):
+    m = re.search(r"window\._CATALOG = (.*);\n", open(CONTENT_JS, encoding='utf-8').read())
+    try:
+        before, after = ids_of(json.loads(m.group(1))) if m else {}, ids_of(CATALOG)
+    except Exception:
+        before, after = {}, {}
+    for cid, (ls0, ch0) in before.items():
+        if cid not in after:
+            print('ATTENZIONE: il percorso %s non c\'è più: chi lo seguiva non lo vede più (i suoi progressi restano su OneDrive)' % cid)
+            continue
+        gone_ls, gone_ch = sorted(ls0 - after[cid][0]), sorted(ch0 - after[cid][1])
+        if gone_ch:
+            print('ATTENZIONE: %s, capitoli tolti: %s' % (cid, ', '.join(map(str, gone_ch))))
+        if gone_ls:
+            print('ATTENZIONE: %s, lezioni tolte o con id cambiato: %s. Chi le aveva completate non le vede più contate; '
+                  'se una lezione è stata solo spostata o rinominata, rimettile il suo id di prima.' % (cid, ', '.join(gone_ls)))
 for f, txt in outputs.items():
     with open(f, 'w', encoding='utf-8') as fh:
         fh.write(txt)

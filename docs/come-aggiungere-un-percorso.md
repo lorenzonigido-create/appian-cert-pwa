@@ -104,6 +104,23 @@ L'`id` del percorso è permanente: progressi su OneDrive, righe SharePoint e ass
 
 In Associate Developer ogni fatto deve essere verificabile nella documentazione Appian, con link alla versione 26.10.
 
+### Cosa succede a chi sta già studiando
+
+I progressi sono legati all'`id` di ogni lezione e capitolo, quindi un aggiornamento non cancella niente.
+
+| Modifica | Effetto sulle persone |
+| --- | --- |
+| Lezione nuova | La percentuale scende un poco (c'è una lezione in più da fare). Chi era più avanti non si ritrova bloccato: i capitoli già iniziati restano aperti. |
+| Testo, quiz o link di una lezione cambiati | Nessuno: la lezione resta completata. Gli errori sulle domande riscritte compaiono in Admin come "Domanda non più presente". |
+| Lezione tolta | Non conta più nella percentuale, né nell'app né in Admin. |
+| `id` di una lezione cambiato (es. lezioni rinumerate) | Chi l'aveva completata la perde. Per inserire una lezione in mezzo usa un `id` nuovo (es. `3.5`) e lascia gli altri come sono: l'ordine lo decide la posizione nel file. |
+| Capitolo con il test già superato che riceve lezioni nuove | Resta "superato"; la lezione nuova compare da fare. |
+| Percorso tolto dal catalogo | Sparisce dall'app; i progressi restano su OneDrive e tornano se il percorso viene ripubblicato con lo stesso `id`. |
+
+`build_content.py` avvisa con **ATTENZIONE** se rispetto alla versione precedente manca una lezione, un capitolo o un percorso: se è un errore (un `id` cambiato per sbaglio), rimetti l'`id` di prima.
+
+L'aggiornamento arriva da solo: dopo la pubblicazione chi apre l'app vede "Nuova versione disponibile" e con AGGIORNA passa alla nuova versione, senza perdere i progressi. In Admin le percentuali sono subito calcolate sul percorso aggiornato, anche per chi non ha ancora aperto la nuova versione.
+
 ## Nuovo percorso di certificazione (con esame)
 
 1. In `course.json`: `"kind": "cert"` e il blocco `exam` (valori della certificazione, dalla pagina ufficiale Appian Community):

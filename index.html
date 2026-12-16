@@ -387,12 +387,17 @@ function totL(){return EXCH.reduce(function(a,c){return a+c.lessons.length;},0);
 function exDone(){return EXCH.reduce(function(a,c){return a+c.lessons.filter(function(l){return S.ls.includes(l.id);}).length;},0);}
 function prg(){return Math.round(exDone()/totL()*100);}
 // I capitoli d'esame si sbloccano in sequenza; gli approfondimenti sono sempre aperti.
+// Quando un percorso viene aggiornato (lezioni nuove in un capitolo già fatto) chi era più avanti non si ritrova
+// bloccato: resta aperto un capitolo già iniziato, o che segue un capitolo con il test superato.
+function chStarted(c){return S.ch.includes(c.id)||c.lessons.some(function(l){return S.ls.includes(l.id);});}
 function chU(i){
   const c=CH[i];if(c.extra)return true;
-  const k=EXCH.indexOf(c);if(k===0)return true;
-  return EXCH[k-1].lessons.every(function(l){return S.ls.includes(l.id);});
+  const k=EXCH.indexOf(c);if(k===0||chStarted(c))return true;
+  const p=EXCH[k-1];
+  return S.ch.includes(p.id)||p.lessons.every(function(l){return S.ls.includes(l.id);});
 }
-function lU(ch,i){if(i===0)return true;return S.ls.includes(ch.lessons[i-1].id);}
+// Lezioni in sequenza; una lezione già completata resta sempre aperta (anche se prima ne è stata aggiunta una nuova)
+function lU(ch,i){if(i===0||S.ls.includes(ch.lessons[i].id))return true;return S.ls.includes(ch.lessons[i-1].id);}
 
 // TOAST
 function toast(icon,msg,col){
