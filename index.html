@@ -422,22 +422,39 @@ function evalFn(fn){
   try{return Function('s','return '+fn)(S);}catch(e){return false;}
 }
 
-// NOTIFICATIONS
+// PROMEMORIA alle 20:00 (su questo dispositivo).
+// Limite del web senza server: parte solo se l'app è aperta o in background a quell'ora (scheda o app installata
+// non chiusa). Non arriva se oggi si è già studiato. Il bottone in Home lo accende e lo spegne.
+const NOTIF_H=20;
+let NOTIF_T=null;
 async function reqNotif(){
-  if(!('Notification'in window)){toast('❌','Non supportate');return;}
+  if(S.notif){S.notif=false;saveS();clearTimeout(NOTIF_T);toast('🔕','Promemoria spento');rHome();return;}
+  if(!('Notification'in window)){toast('❌','Notifiche non supportate da questo browser','var(--red)');return;}
   const p=await Notification.requestPermission();
-  if(p==='granted'){S.notif=true;saveS();toast('🔔','Reminder attivo alle 20:00','var(--green)');schedN();}
-  else toast('❌','Permesso negato');
+  if(p==='granted'){S.notif=true;saveS();toast('🔔','Promemoria attivo alle '+NOTIF_H+':00','var(--green)');schedN();rHome();}
+  else toast('❌','Permesso negato: si riattiva dalle impostazioni del browser','var(--red)');
+}
+function studiedToday(){return S.gd===new Date().toDateString()||studySec(1)>=300;}
+function reminderText(){
+  // Scadenza vicina (entro 3 giorni) di un percorso assegnato e non finito: ha la precedenza
+  const soon=myAssign().filter(function(a){return a.due&&a.due>=dayKey()&&a.due<=dayKey(Date.now()+3*86400000)&&(a.course===CID?prg():coursePct(a.course))<100;})
+    .sort(function(x,y){return x.due<y.due?-1:1;})[0];
+  if(soon)return 'Scadenza vicina: "'+(CATALOG[soon.course].short||CATALOG[soon.course].title)+'" entro il '+fmtDue(soon.due)+'. Bastano 10 minuti oggi 📌';
+  return S.streak>1?'Non perdere la serie di '+S.streak+' giorni: una lezione e sei a posto 🔥':'Una lezione oggi? Bastano 10 minuti ⚡';
+}
+async function showReminder(){
+  if(!S.notif||!('Notification'in window)||Notification.permission!=='granted'||studiedToday())return false;
+  const opt={body:reminderText(),icon:'icons/icon-192.png',badge:'icons/icon-192.png',tag:'kpa-reminder'};
+  // Su Android "new Notification" non è permesso: si passa dal service worker quando c'è
+  try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg){await reg.showNotification(APP_NAME,opt);return true;}}catch(e){}
+  try{new Notification(APP_NAME,opt);return true;}catch(e){return false;}
 }
 function schedN(){
+  clearTimeout(NOTIF_T);
   if(!S.notif)return;
   const now=new Date(),t=new Date(now);
-  t.setHours(20,0,0,0);if(now>t)t.setDate(t.getDate()+1);
-  setTimeout(function(){
-    if(Notification.permission==='granted')
-      new Notification('⚡ '+APP_NAME,{body:'Studia oggi! Il tuo streak ti aspetta 🔥'});
-    schedN();
-  },t-now);
+  t.setHours(NOTIF_H,0,0,0);if(now>=t)t.setDate(t.getDate()+1);
+  NOTIF_T=setTimeout(function(){showReminder();schedN();},t-now);
 }
 if(S.notif)schedN();
 
@@ -677,9 +694,9 @@ function rHome(){
 
   // Reminder
   blk('s',9,'<div class="card cb"><div class="row-bet">'
-    +'<div><div class="h3 mb4">🔔 Reminder</div>'
-    +'<p class="f12 cm">'+(S.notif?'✅ Attivo alle 20:00':'Attiva per non perdere il streak')+'</p></div>'
-    +'<button class="btn '+(S.notif?'bs':'bb')+' bsm" onclick="reqNotif()">'+(S.notif?'ON ✓':'ATTIVA')+'</button>'
+    +'<div><div class="h3 mb4">🔔 Promemoria</div>'
+    +'<p class="f12 cm">'+(S.notif?'✅ Alle '+NOTIF_H+':00 se oggi non hai studiato (con l\'app aperta o in background)':'Un avviso alle '+NOTIF_H+':00 per non perdere la serie')+'</p></div>'
+    +'<button class="btn '+(S.notif?'bs':'bb')+' bsm" id="notif-btn" onclick="reqNotif()">'+(S.notif?'SPEGNI':'ATTIVA')+'</button>'
     +'</div></div>');
   // Installazione
   if(INSTALL_EVT&&!isStandalone()){
@@ -1612,7 +1629,7 @@ async function cloudSync(force){
       const sum=buildSummary(),sig=JSON.stringify(Object.assign({},sum,{upd:0}));
       if(sig!==CLOUD.lastSum){await Cloud.upsertSummary(CID,sum);CLOUD.lastSum=sig;}
       if(CLOUD.uqDirty||!localStorage.getItem(ckey('apc_cqmine'))){await Cloud.writeMyCommunity(CID,UQ.map(cleanQ));CLOUD.uqDirty=false;try{localStorage.setItem(ckey('apc_cqmine'),'1');}catch(e){}}
-      if(force||Date.now()-(+localStorage.getItem(ckey('apc_cqsync'))||0)>1800000){if(XC)await pullCommunity();await pullAssignments();}
+      if(force||Date.now()-(+localStorage.getItem(ckey('apc_cqsync'))||0)>1800000){if(XC)await pullCommunity();await pullAssignments();try{localStorage.setItem(ckey('apc_cqsync'),String(Date.now()));}catch(e){}}
     }
     CLOUD.last=Date.now();CLOUD.err='';
     try{localStorage.setItem(ckey('apc_lastsync'),String(CLOUD.last));}catch(e){}

@@ -516,7 +516,22 @@ async function html(page, sel) { return page.evaluate(s => document.querySelecto
     if (st.ch3 && !st.ch4 && st.newL && st.after && st.done === 7 && st.tot === 28 && st.prg === 25 && st.ls === 8)
       ok('AGGIORNAMENTO PERCORSO: lezione nuova in un capitolo già fatto non blocca chi è più avanti; lezioni tolte non contano; progressi intatti');
     else ko('AGGIORNAMENTO PERCORSO', JSON.stringify(st));
-    if (uErr.length === 0) ok('AGGIORNAMENTO PERCORSO: nessun errore JS'); else ko('AGGIORNAMENTO PERCORSO: errori', uErr.join(' | '));
+    // promemoria: non parte se oggi si è già studiato, parte altrimenti; il bottone lo spegne
+    const rem = await up.evaluate(async () => {
+      // Chromium headless nega sempre le notifiche: si usa un Notification finto che registra gli avvisi
+      const shown = []; window.Notification = function (t, o) { shown.push(o.body); }; window.Notification.permission = 'granted';
+      S.notif = true; saveS(); schedN();
+      const r = { timer: !!NOTIF_T, text: reminderText() };
+      r.sent = await showReminder() && shown.length === 1;
+      S.gd = new Date().toDateString();
+      r.after = await showReminder();
+      go('home'); r.btn = document.getElementById('notif-btn').textContent;
+      await reqNotif(); r.off = !S.notif && document.getElementById('notif-btn').textContent === 'ATTIVA';
+      return r;
+    });
+    if (rem.timer && rem.sent && !rem.after && rem.btn === 'SPEGNI' && rem.off && /lezione/.test(rem.text)) ok('PROMEMORIA: programmato alle 20, non arriva se oggi hai già studiato, si spegne dal bottone');
+    else ko('PROMEMORIA', JSON.stringify(rem));
+    if (uErr.length === 0) ok('AGGIORNAMENTO PERCORSO E PROMEMORIA: nessun errore JS'); else ko('AGGIORNAMENTO PERCORSO: errori', uErr.join(' | '));
     await uc.close();
     contentOverride = null;
   }

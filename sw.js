@@ -1,7 +1,7 @@
 /* KP Academy service worker — generato da tools/build_content.py, non modificare sw.js a mano.
    Ogni rilascio cambia VERSION: il browser vede un sw.js diverso, installa la nuova versione
    e l'app mostra l'avviso "Nuova versione disponibile". */
-const VERSION = '2026.12.16-ccc85ff4';
+const VERSION = '2026.12.16-44984c69';
 const PREFIX = 'appianpath-';
 const CACHE = PREFIX + VERSION;
 const FONT_CACHE = 'appianpath-fonts';
@@ -22,6 +22,15 @@ self.addEventListener('activate', function (e) {
     })
       .map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
+});
+
+// Tocco sul promemoria: riporta in primo piano l'app se è aperta, altrimenti la apre
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
+    for (const c of cs) { if ('focus' in c) return c.focus(); }
+    return self.clients.openWindow('./');
+  }));
 });
 
 self.addEventListener('message', function (e) {
