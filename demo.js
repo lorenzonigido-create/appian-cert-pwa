@@ -62,9 +62,11 @@
   function save(d) { lsSet(DB_KEY, d); }
   function drive(d, key) { return d.files[key] || (d.files[key] = {}); }
   function courseId(c) { if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(c || '')) throw err('bad_course', 'Percorso non valido: ' + c); return c; }
-  function progressPath(course) { return (CFG.progressFolder || 'KPAcademy/progressi') + '/' + courseId(course) + '.json'; }
+  function progressPath(course) { return (CFG.progressFolder || 'progressi') + '/' + courseId(course) + '.json'; }
   function communityDir(course) { return (CFG.communityFolder || 'KPAcademy/community') + '/' + courseId(course); }
-  function asgPath() { return CFG.assignmentsFile || 'KPAcademy/assegnazioni.json'; }
+  function adminDir() { return CFG.adminFolder || 'KPAcademy/admin'; }
+  function asgPath() { return CFG.assignmentsFile || adminDir() + '/assegnazioni.json'; }
+  function modPath(course) { return adminDir() + '/moderazione-' + courseId(course) + '.json'; }
 
   // ── dati di esempio, costruiti sulle domande vere del percorso ──
   function rng(seedN) { var s = seedN >>> 0; return function () { s = (Math.imul(s ^ (s >>> 15), 2246822507) + 0x6D2B79F5) >>> 0; s ^= s >>> 13; return (s % 100000) / 100000; }; }
@@ -200,7 +202,7 @@
         if (pf) pf.uq = qsx;
       });
       var dup = COMMUNITY[1].qs[1];
-      drive(d, 'site')[communityDir(course) + '/_moderazione.json'] = { hidden: ['demo-sara:h' + realHash(dup.q)], updated: new Date(now - DAY).toISOString(), by: USERS[0].upn };
+      drive(d, 'site')[modPath(course)] = { hidden: ['demo-sara:h' + realHash(dup.q)], updated: new Date(now - DAY).toISOString(), by: USERS[0].upn };
       var admin = USERS[0].upn;
       drive(d, 'site')[asgPath()] = { v: 1, updated: new Date(now - 2 * DAY).toISOString(), by: admin,
         groups: [{ id: 'g-alfa', name: 'Team Progetto Alfa', members: ['marco.bianchi', 'sara.conti', 'luca.ferrari', 'davide.moretti'].map(function (n) { return n + '@' + DOMAIN; }) }],
@@ -297,6 +299,7 @@
     spConfigured: function () { return true; },
     login: function () { picker(); return Promise.resolve(); },
     logout: function () { lsSet(AUTH_KEY, null); lsSet(PENDING_KEY, null); },
+    endMicrosoftSession: function () { lsSet(AUTH_KEY, null); lsSet(PENDING_KEY, null); location.reload(); },
     handleRedirect: function () {
       var p = lsGet(PENDING_KEY); lsSet(PENDING_KEY, null);
       var a = account();
@@ -326,10 +329,11 @@
     listSummaries: function () {
       return later(function () {
         var a = need(), adm = isAdmin();
-        return db().list.filter(function (it) { return adm || it.createdBy === a.oid; }).map(function (it) {
-          var f = it.fields || {}, dd = null; try { dd = JSON.parse(f.Dati || 'null'); } catch (e) {}
-          return { id: it.id, upn: String(f.Title || '').toLowerCase(), course: f.Percorso || 'acd', name: f.Nome || f.Title || '', data: dd, modified: it.mod };
-        });
+        // stessa lettura di Microsoft 365: identità dal "creato da" dell'elemento
+        return Cloud.summariesFrom(db().list.filter(function (it) { return adm || it.createdBy === a.oid; }).map(function (it) {
+          var u = userBy(it.createdBy) || {};
+          return { id: it.id, lastModifiedDateTime: it.mod, createdBy: { user: { id: it.createdBy, displayName: u.name, email: u.upn } }, fields: it.fields };
+        }));
       });
     },
 
@@ -340,7 +344,9 @@
           if (p.indexOf(dir) !== 0) return;
           var name = p.slice(dir.length);
           if (name.indexOf('/') >= 0 || name.charAt(0) === '_' || !/\.json$/i.test(name)) return;
-          var j = site[p]; if (j && Array.isArray(j.qs)) out.push({ owner: name.replace(/\.json$/i, ''), author: String(j.author || ''), qs: clone(j.qs) });
+          // come in Microsoft 365: il nome dell'autore è quello della persona, non quello scritto nel file
+          var owner = name.replace(/\.json$/i, ''), u = userBy(owner);
+          var j = site[p]; if (j && Array.isArray(j.qs)) out.push({ owner: owner, author: u ? u.name : '', qs: clone(j.qs), bad: !u, by: u ? u.name : '' });
         });
         return out;
       });
@@ -352,9 +358,9 @@
         save(d); return null;
       });
     },
-    readModeration: function (course) { return later(function () { need(); var j = drive(db(), 'site')[communityDir(course) + '/_moderazione.json']; return j && Array.isArray(j.hidden) ? clone(j) : { hidden: [] }; }); },
+    readModeration: function (course) { return later(function () { need(); var j = drive(db(), 'site')[modPath(course)]; return j && Array.isArray(j.hidden) ? clone(j) : { hidden: [] }; }); },
     writeModeration: function (course, obj) {
-      return later(function () { need(); if (!isAdmin()) throw err('accessDenied', 'Solo l\'amministratore può moderare', 403); var d = db(); drive(d, 'site')[communityDir(course) + '/_moderazione.json'] = clone(obj); save(d); return null; });
+      return later(function () { need(); if (!isAdmin()) throw err('accessDenied', 'Solo l\'amministratore può moderare', 403); var d = db(); drive(d, 'site')[modPath(course)] = clone(obj); save(d); return null; });
     },
     readAssignments: function () {
       return later(function () {

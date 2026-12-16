@@ -62,7 +62,8 @@ function num(x){x=Number(x);return isFinite(x)?x:0;}
 function fmtDur(sec){const m=Math.round(num(sec)/60);if(m<60)return m+' min';return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0');}
 function dayKey(t){const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function lastDays(n){const out=[];for(let i=n-1;i>=0;i--)out.push(dayKey(Date.now()-i*86400000));return out;}
-function fmtDay(k){if(!k)return '—';const p=String(k).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:escH(k);}
+// Date scritte dagli utenti (es. ultima attività): solo AAAA-MM-GG, tutto il resto viene neutralizzato
+function fmtDay(k){if(!k)return '—';k=String(k);return /^\d{4}-\d{2}-\d{2}$/.test(k)?k.slice(8)+'/'+k.slice(5,7)+'/'+k.slice(0,4):escH(k);}
 function fmtTs(t){return t?new Date(num(t)).toLocaleDateString('it-IT'):'—';}
 function daysSince(k){if(!k)return Infinity;return Math.floor((Date.now()-Date.parse(k+'T00:00:00'))/86400000);}
 
@@ -84,7 +85,7 @@ function metrics(r){
   // conta solo le lezioni che esistono ancora, anche per chi non ha ancora aperto la nuova versione dell'app.
   const pc=progressOf(D,d);
   const late=!!(r.due&&r.due!=='—'&&r.due<dayKey(Date.now())&&pc.prg<100);
-  return {pending:!!r.pending,due:r.due||null,late:late,name:r.name||d.name||r.upn,upn:r.upn,last:d.last||null,prg:pc.prg,ls:pc.ls,tot:pc.tot,
+  return {pending:!!r.pending,suspect:!!r.suspect,due:r.due||null,late:late,name:r.name||d.name||r.upn,upn:r.upn,last:d.last||null,prg:pc.prg,ls:pc.ls,tot:pc.tot,
     xp:num(d.xp),streak:num(d.streak),s7:d7,stot:num(d.tmTot),ea:Math.max(num(d.ea),ex.length),best:best,lastEx:lastEx,ep:!!d.ep,
     acc:tot?Math.round(ok/tot*100):null,answers:tot,app:d.app||'',upd:d.upd||r.modified};
 }
@@ -192,7 +193,7 @@ function vOverview(){
   // chi è fermo
   const idle=ms.filter(function(x){return !x.pending&&daysSince(x.last)>=7;}).sort(function(a,b){return daysSince(b.last)-daysSince(a.last);});
   if(idle.length)h+='<div class="card"><h2>Fermi da almeno 7 giorni</h2><p class="sub">'+idle.length+' sviluppator'+(idle.length===1?'e':'i')+'</p>'
-    +'<table><tbody>'+idle.map(function(x){return '<tr class="click" onclick="ADM.openUser(\''+escH(x.upn)+'\')"><td>'+escH(x.name)+'</td><td class="n">ultima attività '+fmtDay(x.last)+'</td><td class="n">'+x.prg+'% del percorso</td></tr>';}).join('')+'</tbody></table></div>';
+    +'<table><tbody>'+idle.map(function(x){return '<tr class="click" data-upn="'+escH(x.upn)+'" onclick="ADM.openUser(this.getAttribute(\'data-upn\'))"><td>'+escH(x.name)+'</td><td class="n">ultima attività '+fmtDay(x.last)+'</td><td class="n">'+x.prg+'% del percorso</td></tr>';}).join('')+'</tbody></table></div>';
   return h;
 }
 function tile(v,l){return '<div class="tile"><div class="v">'+escH(v)+'</div><div class="l">'+escH(l)+'</div></div>';}
@@ -210,7 +211,7 @@ function vUsers(){
     +'<button class="btn" onclick="ADM.exportCsv()">⬇ Esporta CSV</button></div><div class="wide"><table id="users"><thead><tr>'
     +ucols().map(function(c){return '<th class="'+(c[2]||'')+'" onclick="ADM.sortBy(\''+c[0]+'\')">'+c[1]+(A.sort.k===c[0]?(A.sort.dir>0?' ▲':' ▼'):'')+'</th>';}).join('')+'</tr></thead><tbody>';
   ms.forEach(function(x){
-    h+='<tr class="'+(x.pending?'':'click')+'"'+(x.pending?'':' onclick="ADM.openUser(\''+escH(x.upn)+'\')"')+'><td><div>'+escH(x.name)+'</div><div class="f12 muted">'+escH(x.upn)+'</div></td>'
+    h+='<tr class="'+(x.pending?'':'click')+'"'+(x.pending?'':' data-upn="'+escH(x.upn)+'" onclick="ADM.openUser(this.getAttribute(\'data-upn\'))"')+'><td><div>'+escH(x.name)+(x.suspect?' <span class="tag ko" title="Elemento dell\'elenco scritto con l\'indirizzo di un\'altra persona">⚠️ dati sospetti</span>':'')+'</div><div class="f12 muted">'+escH(x.upn)+'</div></td>'
       +'<td data-l="Ultima attività">'+(x.pending?'<span class="tag">non iniziato</span>':fmtDay(x.last))+'</td>'
       +'<td data-l="Scadenza">'+(x.due&&x.due!=='—'?'<span class="'+(x.late?'ko':'')+'">'+fmtDay(x.due)+(x.late?' · in ritardo':'')+'</span>':(x.due?'assegnato':'<span class="muted">—</span>'))+'</td>'
       +'<td class="n" data-l="Percorso">'+x.prg+'%</td><td class="n" data-l="Lezioni">'+x.ls+'/'+x.tot+'</td>'
@@ -285,8 +286,11 @@ function vErrors(){
 let CQMAP={};
 function vCommunity(){
   const hidden=new Set(A.mod.hidden||[]);
-  const all=[];A.community.forEach(function(f){(f.qs||[]).forEach(function(q){if(q&&typeof q.q==='string'&&Array.isArray(q.opts))all.push({f:f,q:q,id:f.owner+':'+q.id});});});
+  const all=[],bad=A.community.filter(function(f){return f.bad;});A.community.filter(function(f){return !f.bad;}).forEach(function(f){(f.qs||[]).forEach(function(q){if(q&&typeof q.q==='string'&&Array.isArray(q.opts))all.push({f:f,q:q,id:f.owner+':'+q.id});});});
   let h='<div class="card"><h2>Domande condivise dagli sviluppatori ('+all.length+')</h2><p class="sub">Le domande nascoste non compaiono più nelle simulazioni degli altri (dalla prossima sincronizzazione).</p>';
+  // File riscritti da una persona diversa dal loro autore: l'app li ignora; qui si segnalano all'amministratore
+  if(bad.length)h+='<div class="alert err">⚠️ '+bad.length+(bad.length===1?' file della community è stato modificato':' file della community sono stati modificati')+' da una persona diversa dall\'autore e vengono ignorati dall\'app: '
+    +bad.map(function(f){return escH(f.owner)+'.json'+(f.by?' (modificato da '+escH(f.by)+')':'');}).join(', ')+'. Controlla la cronologia delle versioni del file in SharePoint.</div>';
   if(!all.length)return h+'<p class="muted">Nessuna domanda condivisa.</p></div>';
   all.forEach(function(x){
     const isH=hidden.has(x.id),K=['A','B','C','D'];
@@ -339,7 +343,7 @@ async function loadCourseFiles(inLoad){
   if(D.exam){
     const r=await Promise.all([Cloud.readCommunity(A.course).catch(function(){return [];}),Cloud.readModeration(A.course).catch(function(){return {hidden:[]};})]);
     A.community=r[0];A.mod=r[1];
-    A.community.forEach(function(f){(f.qs||[]).forEach(function(q){if(q&&typeof q.q==='string'&&Array.isArray(q.opts))CQMAP['X'+Cloud.hash(q.q)]={q:q.q,right:q.opts[q.ans],where:'Community · '+(f.author||''),d:q.d};});});
+    A.community.filter(function(f){return !f.bad;}).forEach(function(f){(f.qs||[]).forEach(function(q){if(q&&typeof q.q==='string'&&Array.isArray(q.opts))CQMAP['X'+Cloud.hash(q.q)]={q:q.q,right:q.opts[q.ans],where:'Community · '+(f.author||''),d:q.d};});});
   }
   if(!inLoad)render();
 }
@@ -357,7 +361,7 @@ function vCourses(){
   });
   h+='</tbody></table></div></div>';
   // assegnazioni
-  const target=function(t){if(!t)return '—';if(t.type==='all')return 'Tutti';if(t.type==='group'){const g=G.find(function(x){return x.id===t.id;});return 'Gruppo: '+(g?g.name:'(eliminato)');}return escH(known[t.id]||t.id);};
+  const target=function(t){if(!t)return '—';if(t.type==='all')return 'Tutti';if(t.type==='group'){const g=G.find(function(x){return x.id===t.id;});return 'Gruppo: '+(g?escH(g.name):'(eliminato)');}return escH(known[t.id]||t.id);};
   h+='<div class="card"><h2>Assegnazioni</h2><p class="sub">Chi deve seguire quale percorso, con scadenza facoltativa. Le persone lo vedono in Home alla prossima sincronizzazione.</p>'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">'
     +'<select id="as-course">'+CIDS.map(function(id){return '<option value="'+id+'"'+(id===A.course?' selected':'')+'>'+escH(CAT[id].title)+'</option>';}).join('')+'</select>'

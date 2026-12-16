@@ -1,6 +1,8 @@
 // Simulatore minimo di Entra ID + Microsoft Graph per verify.js (solo test, mai usato dall'app).
 // Riproduce ciò che l'app usa: authorize/token con PKCE, OneDrive personale, sito SharePoint
 // (cartelle, file, elenco con permessi "solo elementi propri"), errori 401/404/409.
+// Permessi simulati come da guida: OneDrive solo nella cartella dell'app (special/approot), cartella
+// KPAcademy/admin in sola lettura per chi non è amministratore, metadati createdBy/lastModifiedBy veri.
 const crypto = require('crypto');
 
 function b64url(buf) { return Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
@@ -13,7 +15,8 @@ function createMock(opts) {
     noSession: false,           // prompt=none → login_required
     expireRefresh: false,       // refresh token scaduto → invalid_grant
     codes: {}, tokens: {}, refresh: {},
-    drives: {},                 // 'me:<oid>' | 'site' → { '<path>': {id,name,folder,body,mod} }
+    drives: {},                 // 'me:<oid>' (cartella dell'app) | 'site' → { '<path>': {id,name,folder,body,mod,by} }
+    people: {},                 // oid → { oid, name, upn } di chi ha fatto l'accesso
     items: [], nextId: 1,
     log: [],                    // { kind, method, path, ... }
     siteId: 'contoso.sharepoint.com,site-guid,web-guid'
@@ -31,8 +34,8 @@ function createMock(opts) {
   function issue(u) {
     const at = 'at-' + u.oid + '-' + crypto.randomBytes(6).toString('hex');
     const rt = 'rt-' + u.oid + '-' + crypto.randomBytes(6).toString('hex');
-    st.tokens[at] = u; st.refresh[rt] = u;
-    return { token_type: 'Bearer', scope: 'User.Read Files.ReadWrite Sites.ReadWrite.All', expires_in: 3600, access_token: at, refresh_token: rt, id_token: idToken(u) };
+    st.tokens[at] = u; st.refresh[rt] = u; st.people[u.oid] = u;
+    return { token_type: 'Bearer', scope: 'User.Read Files.ReadWrite.AppFolder Sites.Selected', expires_in: 3600, access_token: at, refresh_token: rt, id_token: idToken(u) };
   }
 
   async function login(route) {
@@ -51,6 +54,10 @@ function createMock(opts) {
       }
       back.searchParams.set('state', q.get('state'));
       return route.fulfill({ status: 302, headers: { location: back.toString() } });
+    }
+    if (url.pathname.endsWith('/logout')) {
+      st.log.push({ kind: 'logout', hint: url.searchParams.get('logout_hint') });
+      return route.fulfill({ status: 302, headers: { location: url.searchParams.get('post_logout_redirect_uri') } });
     }
     if (url.pathname.endsWith('/token')) {
       const p = new URLSearchParams(req.postData() || '');
@@ -93,8 +100,13 @@ function createMock(opts) {
 
     // drive: /me/drive o /sites/{id}/drive
     let dkey = null, rest = null;
-    if (p.indexOf('/me/drive') === 0) { dkey = 'me:' + u.oid; rest = p.slice('/me/drive'.length); }
+    // OneDrive: solo la cartella dell'app (Files.ReadWrite.AppFolder); il resto del OneDrive è vietato
+    if (p.indexOf('/me/drive/special/approot') === 0) { dkey = 'me:' + u.oid; rest = '/root' + p.slice('/me/drive/special/approot'.length); }
+    else if (p.indexOf('/me/drive') === 0) return gErr(route, 403, 'accessDenied', 'mock: only the app folder is allowed');
     else if (p.indexOf('/sites/' + st.siteId + '/drive') === 0) { dkey = 'site'; rest = p.slice(('/sites/' + st.siteId + '/drive').length); }
+    const who = oid => { const x = st.people[oid] || {}; return { user: { id: oid, displayName: x.name || oid, email: x.upn } }; };
+    // Cartella admin del sito: sola lettura per chi non è amministratore (permessi interrotti, come da guida)
+    const denied = path => dkey === 'site' && /^KPAcademy\/admin(\/|$)/.test(path) && !st.admins.has(u.oid);
     if (dkey) {
       const d = drive(dkey);
       const folderExists = f => !f || (d[f] && d[f].folder);
@@ -102,6 +114,7 @@ function createMock(opts) {
         const path = mm[1];
         if (m === 'GET') return d[path] && !d[path].folder ? route.fulfill({ status: 200, headers: Object.assign({ 'content-type': 'application/octet-stream' }, CORS), body: d[path].body }) : gErr(route, 404, 'itemNotFound');
         if (m === 'PUT') {
+          if (denied(path)) return gErr(route, 403, 'accessDenied', 'Access denied');
           const dir = path.split('/').slice(0, -1).join('/');
           if (!folderExists(dir)) return gErr(route, 404, 'itemNotFound', 'parent folder missing');   // obbliga l'app a creare le cartelle
           const it = d[path] || { id: newId(), name: path.split('/').pop() };
@@ -116,11 +129,12 @@ function createMock(opts) {
           const b = JSON.parse(req.postData() || '{}');
           const path = parent ? parent + '/' + b.name : b.name;
           if (d[path]) return gErr(route, 409, 'nameAlreadyExists');
+          if (denied(path)) return gErr(route, 403, 'accessDenied', 'Access denied');
           d[path] = { id: newId(), name: b.name, folder: true };
           return json(route, 201, { id: d[path].id, name: b.name, folder: {} });
         }
         if (m === 'GET') {
-          const kids = Object.keys(d).filter(k => !d[k].folder && k.split('/').slice(0, -1).join('/') === parent).map(k => ({ id: d[k].id, name: d[k].name, lastModifiedDateTime: d[k].mod }));
+          const kids = Object.keys(d).filter(k => !d[k].folder && k.split('/').slice(0, -1).join('/') === parent).map(k => ({ id: d[k].id, name: d[k].name, lastModifiedDateTime: d[k].mod, lastModifiedBy: who(d[k].by) }));
           return json(route, 200, { value: kids });
         }
       }
@@ -137,7 +151,7 @@ function createMock(opts) {
     if (p === base + '/items') {
       if (m === 'GET') {
         const vis = st.items.filter(it => st.admins.has(u.oid) || it.createdBy === u.oid);
-        return json(route, 200, { value: vis.map(it => ({ id: it.id, lastModifiedDateTime: it.mod, fields: Object.assign({}, it.fields) })) });
+        return json(route, 200, { value: vis.map(it => ({ id: it.id, lastModifiedDateTime: it.mod, createdBy: who(it.createdBy), fields: Object.assign({}, it.fields) })) });
       }
       if (m === 'POST') {
         const b = JSON.parse(req.postData() || '{}');
@@ -161,10 +175,11 @@ function createMock(opts) {
     await ctx.route('https://graph.microsoft.com/**', graph);
   }
   function file(dkey, path) { const d = st.drives[dkey] || {}; return d[path] && !d[path].folder ? JSON.parse(d[path].body) : null; }
-  function putFile(dkey, path, obj) {
+  // by = chi lo scrive (id Microsoft); di default il proprietario indicato dal nome del file (<oid>.json)
+  function putFile(dkey, path, obj, by) {
     const d = drive(dkey), parts = path.split('/');
     for (let i = 1; i < parts.length; i++) { const f = parts.slice(0, i).join('/'); if (!d[f]) d[f] = { id: newId(), name: parts[i - 1], folder: true }; }
-    d[path] = { id: newId(), name: parts[parts.length - 1], body: JSON.stringify(obj), mod: new Date().toISOString(), by: 'seed' };
+    d[path] = { id: newId(), name: parts[parts.length - 1], body: JSON.stringify(obj), mod: new Date().toISOString(), by: by || parts[parts.length - 1].replace(/\.json$/, '') };
   }
   return { st, attach, file, putFile };
 }

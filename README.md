@@ -110,7 +110,7 @@ appian-cert-app.jsx    # Bozza React originale (riferimento)
 
 ## Collegamento a Microsoft 365
 
-Finché `config.js` è vuoto l'app funziona solo in locale. Per attivare login, sincronizzazione e sezione Admin servono una registrazione in Entra ID (piattaforma SPA, permessi delegati `Files.ReadWrite` e `Sites.ReadWrite.All` con consenso amministratore, ruolo dell'app `Admin` assegnato agli amministratori), un sito SharePoint con l'elenco `KPAcademy_Utenti` (colonne `Percorso`, `Nome` e `Dati`, permessi "solo elementi propri") e la cartella `KPAcademy/community`. Poi si compila `config.js` e si pubblica.
+Finché `config.js` è vuoto l'app funziona solo in locale. Per attivare login, sincronizzazione e sezione Admin servono una registrazione in Entra ID (piattaforma SPA, permessi delegati `Files.ReadWrite.AppFolder` e `Sites.Selected` con consenso amministratore, accesso dell'app concesso al solo sito KP Academy, "Assegnazione utente obbligatoria", ruolo dell'app `Admin` assegnato agli amministratori), un sito SharePoint con l'elenco `KPAcademy_Utenti` (colonne `Percorso`, `Nome` e `Dati`, permessi "solo elementi propri"), la cartella `KPAcademy/community` (scrivibile dai membri) e la cartella `KPAcademy/admin` (sola lettura per i membri, modifica solo per gli amministratori). Poi si compila `config.js` e si pubblica.
 
 ## Pubblicare un aggiornamento
 

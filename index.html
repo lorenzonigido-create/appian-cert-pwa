@@ -3,6 +3,11 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<!-- Content Security Policy: l'app carica codice solo da sé stessa e parla solo con Microsoft (login, Graph,
+     SharePoint) e con l'API di Anthropic (Tutor AI). Se un testo malevolo riuscisse a eseguire codice, non
+     potrebbe comunque inviare dati altrove. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://login.microsoftonline.com https://graph.microsoft.com https://*.sharepoint.com https://api.anthropic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'"/>
+<meta name="referrer" content="no-referrer"/>
 <meta name="theme-color" content="#2A327C"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
@@ -338,7 +343,8 @@ function loadS(){
       n.migrated=true;return n;}}catch(e){}
   return newS();}
 let S=loadS();
-function saveS(){try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){}cloudDirty();}
+let WIPED=false;  // dopo "Esci e cancella": niente più scritture nel browser
+function saveS(){if(WIPED)return;try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){}cloudDirty();}
 (function(){
   const today=new Date().toDateString();
   const yest=new Date(Date.now()-86400000).toDateString();
@@ -351,7 +357,7 @@ const UQ_KEY=ckey('apc_uq');
 let UQ=(function(){try{const d=localStorage.getItem(UQ_KEY);if(d)return JSON.parse(d);}catch(e){}return[];})();
 // Ogni domanda ha un id stabile (serve alla sincronizzazione tra dispositivi)
 UQ.forEach(function(q){if(!q.id)q.id='h'+Cloud.hash(q.q);});
-function saveUQ(){try{localStorage.setItem(UQ_KEY,JSON.stringify(UQ));}catch(e){}cloudDirty(true);}
+function saveUQ(){if(WIPED)return;try{localStorage.setItem(UQ_KEY,JSON.stringify(UQ));}catch(e){}cloudDirty(true);}
 // Domande condivise dagli altri utenti (copia locale per l'uso offline)
 const CQX_KEY=ckey('apc_cqx');
 let CQX=(function(){try{const d=localStorage.getItem(CQX_KEY);if(d)return JSON.parse(d);}catch(e){}return[];})();
@@ -1026,7 +1032,8 @@ function renderAIC(){
   }
   el.innerHTML=aiMs.map(function(m){
     const isUser=m.role==='user';
-    const txt=m.content.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+    // Testo (domanda e risposta) sempre neutralizzato: si interpreta solo il **grassetto**
+    const txt=escH(m.content).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
     return '<div style="display:flex;gap:8px;align-items:flex-start;'+(isUser?'flex-direction:row-reverse':'')+'">'
       +'<div style="font-size:18px;flex-shrink:0">'+(isUser?'👤':'🤖')+'</div>'
       +'<div class="ai-b '+(isUser?'ai-u':'')+'">'+txt+'</div></div>';
@@ -1488,7 +1495,7 @@ function doInstall(){
 function isStandalone(){return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}
 
 // PERCORSI — scheda in Home e scelta del percorso
-function fmtDue(d){if(!d)return '';const p=d.split('-');return p[2]+'/'+p[1]+'/'+p[0];}
+function fmtDue(d){if(typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d))return '';const p=d.split('-');return p[2]+'/'+p[1]+'/'+p[0];}
 function coursePct(id){
   // avanzamento di un percorso letto dai suoi progressi locali (senza caricarlo)
   const c=CATALOG[id];if(!c)return 0;
@@ -1602,7 +1609,7 @@ async function pullCommunity(){
   const me=(Cloud.account()||{}).oid,hidden=new Set(res[1].hidden||[]);
   const seen=new Set(EXAM.concat(UQ).map(function(q){return normQ(q.q);})),out=[];
   res[0].forEach(function(f){
-    if(f.owner===me)return;
+    if(f.owner===me||f.bad)return;  // bad = file riscritto da qualcuno che non è il suo autore: si ignora
     f.qs.forEach(function(q){
       if(!validQ(q))return;
       const id=f.owner+':'+q.id,k=normQ(q.q);
@@ -1692,10 +1699,36 @@ function cloudLogin(){
   Cloud.login().catch(function(e){toast('❌','Accesso non disponibile: '+escH(e.message||String(e)),'var(--red)');});
 }
 function cloudLogout(){
-  if(!confirm('Uscire dall\'account Microsoft? I progressi già sincronizzati restano su OneDrive.'))return;
+  oM('<div class="h2 mb4">Esci dall\'account</div>'
+    +'<p class="f13 cm mb12">I progressi già sincronizzati restano su OneDrive.</p>'
+    +'<button class="btn bs mb8" id="out-keep" onclick="cM();cloudLogoutKeep()">ESCI</button>'
+    +'<p class="f12 cm mb12">Sul tuo dispositivo: i progressi restano anche qui.</p>'
+    +'<button class="btn bp mb8" id="out-wipe" onclick="cloudLogoutWipe()">ESCI E CANCELLA DA QUESTO DISPOSITIVO</button>'
+    +'<p class="f12 cm">Su un PC condiviso: salva i progressi su OneDrive, li toglie da questo browser e chiude anche la sessione Microsoft.</p>');
+}
+function cloudLogoutKeep(){
   flushProgress();Cloud.logout();CLOUD.last=0;CLOUD.err='';CLOUD.lastSum='';updAdminNav();
   try{localStorage.removeItem(ckey('apc_lastsync'));localStorage.removeItem('apc_assign');}catch(e){}
   rHome();
+}
+// PC condiviso: prima si salvano i progressi (se non si riesce, non si cancella nulla), poi si tolgono dal browser
+// tutti i dati dell'app (tranne tema e preferenze del dispositivo) e si chiude la sessione Microsoft.
+async function cloudLogoutWipe(){
+  const b=document.getElementById('out-wipe');if(b){b.disabled=true;b.textContent='Salvataggio su OneDrive…';}
+  try{
+    if(!navigator.onLine)throw new Error('offline');
+    await Cloud.writeProgress(CID,progressDoc());
+    if(CLOUD.uqDirty)await Cloud.writeMyCommunity(CID,UQ.map(cleanQ));
+  }catch(e){
+    cM();toast('⚠️','Progressi non salvati su OneDrive: non cancello nulla. Riprova con la connessione.','var(--red)');return;
+  }
+  const hint=(Cloud.account()||{}).upn;
+  WIPED=true;
+  try{
+    const keep=new Set(['apc_theme','apc_dev']);
+    Object.keys(localStorage).filter(function(k){return /^apc_/.test(k)&&!keep.has(k);}).forEach(function(k){localStorage.removeItem(k);});
+  }catch(e){}
+  Cloud.endMicrosoftSession(hint);
 }
 async function cloudInit(){
   if(!window.Cloud||!Cloud.configured())return;
